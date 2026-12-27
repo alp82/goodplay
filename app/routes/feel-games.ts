@@ -1,5 +1,6 @@
 import { readFeel } from "../../core/feel/memory.ts";
 import { sql } from "../database.server";
+import { inOwnTitles } from "../titles.server.ts";
 import type { Route } from "./+types/feel-games";
 
 const MOST = 5;
@@ -23,5 +24,5 @@ export async function loader({ url }: Route.LoaderArgs) {
   const games = await sql<KnownGame[]>`
     select c.game_id as id, c.name, c.slug, c.cover_image_id as "coverImageId" from catalog c
     where c.game_id = any(${ids}::int[]) and c.cover_image_id is not null and not c.erotic order by c.popularity desc, c.game_id limit ${MOST}`;
-  return { key, games: [...games] };
+  return { key, games: await inOwnTitles([...games]) };
 }

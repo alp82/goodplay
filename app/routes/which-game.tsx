@@ -17,6 +17,7 @@ import { useIsHere } from "../taste/store.ts";
 import { withItsNumber } from "../wall/caption.ts";
 import type { CoverSize } from "../wall/cover-size.ts";
 import { longestPiece } from "../wall/letters.ts";
+import { inOwnTitles } from "../titles.server.ts";
 import type { Route } from "./+types/which-game";
 import "../which-game.css";
 import * as say from "../texts/riddle.ts";
@@ -27,7 +28,7 @@ export async function loader({ url }: Route.LoaderArgs) {
   // A deck ends some time, and then there is another one.
   if (!found) throw asked ? redirect(guessPath(side)) : data(null, { status: 404 });
   if (asked?.number !== found.round.number) throw redirect(guessPath(side, found.round));
-  return found;
+  return inOwnTitles(found);
 }
 
 export default function WhichGame({ loaderData: { round, riddle } }: Route.ComponentProps) {

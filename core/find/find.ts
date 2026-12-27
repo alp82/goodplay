@@ -4,7 +4,7 @@ import { type CatalogPage, findGames, type Meant, namedWith } from "../catalog/s
 import { type Beside, readFilters, type Within } from "../catalog/filter.ts";
 import type { Database } from "../db/client.ts";
 import { allByFeel, type FeelQuery, gamesThatAre } from "../feel/index.ts";
-import { type Called, type Reading, readText, withoutSaid } from "./read.ts";
+import { type German, type Reading, readText, withoutSaid } from "./read.ts";
 
 export interface FoundPage extends CatalogPage {
   /** What the text says about company, a platform and years. */
@@ -29,7 +29,7 @@ interface Options extends Pick<Beside, "scored"> {
   computer?: Computer | null;
   withPlaces?: boolean;
   today?: Date;
-  traitCalled?: Called | undefined;
+  german?: German | null;
   /** How to find what feels like a game. It compares with all of them, so the site has it done elsewhere. */
   byFeel?: (query: FeelQuery) => Promise<number[]>;
   /** The games that feel as the query says. None when it names something that nobody knows, or when nobody can say it right now. */
@@ -67,10 +67,10 @@ const wantsPc = ({ computer }: Options, said: Within | null): boolean => !!compu
 
 async function find(sql: Database, query: CatalogQuery, options: Options): Promise<FoundPage> {
   const { withPlaces, scored, today = new Date() } = options;
-  const reading = query.text ? await readText(sql, query.text, today.getUTCFullYear(), options.traitCalled) : null;
+  const reading = query.text ? await readText(sql, query.text, today.getUTCFullYear(), options.german) : null;
   const said = reading?.within ?? null;
   const beside = { computer: options.computer, forPc: wantsPc(options, said), only: query.words || query.feel ? ((await options.gamesThatFeel?.(query)) ?? []) : null, scored };
-  const about = { said, unsaid: said ? withoutSaid(query.text, said) : {}, without: null };
+  const about = { said, unsaid: said ? await withoutSaid(sql, query.text, said, options.german) : {}, without: null };
   // A platform or a year alone is a filter like the others.
   if (reading && said && !reading.wishes && reading.genres.length === 0 && reading.words === "") {
     const page = await findGames(sql, { ...query, text: "", sort: query.sort === "relevance" ? "popular" : query.sort }, today, { ...beside, withPlaces, within: said });

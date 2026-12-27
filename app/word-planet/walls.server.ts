@@ -1,6 +1,7 @@
 import { cardsOf, catalogHint, type GameCard, turnsFor } from "../../core/catalog/search.ts";
 import { type Computer, readNeeds, type Verdict } from "../../core/computer/index.ts";
 import { sql } from "../database.server.ts";
+import { inOwnTitles } from "../titles.server.ts";
 import { wordPlanet } from "../word-planet.server.ts";
 
 /** A game on the wall of a word: what its cover needs, and what stands below it. */
@@ -14,7 +15,7 @@ export async function readWall(words: string[], only: ReadonlySet<number> | null
   const wall = words.length <= TOGETHER ? await wordPlanet.wall(words, only, computer ? await turnsFor(sql, computer) : undefined) : null;
   if (!wall) return null;
   const needs = computer && (await readNeeds(sql));
-  const cards = new Map((await cardsOf(sql, wall.map(({ id }) => id))).map((card) => [card.id, card]));
+  const cards = new Map((await inOwnTitles(await cardsOf(sql, wall.map(({ id }) => id)))).map((card) => [card.id, card]));
   return wall.flatMap(({ id, place, color }): WallGame[] => {
     const card = cards.get(id);
     if (!card) return [];

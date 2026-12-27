@@ -47,6 +47,7 @@ import "../line.css";
 import "../veil.css";
 import "../word-planet.css";
 import * as say from "../texts/feel.ts";
+import { inOwnTitles } from "../titles.server.ts";
 import { whatToPlay } from "../texts/feel.ts";
 import { byFeel } from "../texts/frame.tsx";
 import { withoutRoot } from "../../core/language.ts";
@@ -99,7 +100,7 @@ const BEST_ON_WALL = 3;
 
 /** The lists of the start page. Of the best only those that hang on its wall. */
 async function readFirst(side: Side): Promise<StartPage> {
-  const { best, ...lists } = await getStartPage(sql, side);
+  const { best, ...lists } = await inOwnTitles(await getStartPage(sql, side));
   return { ...lists, best: best.slice(0, BEST_ON_WALL) };
 }
 

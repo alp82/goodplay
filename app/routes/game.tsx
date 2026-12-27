@@ -40,6 +40,7 @@ import { longestPiece, room } from "../wall/letters.ts";
 import { LANGUAGE } from "../../core/language.ts";
 import { traitName } from "../feel/names.server.ts";
 import { langOf, summaryOf } from "../components/summary.ts";
+import { inOwnTitles } from "../titles.server.ts";
 import { regionName } from "../texts/regions.ts";
 import { saidDate } from "../texts/date.ts";
 import { scoreWorks } from "../texts/frame.tsx";
@@ -59,10 +60,14 @@ export async function loader({ params, url, request, context }: Route.LoaderArgs
   if (lookup.found === "merged") throw redirect(withSide(gamePath(lookup.into), side), 301);
   const path = gamePath(lookup.page.game);
   if (`/game/${params.game}` !== path) throw redirect(withSide(path, side), 301);
-  const { game, similar } = lookup.page;
+  const shown = await inOwnTitles(lookup.page);
+  const { similar } = shown;
+  // Its own name in another language stands among its other names.
+  const isRenamed = shown.game.name !== lookup.page.game.name;
+  const game = isRenamed ? { ...shown.game, alternativeNames: [lookup.page.game.name, ...shown.game.alternativeNames.filter((name) => name !== shown.game.name)] } : shown.game;
   context.set(sharedGame, { id: game.id, name: game.name, coverImageId: game.coverImageId, erotic: lookup.erotic });
   const [areas, why] = await Promise.all([ownAreas(sql, game.id), alike(sql, game.id, similar.map((other) => other.id))]);
-  return { ...lookup.page, areas, why, region: ownRegion(planet.regionOf(game.id)), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
+  return { ...shown, game, areas, why, region: ownRegion(planet.regionOf(game.id)), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
 }
 
 /** The page names the reader's own language and age rating, so nobody else may be sent the same copy. */

@@ -12,7 +12,7 @@ const germanName = (address: string, label: string): string => WORDS.get(address
 export const traitName = (address: string, label: string): string => (LANGUAGE === "de" ? germanName(address, label) : (WORDS.get(address)?.text ?? label.toLowerCase()));
 
 /** All names of traits that somebody can type in German: what they are called and where they lie. */
-const NAMES: { address: string; name: string }[] = LANGUAGE !== "de" ? [] : [
+export const NAMES: { address: string; name: string }[] = LANGUAGE !== "de" ? [] : [
   ...[...WORDS.values()].map(({ key, text }) => ({ address: key, name: text })),
   // The sentence has a shorter name for some.
   ...ROUND_OF_WORDS.filter(({ address, text }) => WORDS.get(address)?.text !== text).map(({ address, text }) => ({ address, name: text })),

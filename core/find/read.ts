@@ -2,7 +2,7 @@ import { normalizeName } from "../catalog/names.ts";
 import type { Within } from "../catalog/filter.ts";
 import { knownBy } from "../catalog/search.ts";
 import type { Database } from "../db/client.ts";
-import { aspectsAt, findAmongFew, type Understood, understand } from "../feel/index.ts";
+import { aspectsAt, findAmongFew, type GermanReader, inEnglish, type Understood, understand } from "../feel/index.ts";
 import { type Genre, genresIn } from "./genres.ts";
 
 /** What a text means beside being a part of names. */
@@ -19,8 +19,12 @@ export interface Reading {
   words: string;
 }
 
-/** Finds the trait that is called just like a text in the language of the page, by its address. */
-export type Called = (text: string) => string | null;
+/** How a German page reads what somebody types. */
+export interface German {
+  reader: GermanReader;
+  /** Finds the trait that is called just like a text, by its address. */
+  traitCalled: (text: string) => string | null;
+}
 const NOBODY: Understood = { like: [], called: [], more: [], less: [], never: [], among: { play: null, platform: null, from: null, to: null }, left: [] };
 
 const NOTHING: Reading = { within: null, wishes: null, isAlike: false, genres: [], words: "" };
@@ -37,19 +41,20 @@ const ALSO_A_KIND = "cyberpunk";
 const PLAY_WORDS = /^(?:online|co ?op|couch|sofa|split ?screen|local|multiplayer|on one screen)$/;
 const COMPANY = /^(?:together\.|good_for\.couch)/;
 
-/** A name in German says nothing to `understand`, which reads English. */
-async function meaningOf(sql: Database, text: string, traitCalled: Called = () => null): Promise<Understood> {
-  const address = traitCalled(text);
+/** The name of a trait means just this one, whatever else its words could be. */
+async function meaningOf(sql: Database, text: string, typed: string, german: German | null, isTranslated: boolean): Promise<Understood> {
+  const address = german?.traitCalled(typed) ?? null;
   const [named] = address === null ? [] : await aspectsAt(sql, [address]);
-  return named ? { ...NOBODY, more: [{ ...named, degree: null }] } : understand(sql, text);
+  return named ? { ...NOBODY, more: [{ ...named, degree: null }] } : understand(sql, text, { isTranslated });
 }
 
 /** Reads a search. Whatever it finds in the words, they can be a name as well. */
-export async function readText(sql: Database, text: string, year?: number, traitCalled?: Called): Promise<Reading> {
+export async function readText(sql: Database, text: string, year?: number, german: German | null = null): Promise<Reading> {
   const whole = normalizeName(text);
   if (whole === "") return NOTHING;
-  const { rest, ...among } = findAmongFew(text, year);
-  const understood = await meaningOf(sql, rest, traitCalled);
+  const english = german && (await inEnglish(sql, text, german.reader));
+  const { rest, ...among } = findAmongFew(english ?? text, year);
+  const understood = await meaningOf(sql, rest, text, german, english !== null);
   const { like, called, more, less, never, left } = understood;
   const within: Within = { ...among, play: among.play ?? understood.among.play };
   const isSaid = Object.values(within).some((said) => said !== null);
@@ -63,7 +68,7 @@ export async function readText(sql: Database, text: string, year?: number, trait
   // One thing with a name of its own, such as "open world" or "Super Nintendo", is that thing.
   const things = (isGenre ? genres.length : wishes) + names.length + (isSaid ? 1 : 0);
   if (await isName(sql, whole, things)) return NOTHING;
-  if (things === 1 && (await isKnownWord(sql, more[0]))) return NOTHING;
+  if (things === 1 && english === null && (await isKnownWord(sql, more[0]))) return NOTHING;
   return {
     within: isSaid ? within : null, isAlike,
     wishes: isAlike || wishes > 0 ? { like: isAlike ? like : [], ...wished } : null,
@@ -90,10 +95,14 @@ const KINDS = { play: ["play"], platform: ["platform"], years: ["from", "to", "u
 /** What stands before them and means nothing without them. */
 const BEFORE = /(?:^|\s)(?:on|for|from|in|with|the|an?|my|our)$/i;
 
+const BEFORE_IN_GERMAN = /(?:^|\s)(?:auf|für|aus|von|in|im|am|an|mit|de[rmn]|die|das|ein|eine[mnrs]?|meine?[mnrs]?|unsere?[mnrs]?)$/i;
+
 /** A text without the words for company, a platform or years. */
-export function withoutSaid(text: string, within: Within): { play?: string; platform?: string; years?: string } {
+export async function withoutSaid(sql: Database, text: string, within: Within, german: German | null = null): Promise<{ play?: string; platform?: string; years?: string }> {
   const words = text.split(/\s+/).filter(Boolean);
-  const cuts = Array.from({ length: Math.min(MOST_SAID, words.length) }, (_, less) => less + 1).flatMap((count) => Array.from({ length: words.length - count + 1 }, (_, from) => ({ from, count, says: findAmongFew(words.slice(from, from + count).join(" ")) })));
+  const saysOf = async (piece: string) => findAmongFew((german && (await inEnglish(sql, piece, german.reader))) ?? piece);
+  const cuts = await Promise.all(Array.from({ length: Math.min(MOST_SAID, words.length) }, (_, less) => less + 1).flatMap((count) => Array.from({ length: words.length - count + 1 }, async (_, from) => ({ from, count, says: await saysOf(words.slice(from, from + count).join(" ")) }))));
+  const small = german ? BEFORE_IN_GERMAN : BEFORE;
   return Object.fromEntries(Object.entries(KINDS).flatMap(([kind, names]) => {
     if (names.every((name) => within[name] == null)) return [];
     const own: readonly string[] = names;
@@ -101,7 +110,7 @@ export function withoutSaid(text: string, within: Within): { play?: string; plat
     // All of its words, when they say nothing else, and otherwise as few as can say it.
     const cut = saying.findLast(({ says }) => says.rest === "") ?? saying[0];
     if (!cut) return [];
-    const before = words.slice(0, cut.from).join(" ").replace(BEFORE, "").replace(BEFORE, "");
+    const before = words.slice(0, cut.from).join(" ").replace(small, "").replace(small, "");
     return [[kind, [before, ...words.slice(cut.from + cut.count)].filter(Boolean).join(" ")]];
   }));
 }

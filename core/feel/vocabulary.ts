@@ -66,6 +66,9 @@ export const SMALL_WORDS = new Set(
     "best better bit ok okay hey hi hello thanks thank pls plz gonna wanna gotta kinda sorta ngl tbh imo lol idk btw ur u goated").split(" "),
 );
 
+/** One word that stands for a trait and that nobody types, for a text in another language that names it. */
+export const wordForTrait = (address: string): string => `zqx${address.replace(/[^a-z0-9]/gi, "").toLowerCase()}`;
+
 export const saysNothing = (word: string): boolean => EMPTY_WORDS.has(word) || SMALL_WORDS.has(word) || /^\d+$/.test(word);
 
 /** Finds the aspects that a word or two could mean. It knows labels, common other words and the meanings in the list. */
@@ -74,6 +77,8 @@ export class Vocabulary {
   readonly #entries: Entry[] = [];
   readonly #byStem = new Map<string, number[]>();
   readonly #phrases = new Map<string, number[]>();
+  /** The words that stand for a trait. */
+  readonly #traits: ReadonlyMap<string, number>;
   /** What counts only behind "run a" and the like. */
   readonly #onlyAfter = new Map<string, number[]>();
   /** The words of the longest phrase that means something. */
@@ -83,6 +88,7 @@ export class Vocabulary {
 
   constructor(aspects: Aspect[]) {
     this.#aspects = aspects;
+    this.#traits = new Map(aspects.map(({ address }, index) => [wordForTrait(address), index]));
     for (const [index, aspect] of aspects.entries()) this.#addAll(aspect, index);
   }
 
@@ -142,6 +148,8 @@ export class Vocabulary {
 
   /** What exactly these words mean, without guessing. Null when they aren't a label or another word for one. */
   exactly(words: string[]): Meaning | null {
+    const trait = words.length === 1 ? this.#traits.get(words[0]!) : undefined;
+    if (trait !== undefined) return { aspect: this.#aspects[trait]!, quality: 1, turn: "more", matched: null };
     const entries = this.#phrases.get(words.map(stemOf).join(" ")) ?? [];
     const typed = words.join(" ");
     const phraseOf = (index: number) => this.#entries[index]!.phrase;
@@ -166,7 +174,7 @@ export class Vocabulary {
 
   /** Whether a word stands anywhere in the list, in this form or another. */
   knows(word: string): boolean {
-    return this.#words.has(word) || this.#byStem.has(stemOf(word));
+    return this.#words.has(word) || this.#byStem.has(stemOf(word)) || this.#traits.has(word);
   }
 
   /** The word that a misspelled one was meant to be, if the list has one so close. A word that means something alone comes before one out of a longer phrase, which needs to be closer. */

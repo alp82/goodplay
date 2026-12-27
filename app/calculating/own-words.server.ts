@@ -2,6 +2,7 @@ import { LANGUAGE } from "../../core/language.ts";
 import type { FeelAnswer } from "../feel/ideas.server.ts";
 import { traitName } from "../feel/names.server.ts";
 import { WORDS } from "../feel/words.ts";
+import { titleCalled } from "../titles.server.ts";
 import type { OwnGame, OwnMatch, Portrait, TasteWord, Why } from "../taste/answers.server.ts";
 import type { AnswerTo, What } from "./questions.ts";
 
@@ -9,16 +10,16 @@ import type { AnswerTo, What } from "./questions.ts";
  * The workers answer both languages, and call everything by its English name.
  * Here an answer gets the names of this page. English ones stay as they are.
  */
-const inGerman: { [Name in What]?: (answer: AnswerTo<Name>) => AnswerTo<Name> } = {
+const inGerman: { [Name in What]?: (answer: AnswerTo<Name>) => AnswerTo<Name> | Promise<AnswerTo<Name>> } = {
   feel: feltAs,
   feelForMe: (answer) => answer && feltAs(answer),
-  games: (answer) => answer && { ...answer, portrait: portraitAs(answer.portrait), games: answer.games.map((game): OwnGame => ({ ...game, why: whyAs(game.why) })) },
+  games: async (answer) => answer && { ...answer, portrait: portraitAs(answer.portrait), games: await Promise.all(answer.games.map(async (game): Promise<OwnGame> => ({ ...game, why: await whyAs(game.why) }))) },
   ask: (answer) => ({ ...answer, portrait: answer.portrait && portraitAs(answer.portrait) }),
-  match: (answer): OwnMatch | null => answer && { ...answer, why: whyAs(answer.why) },
+  match: async (answer): Promise<OwnMatch | null> => answer && { ...answer, why: await whyAs(answer.why) },
 };
 
-export function inOwnWords<Name extends What>(what: Name, answer: AnswerTo<Name>): AnswerTo<Name> {
-  const say = LANGUAGE === "de" ? (inGerman[what] as ((answer: AnswerTo<Name>) => AnswerTo<Name>) | undefined) : undefined;
+export async function inOwnWords<Name extends What>(what: Name, answer: AnswerTo<Name>): Promise<AnswerTo<Name>> {
+  const say = LANGUAGE === "de" ? (inGerman[what] as ((answer: AnswerTo<Name>) => AnswerTo<Name> | Promise<AnswerTo<Name>>) | undefined) : undefined;
   return say ? say(answer) : answer;
 }
 
@@ -44,4 +45,7 @@ const BY_ENGLISH = new Map([
   ["suicide or self-harm", traitName("any.self_harm", "suicide or self-harm")] as const,
 ]);
 const wordAs = (word: string): string => BY_ENGLISH.get(word) ?? word;
-const whyAs = (why: Why): Why => ({ ...why, shared: why.shared.map(wordAs), but: why.but.map((one) => ({ ...one, word: wordAs(one.word) })) });
+const whyAs = async (why: Why): Promise<Why> => ({
+  ...why, shared: why.shared.map(wordAs),
+  but: await Promise.all(why.but.map(async (one) => ({ word: wordAs(one.word), like: one.like && (await titleCalled(one.like)) }))),
+});

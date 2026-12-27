@@ -2,6 +2,7 @@ import { readCatalogQuery } from "../../core/catalog/query.ts";
 import { findGames } from "../../core/catalog/search.ts";
 import type { Database } from "../../core/db/client.ts";
 import { readFeel } from "../../core/feel/memory.ts";
+import { inOwnTitles } from "../titles.server.ts";
 import { judgedAs } from "./judged.server.ts";
 
 export interface NamedGame {
@@ -33,5 +34,5 @@ export async function gamesNamed(sql: Database, typed: string): Promise<{ text: 
     .filter((game, index) => game.known || index < UNKNOWN_GAMES)
     .slice(0, MOST_GAMES)
     .map(({ id, name, releaseYear, coverImageId, known }) => ({ id, name, releaseYear, coverImageId, known }));
-  return { text, games };
+  return { text, games: await inOwnTitles(games) };
 }

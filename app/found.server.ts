@@ -1,6 +1,7 @@
 import { type CatalogQuery, looksFor } from "../core/catalog/query.ts";
+import { LANGUAGE } from "../core/language.ts";
 import { normalizeName } from "../core/catalog/names.ts";
-import type { GameCard } from "../core/catalog/search.ts";
+import type { CatalogResult, GameCard } from "../core/catalog/search.ts";
 import type { Computer } from "../core/computer/index.ts";
 import { countAllForPc } from "./computer/count.server.ts";
 import { onPlanet, planet } from "./planet.server.ts";
@@ -25,7 +26,9 @@ export async function readFound(query: CatalogQuery, request: Request, computer:
 }
 
 /** What was typed is the name of a game that isn't on the planet. Whoever typed it shouldn't see only others there. */
-function namedWithoutPlace(text: string, first: GameCard | undefined, placed: number[]): GameCard | null {
+function namedWithoutPlace(text: string, first: CatalogResult | undefined, placed: number[]): GameCard | null {
   const name = normalizeName(text);
-  return first && placed.length > 0 && !placed.includes(first.id) && name !== "" && normalizeName(first.name).includes(name) ? first : null;
+  // On a German page its own name stands beside the title that it has there.
+  const names = first && LANGUAGE === "de" && first.matchedName ? [first.name, first.matchedName] : [first?.name ?? ""];
+  return first && placed.length > 0 && !placed.includes(first.id) && name !== "" && names.some((one) => normalizeName(one).includes(name)) ? first : null;
 }

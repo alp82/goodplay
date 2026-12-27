@@ -16,6 +16,7 @@ import { readJson } from "../read-json.server.ts";
 import { cardsOf } from "../taste/answers.server.ts";
 import { wordPlanet } from "../word-planet.server.ts";
 import { readWall } from "../word-planet/walls.server.ts";
+import { inOwnTitles } from "../titles.server.ts";
 import type { Route } from "./+types/taste";
 
 /** A form with thousands of games is smaller than this. */
@@ -67,7 +68,7 @@ const ANSWERS = {
   /** How well one game fits. */
   match: (form: TasteForm, { id }: Body, visitor: Visitor) => calculate("match", { form, id: ids([id], 1)[0] ?? 0 }, visitor),
   /** The games of a list, to show them: as many as can have an opinion and as many as can have a state. */
-  cards: (_form: TasteForm, { games }: Body) => cardsOf(sql, ids(games, 2 * MOST_GAMES)),
+  cards: (_form: TasteForm, { games }: Body) => cardsOf(sql, ids(games, 2 * MOST_GAMES)).then(inOwnTitles),
   /** The games with a name that somebody types, to say something about one of them. */
   named: (_form: TasteForm, { text }: Body) => gamesNamed(sql, typeof text === "string" ? text : ""),
   /** Finding by feel, with their taste. Null while too little is known about it. */

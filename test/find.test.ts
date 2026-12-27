@@ -58,9 +58,9 @@ describe("what somebody types on all games", () => {
     expect(await find("q=xqzzyqvw")).toMatchObject({ total: 0, without: null });
   });
 
-  test("goes as a whole, with the small words before it", () => {
-    expect(withoutSaid("horror on the super nintendo", { ...NOTHING, platform: "snes" })).toEqual({ platform: "horror" });
-    expect(withoutSaid("cozy switch games from 2019", { ...NOTHING, platform: "switch", from: 2019, to: 2019 })).toEqual({ platform: "cozy games from 2019", years: "cozy switch games" });
+  test("goes as a whole, with the small words before it", async () => {
+    expect(await withoutSaid(sql, "horror on the super nintendo", { ...NOTHING, platform: "snes" })).toEqual({ platform: "horror" });
+    expect(await withoutSaid(sql, "cozy switch games from 2019", { ...NOTHING, platform: "switch", from: 2019, to: 2019 })).toEqual({ platform: "cozy games from 2019", years: "cozy switch games" });
   });
 });
 

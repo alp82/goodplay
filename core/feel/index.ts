@@ -12,5 +12,6 @@ export { type Degree, type FeelQuery, isEmptyFeelQuery, MOST_START_GAMES, MOST_W
 export { gamesThatAre } from "./meant.ts";
 export { allByFeel, type FeelPage, type FeelReason, type FeelResult, findByFeel, MOST_RESULTS, readAllowed, type WishedAspect } from "./search.ts";
 export { saysNothing } from "./vocabulary.ts";
-export { sentenceOf, understand, type Understood, type WishedFor } from "./understand.ts";
+export type { GermanReader } from "./german.ts";
+export { inEnglish, sentenceOf, understand, type Understood, type WishedFor } from "./understand.ts";
 export { aspectsAt, findAspects, type FoundAspect, getAspects } from "./words.ts";

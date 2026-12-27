@@ -6,6 +6,7 @@ import { GameLink } from "../back/game-link";
 import { Cover } from "../components/cover";
 import { Name } from "../components/name";
 import { PageHead } from "../components/page-head";
+import { inOwnTitles } from "../titles.server.ts";
 import { Ring, Score } from "../components/score";
 import { sql } from "../database.server";
 import { remember } from "../remember.server";
@@ -45,7 +46,7 @@ const examples = remember(
   { instead: SIZES.map(() => null), goodFor: () => TEN_MINUTES },
 );
 
-export const loader = async () => ({ examples: await examples() });
+export const loader = async () => ({ examples: await inOwnTitles(await examples()) });
 
 export default function About({ loaderData }: Route.ComponentProps) {
   return (

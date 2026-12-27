@@ -1,11 +1,12 @@
 import { knownWords } from "../catalog/known-words.ts";
-import type { GameCard } from "../catalog/search.ts";
+import { type GameCard, knownBy } from "../catalog/search.ts";
 import { isSpelledRight } from "../catalog/spelling.ts";
 import type { Database } from "../db/client.ts";
 import { type Among, findAmong } from "./among.ts";
 import { addressesFor, findDuration } from "./durations.ts";
 import { type Feel, readFeel } from "./memory.ts";
 import { nameAfterLike, nameFirst, namesInside, splitOnce } from "./named-games.ts";
+import type { GermanReader } from "./german.ts";
 import { findPeople } from "./people.ts";
 import { phraseAround, phrasesOf } from "./phrases.ts";
 import { type Degree, MOST_START_GAMES, MOST_WISHES } from "./query.ts";
@@ -32,6 +33,8 @@ export interface Understood {
 }
 
 const MOST_TEXT = 300;
+/** "Wie Portal" names a game that so many know, and "wie Winter" doesn't. */
+const A_GAME = 2000;
 /** Where one wish ends and the next begins. "Anything but" is a refusal. */
 const BREAK = /[,;.!?\n]+|(?<!\b(?:anything|nothing|everything)\s+)\bbut\b|\b(?:although|though|while|plus|aber)\b|\s+(?=(?:i|he|she|we|they)\s+(?:also\s+|really\s+)?(?:loves?|likes?|enjoys?)\b)/i;
 const LIKE = new RegExp(
@@ -76,8 +79,15 @@ const SIGNS: ReadonlyMap<string, Sign> = new Map([
 ]);
 const SIGN_WORDS = new Set([...SIGNS.keys()].flatMap((sign) => sign.split(" ")));
 const LONGEST_SIGN = 4;
-/** Reads a whole sentence. Every part of it is a game to start from or a wish, and what isn't is named. */
-export async function understand(sql: Database, text: string): Promise<Understood> {
+/** What `understand` reads for a German text, or null when nothing in it is German. */
+export async function inEnglish(sql: Database, text: string, german: GermanReader): Promise<string | null> {
+  const feel = await readFeel(sql);
+  const vocabulary = feel && vocabularyOf(feel);
+  return vocabulary && german.inEnglish(text.slice(0, MOST_TEXT), { word: (word) => vocabulary.knows(word), game: async (name) => ((await knownBy(sql, name)).whole ?? 0) >= A_GAME });
+}
+
+/** Reads a whole sentence. Every part of it is a game to start from or a wish, and what isn't is named. In a translated one no word is misspelled English. */
+export async function understand(sql: Database, text: string, { isTranslated = false } = {}): Promise<Understood> {
   const understood: Understood = { like: [], called: [], more: [], less: [], never: [], among: { play: null, platform: null, from: null, to: null }, left: [] };
   const feel = await readFeel(sql);
   let rest = text.slice(0, MOST_TEXT);
@@ -95,7 +105,7 @@ export async function understand(sql: Database, text: string): Promise<Understoo
     const { games, after, called } = await namesInside(sql, vocabulary, wishes);
     understood.like.push(...games);
     understood.called.push(...called);
-    readWishes(feel, after, (word) => isSpelledRight(known, word), add, understood.left);
+    readWishes(feel, after, (word) => isTranslated || isSpelledRight(known, word), add, understood.left);
   };
 
   rest = plainly(rest.replace(ASKING, " ").replace(SWEARING, " "), (words) => vocabulary.exactly(wordsOf(words)) !== null);

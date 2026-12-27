@@ -5,8 +5,10 @@ import { type FoundPage, findWished as find } from "../core/find/index.ts";
 import { calculateForPage, type Visitor, visitorOf } from "./calculating/ask.server.ts";
 import { sql } from "./database.server.ts";
 import { type Mix, mixPart, readMix } from "./feel/query.ts";
+import { germanReader } from "./feel/german.server.ts";
 import { traitCalled } from "./feel/names.server.ts";
 import { keepAnswers } from "./keep-answers.server.ts";
+import { inOwnTitles } from "./titles.server.ts";
 import { gamesWith } from "./word-planet.server.ts";
 
 /** What a sentence is compared for: the words and the sentence, and which games may hang at all. */
@@ -36,5 +38,8 @@ export async function gamesThatFeel(query: Feels, visitor: Visitor): Promise<num
 export const hasMoreThatFeel = async (query: Feels, visitor: Visitor): Promise<boolean> => query.feel !== null && (await allThatFit(sentenceOf(query.feel, query), visitor)).length >= MOST_RESULTS;
 
 /** The games that somebody asks for on "All games" and in "Top games". */
-export const findWished = (query: CatalogQuery, request: Request, options: { computer?: Computer | null; withPlaces?: boolean; scored?: boolean } = {}): Promise<FoundPage> =>
-  find(sql, query, { withPlaces: true, ...options, traitCalled, gamesThatFeel: (feels) => gamesThatFeel(feels, visitorOf(request)), byFeel: (wish) => calculateForPage("alike", wish, visitorOf(request)) });
+export async function findWished(query: CatalogQuery, request: Request, options: { computer?: Computer | null; withPlaces?: boolean; scored?: boolean } = {}): Promise<FoundPage> {
+  const reader = await germanReader();
+  const found = await find(sql, query, { withPlaces: true, ...options, german: reader && { reader, traitCalled }, gamesThatFeel: (feels) => gamesThatFeel(feels, visitorOf(request)), byFeel: (wish) => calculateForPage("alike", wish, visitorOf(request)) });
+  return { ...found, games: await inOwnTitles(found.games) };
+}
