@@ -360,6 +360,10 @@ kbd {
   line-height: 1;
   white-space: nowrap;
   pointer-events: none;
+  &:lang(de) {
+    padding-right: 8px;
+    font-stretch: 88%;
+  }
 }
 .long-shot .icon {
   width: 1.35em;

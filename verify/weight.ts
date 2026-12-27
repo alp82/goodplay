@@ -22,6 +22,8 @@ export interface Budget {
 /** Texts with fewer letters can stand in a script for another reason. */
 const LONG = 14;
 const SIGNS = "app/word-planet/effects/signs";
+/** So many kilobytes more may the scripts of a German page weigh: its words still have their English names, because slugs and pictures come from those. */
+const MORE_IN_GERMAN = 7;
 export const readBudget = (): Budget => JSON.parse(read(BUDGET)) as Budget;
 
 export const kilobytes = (content: Buffer | string): number => gzipSync(content).length / 1000;
@@ -108,8 +110,9 @@ function overBudget(folder: string, language: Language): string[] {
   });
   return [...late, ...(["scripts", "styles"] as const).flatMap((kind) =>
     Object.entries(now[kind]).flatMap(([page, size]) => {
-      const most = budget[kind][page];
-      if (most === undefined) return [`${page} is new and has no budget. Its ${kind} weigh ${size.toFixed(1)} kB: write ${Math.ceil(size * 1.05)} into ${BUDGET}, below ${kind}`];
+      const allowed = budget[kind][page];
+      if (allowed === undefined) return [`${page} is new and has no budget. Its ${kind} weigh ${size.toFixed(1)} kB: write ${Math.ceil(size * 1.05)} into ${BUDGET}, below ${kind}`];
+      const most = allowed + (language === "de" && kind === "scripts" ? MORE_IN_GERMAN : 0);
       return size > most ? [`The ${kind} of ${page}${where} weigh ${size.toFixed(1)} kB, and ${most} are the most`] : [];
     }),
   )];

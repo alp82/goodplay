@@ -9,8 +9,17 @@ interface Node {
 }
 const isNode = (value: unknown): value is Node => typeof value === "object" && value !== null && typeof (value as Node).type === "string";
 
+const childrenOf = (node: Node): Node[] => Object.values(node).flatMap((value) => (Array.isArray(value) ? value : [value]).filter(isNode));
+const parse = (code: string, file: string): Node => parseAst(code, { lang: file.endsWith("x") ? "tsx" : "ts" }) as unknown as Node;
+
 /** Whether a file has texts in both languages. Something else can be called "both" as well. */
 export const saysBoth = (code: string): boolean => code.includes("both(") && code.includes("language.ts");
+
+/** The same for lists with a name in both languages: "hope / Hoffnung". */
+export const saysNames = (code: string): boolean => code.includes("named(") && code.includes("language.ts");
+
+/** The German name behind an English one, up to the next entry. */
+const GERMAN_NAME = / \/ [^|;`"]*?(?= \||[;`"])/g;
 
 /** Every `both(…)` in a file, with its two texts. */
 export function bothIn(code: string, file = "a.tsx"): { call: Node; texts: [en: Node, de: Node] }[] {
@@ -27,9 +36,9 @@ export function bothIn(code: string, file = "a.tsx"): { call: Node; texts: [en: 
       isInside = false;
       return;
     }
-    for (const value of Object.values(node)) for (const child of Array.isArray(value) ? value : [value]) if (isNode(child)) look(child);
+    childrenOf(node).forEach(look);
   };
-  look(parseAst(code, { lang: file.endsWith("x") ? "tsx" : "ts" }) as unknown as Node);
+  look(parse(code, file));
   return found;
 }
 
@@ -46,6 +55,21 @@ export function cut(code: string, language: Language, file?: string): string {
   return out + code.slice(at);
 }
 
+/** The lists of `named(…)` with only their English names. */
+export function withoutGermanNames(code: string, file = "a.ts"): string {
+  let [out, at] = ["", 0];
+  const look = (node: Node): void => {
+    if (node.type === "CallExpression" && (node.callee as Node).type === "Identifier" && (node.callee as Node).name === "named") {
+      out += code.slice(at, node.start) + code.slice(node.start, node.end).replace(GERMAN_NAME, "");
+      at = node.end;
+      return;
+    }
+    childrenOf(node).forEach(look);
+  };
+  look(parse(code, file));
+  return out + code.slice(at);
+}
+
 /** Makes a build of one language: its texts only, and the language itself as something fixed. Without this the browser would get all texts twice. */
 export const oneLanguage = (language: Language): Plugin => ({
   name: "one-language",
@@ -54,6 +78,8 @@ export const oneLanguage = (language: Language): Plugin => ({
     const file = id.split("?")[0]!;
     if (!/\.tsx?$/.test(file) || file.includes("/node_modules/")) return null;
     if (file.endsWith("/core/language.ts")) return { code: code.replace("process.env.GOODPLAY_LANGUAGE", JSON.stringify(language)), map: null };
-    return saysBoth(code) ? { code: cut(code, language, file), map: null } : null;
+    const own = saysBoth(code) ? cut(code, language, file) : code;
+    const said = language === "en" && saysNames(own) ? withoutGermanNames(own, file) : own;
+    return said === code ? null : { code: said, map: null };
   },
 });

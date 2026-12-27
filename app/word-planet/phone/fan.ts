@@ -140,7 +140,7 @@ export class Fan implements Step {
   ringed(i: number): Place & { bend: number } {
     const { start, long } = this.#side.areas[i]!;
     const a = this.#beside(start + long / 2);
-    return { ...on(this.ball(), a, 34), size: 38, turn: a + (this.#whole.area(i).turn - this.#whole.angle(start + long / 2)), seen: 0, bend: 0 };
+    return { ...on(this.ball(), a, 34), size: 38, turn: a + (this.#whole.area(i).turn - this.#whole.areaAngle(i)), seen: 0, bend: 0 };
   }
   /** Where the spoke of a word lies while its blade is closed. */
   #folded(k: number): { a: number; step: number } {

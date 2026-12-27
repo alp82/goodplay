@@ -5,6 +5,7 @@ import { logLine } from "../../core/log.ts";
 import { NETWORK_HEADER } from "../account/network.ts";
 import { type AnswerTo, type AskedWith, type Question, type What } from "./questions.ts";
 import { canAskAgain, Crew } from "./crew.ts";
+import { inOwnWords } from "./own-words.server.ts";
 
 /** The second one answers while the first has a long list. More would only take turns with the pages on a small computer. */
 const WORKERS = 2;
@@ -37,8 +38,8 @@ export const isBusyFor = ({ from }: Visitor): boolean => crew.isFullFor(from);
 export const haveWorkersRead = (): boolean => crew.hasRead;
 
 /** Has something worked out outside of the thread that makes the pages. */
-export function calculate<Name extends What>(what: Name, details: AskedWith<Name>, who: Visitor | { isForAll: true }): Promise<AnswerTo<Name>> {
-  return crew.ask({ what, with: details } as Question, who) as Promise<AnswerTo<Name>>;
+export async function calculate<Name extends What>(what: Name, details: AskedWith<Name>, who: Visitor | { isForAll: true }): Promise<AnswerTo<Name>> {
+  return inOwnWords(what, (await crew.ask({ what, with: details } as Question, who)) as AnswerTo<Name>);
 }
 
 /** The same for a page. When there is no answer just now, the page says so and offers to try again. */

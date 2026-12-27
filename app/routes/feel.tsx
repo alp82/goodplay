@@ -93,7 +93,7 @@ export async function loader({ url, request, params }: Route.LoaderArgs) {
 }
 
 /** The place on the planet that an address names. A search names none, and neither does the start page. */
-const pathOf = (place: Place): string => (place.shows === "word" ? wordPath(place.words.map(({ slug }) => slug)) : place.shows === "group" ? groupPath(place.group.name) : HOME);
+const pathOf = (place: Place): string => (place.shows === "word" ? wordPath(place.words.map(({ slug }) => slug)) : place.shows === "group" ? groupPath(place.group.en) : HOME);
 
 /** How many of the best hang among the popular ones, so that the wall shows how big a cover can get. */
 const BEST_ON_WALL = 3;

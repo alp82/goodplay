@@ -44,8 +44,8 @@ export function AllGroups({ side }: { side: Side }) {
         <section key={area} style={inColor(area)}>
           <h2>{LOOK[area].name}</h2>
           <ul>
-            {GROUPS.find(([one]) => one === area)?.[1].map((name) => (
-              <li key={name}><a href={ROOT + withSide(groupPath(name), side)}>{name}</a></li>
+            {GROUPS.find(([one]) => one === area)?.[1].map(({ en, name }) => (
+              <li key={en}><a href={ROOT + withSide(groupPath(en), side)}>{name}</a></li>
             ))}
           </ul>
         </section>
@@ -86,10 +86,10 @@ export function WordList({ side }: { side: Side }) {
       {PLACES.map((area) => (
         <details key={area} name="area" style={inColor(area)}>
           <summary><AreaName area={area} /></summary>
-          {words.LANDS.filter((land) => land.area === area).map(({ name, from, to }) => (
-            <section key={name}>
-              <h3 id={slugOf(name)}>{name}</h3>
-              <ul aria-labelledby={slugOf(name)}>
+          {words.LANDS.filter((land) => land.area === area).map(({ en, name, from, to }) => (
+            <section key={en}>
+              <h3 id={slugOf(en)}>{name}</h3>
+              <ul aria-labelledby={slugOf(en)}>
                 {words.ROUND_OF_WORDS.slice(from, to).map(({ slug, text, isFirst }) => (
                   <li key={slug}><a href={ROOT + withSide(wordPath([slug]), side)} data-first={isFirst || undefined}>{text}</a></li>
                 ))}

@@ -3,7 +3,7 @@ import { type Side } from "../../../core/catalog/query.ts";
 import type { GameCard } from "../../../core/catalog/search.ts";
 import { GameLink } from "../../back/game-link";
 import { areaOf } from "../../feel/areas.ts";
-import { type Amount, type Labels, leadIn, scaleOf, type Wish, wishText, wordFor } from "../../feel/query.ts";
+import { type Amount, type Labels, saidAs, scaleOf, type Wish, wishText, wordFor } from "../../feel/query.ts";
 import { SmallCover } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
@@ -47,8 +47,7 @@ export function LineWord({ wish, compared, labels, onTurn, onSet, onDrop }: Line
   const [open, setOpen] = useState(false);
   const box = useClosing(open, () => setOpen(false));
   const { key } = wish;
-  const word = wordFor(key, labels);
-  const lead = leadIn(wish, compared);
+  const { lead, word } = saidAs(wish, compared, labels);
   const pick = (amount: Amount) => {
     setOpen(false);
     onSet(key, amount);
@@ -79,14 +78,14 @@ export function LineWord({ wish, compared, labels, onTurn, onSet, onDrop }: Line
         <Icon name="down" />
       </button>
       {open && (
-        <span ref={intoSight} role="menu" tabIndex={-1} className="line-menu" aria-label={word} onKeyDown={walk} data-closes="">
+        <span ref={intoSight} role="menu" tabIndex={-1} className="line-menu" aria-label={wordFor(key, labels)} onKeyDown={walk} data-closes="">
           {scaleOf(key).toReversed().map((amount) => {
-            const small = leadIn({ key, amount }, compared);
+            const { lead: small, word: own } = saidAs({ key, amount }, compared, labels);
             return (
               <button key={amount} type="button" role="menuitemradio" aria-checked={amount === wish.amount} data-amount={amount} onClick={() => pick(amount)}>
                 <span>
                   {small && <span className="line-lead">{small} </span>}
-                  <b>{word}</b>
+                  <b>{own}</b>
                 </span>
                 {amount === wish.amount && <Icon name="check" />}
               </button>

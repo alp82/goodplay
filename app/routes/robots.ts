@@ -11,7 +11,7 @@ import { LANDS, ROUND_OF_WORDS } from "../word-planet/words.ts";
  */
 const NOT_FOR_PROGRAMS = ["/*.data", "/taste/", "/account", "/sign-", "/feel/", "/feel?", "/games?q=", "/games?at=", "/games?*&", ...["q=", "words=", "like=", "more=", "lots=", "less=", "never=", "*&"].map((asked) => `/top-games?${asked}`), "/top-games/", "/*side=", "/pictures/", "/planet/"];
 /** Below an address that is forbidden, and longer than it, so they go first. Of the words by feel each one and each group has its page, and nothing comes after it. */
-const STILL_FOR_PROGRAMS = [...ROUND_OF_WORDS.map(({ slug }) => wordPath([slug])), ...LANDS.map(({ name }) => groupPath(name))];
+const STILL_FOR_PROGRAMS = [...ROUND_OF_WORDS.map(({ slug }) => wordPath([slug])), ...LANDS.map(({ en }) => groupPath(en))];
 
 /** The same below /de, once that is there. What begins with a star is about all addresses already. */
 const inAll = (paths: string[]) => (hasGerman() ? [...paths, ...paths.filter((path) => !path.startsWith("/*")).map((path) => pathIn("de", path))] : paths);

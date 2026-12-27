@@ -122,7 +122,7 @@ function NothingFits({ mix, side, from: games, labels, onChange }: { mix: Mix; s
 
 /** Why it hangs here, in the words of the sentence. What nobody could tell about it is said too. */
 function noteFor({ reasons, lacks, unsure, outside, releaseYear }: FeelResult, { wishes, among }: Mix, labels: Labels, platforms: { slug: string; name: string }[]): string | null {
-  const word = ({ address, label }: { address: string; label: string }) => WORDS.get(address)?.text ?? labels[address] ?? label.toLowerCase();
+  const word = ({ address, label }: { address: string; label: string }) => WORDS.get(address)?.text ?? labels[address] ?? say.smallLabel(label);
   const has = reasons
     .filter(({ because }) => because !== "less")
     .map((reason) => (reason.because === "more" && reason.score !== null && reason.score >= 9 && WORDS.get(reason.address)?.byDegree ? wishText({ key: reason.address, amount: "lots" }, false, labels) : word(reason)))

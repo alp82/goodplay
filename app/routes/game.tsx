@@ -38,17 +38,21 @@ import { coverSize } from "../wall/cover-size.ts";
 import { columnsOf, fillWall } from "../wall/layout.ts";
 import { longestPiece, room } from "../wall/letters.ts";
 import { LANGUAGE } from "../../core/language.ts";
+import { traitName } from "../feel/names.server.ts";
 import { langOf, summaryOf } from "../components/summary.ts";
+import { regionName } from "../texts/regions.ts";
 import { saidDate } from "../texts/date.ts";
 import { scoreWorks } from "../texts/frame.tsx";
 import * as say from "../texts/game.ts";
 import type { Route } from "./+types/game";
 import "../feel.css";
 
+const ownRegion = (region: ReturnType<typeof planet.regionOf>) => region && { name: region.name === null ? null : regionName(region.name) };
+
 export async function loader({ params, url, request, context }: Route.LoaderArgs) {
   const side = readSide(url.searchParams);
   const id = gameIdFromPath(params.game);
-  const lookup = id === null ? null : await getGame(sql, id);
+  const lookup = id === null ? null : await getGame(sql, id, new Date(), LANGUAGE === "de" ? ({ address, label }) => traitName(address, label) : undefined);
   if (!lookup) throw data(null, { status: 404 });
   // An edition's address leads to its main game, which may change with the next import.
   if (lookup.found === "folded") throw redirect(withSide(gamePath(lookup.main), side));
@@ -58,7 +62,7 @@ export async function loader({ params, url, request, context }: Route.LoaderArgs
   const { game, similar } = lookup.page;
   context.set(sharedGame, { id: game.id, name: game.name, coverImageId: game.coverImageId, erotic: lookup.erotic });
   const [areas, why] = await Promise.all([ownAreas(sql, game.id), alike(sql, game.id, similar.map((other) => other.id))]);
-  return { ...lookup.page, areas, why, region: planet.regionOf(game.id), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
+  return { ...lookup.page, areas, why, region: ownRegion(planet.regionOf(game.id)), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
 }
 
 /** The page names the reader's own language and age rating, so nobody else may be sent the same copy. */

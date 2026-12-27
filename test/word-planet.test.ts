@@ -35,8 +35,8 @@ describe("the words of the planet", () => {
   });
 
   test("they fill the round without a gap, group after group, and each group has its own address", () => {
-    expect(LANDS.map(({ name }) => name)).toEqual(GROUPS.flatMap(([, names]) => names));
-    expect(twice(LANDS.map(({ name }) => groupPath(name)))).toEqual([]);
+    expect(LANDS.map(({ name }) => name)).toEqual(GROUPS.flatMap(([, groups]) => groups.map(({ name }) => name)));
+    expect(twice(LANDS.map(({ en }) => groupPath(en)))).toEqual([]);
     expect(LANDS[0]!.from).toBe(0);
     expect(LANDS.at(-1)!.to).toBe(ROUND_OF_WORDS.length);
     expect(LANDS.slice(1).map(({ from }) => from)).toEqual(LANDS.slice(0, -1).map(({ to }) => to));

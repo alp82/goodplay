@@ -2,6 +2,7 @@ import type { FilterOptions } from "../../core/catalog/overview.ts";
 import { ageText, type CatalogQuery, PLAYS, type Sort } from "../../core/catalog/query.ts";
 import { nameOf } from "../components/chosen.ts";
 import { type Labels, readMix, sentence } from "../feel/query.ts";
+import { traitName } from "../feel/names.server.ts";
 import { WORDS } from "../feel/words.ts";
 import type { ChosenWord, Part } from "./title.ts";
 import { both, inQuotes, LANGUAGE } from "../../core/language.ts";
@@ -69,15 +70,16 @@ export const chosenWords = (slugs: string[] | null): ChosenWord[] =>
     return word ? [shown(word)] : [];
   });
 
-/** What the sentence of a search by feel says after "games": "like The Legend of Zelda, but less fear". */
+/** What the sentence of a search by feel says after "games": "like The Legend of Zelda, but less fear". In German one without a game only lists its words. */
 export function feelingOf(feel: string | null, names: ReadonlyMap<number, string>): string {
   if (!feel) return "";
   const mix = readMix(new URLSearchParams(feel));
-  const labels: Labels = Object.fromEntries(mix.wishes.flatMap(({ key }) => (WORDS.has(key) ? [] : [[key, wordAt(key)?.text ?? key.slice(key.lastIndexOf(".") + 1).replaceAll("_", " ")]])));
+  const labels: Labels = Object.fromEntries(mix.wishes.flatMap(({ key }) => (WORDS.has(key) ? [] : [[key, wordAt(key)?.text ?? traitName(key, key.slice(key.lastIndexOf(".") + 1).replaceAll("_", " "))]])));
   const like = mix.like.flatMap((id) => names.get(id) ?? []);
   const says = sentence(mix, like, labels);
   if (says === "") return "";
-  return both(like.length > 0 ? `like${says.slice("Like".length)}` : `with ${says.charAt(0).toLowerCase()}${says.slice(1)}`, like.length > 0 ? `wie${says.slice("Wie".length)}` : `mit ${says.charAt(0).toLowerCase()}${says.slice(1)}`);
+  const small = `${says.charAt(0).toLowerCase()}${says.slice(1)}`;
+  return both(like.length > 0 ? small : `with ${small}`, like.length > 0 ? small : sentence(mix, [], labels, false));
 }
 
 /** Everything that somebody has chosen as one sentence: "The best cozy games of 2020 on Nintendo Switch with farming". `feeling` is what `feelingOf` says. */
@@ -115,22 +117,44 @@ function germanGames(genre: string | null | undefined, theme: string | null | un
   return { games: before ? `${before}-${kind || "Spiele"}` : kind || "Spiele", besides };
 }
 
-/** The same in German, where only a genre and a theme go into the word for the games: "Die besten Horror-Adventures aus 2020 für Switch mit farming". */
+/** What goes on from "Spiele" by itself: "Spiele mit Drohnen", "Spiele in Japan". "Auf Drachen fliegen" doesn't. */
+const GOES_ON_IN_GERMAN = /^(?:mit|in|im|an|am|auf|aus|als|bei|für|zum|nach|unter|über|vor|von|vom|durch|zwischen|hinter|ohne|wie|erzählt|voller|gestrandet|unterwegs|schräg|senkrecht|ganz aus)(?: |$)/;
+const IS_VERB = /^[^,]* (?!ge)\p{Ll}+en$|durch$/u;
+const goesOn = ({ address, text }: Word): boolean => !WORDS.get(address)?.byDegree && GOES_ON_IN_GERMAN.test(text) && (text.startsWith("mit ") || !IS_VERB.test(text));
+/** Kinds of games that can take the place of "Spiele". One that begins with an adjective would need another ending there. */
+const MANY = /^[\p{Lu}\d].*(?:[Ss]piele|likes|RPGs|MOBAs|[Ss]hooter|[Ss]ims|Novels|[Aa]dventures|[Ss]imulatoren|[Ss]imulationen|[Pp]lattformer|vanias|[Rr]ätsel|Rooms|Runner|Crawler|Klassiker|Racer|Battler|Deckbuilder|Nonogramme|Spiele von Spielern|Spiele zum Ausrasten)$/u;
+
+/** Words behind each other, so that each of them can be pressed. */
+const listed = (parts: Part[], last = " und "): Part[] => parts.flatMap((part, at) => (at === 0 ? [part] : [{ text: at === parts.length - 1 ? last : ", " }, part]));
+
+/**
+ * The same in German. There a word before "Spiele" and one behind "mit" would
+ * need endings, so whatever doesn't go on by itself stands behind a colon as it
+ * is: "Die besten Spiele aus 2020 mit Drohnen: Gemütlichkeit und Bauen".
+ */
 function germanTitle(query: CatalogQuery, options: FilterOptions, feeling = ""): Part[] {
   const { genre, theme, platform, play, age, perhaps, text, score } = query;
-  const words = (query.words ?? []).flatMap((slug) => wordCalled(slug) ?? []).map((word): Part => ({ text: word.text, word: shown(word) }));
+  const words = (query.words ?? []).flatMap((slug) => wordCalled(slug) ?? []);
   const { games, besides } = germanGames(genre, theme, options);
-  const wish = play && PLAYS[play][1];
+  const kind = genre || theme ? undefined : words.find((word) => (isKind(word) || word.address === "any.fighting_game") && MANY.test(word.text));
+  const partOf = (word: Word): Part => ({ text: word.text, word: shown(word) });
+  const [going, others] = [true, false].map((goes) => words.filter((word) => word !== kind && goesOn(word) === goes).map(partOf)) as [Part[], Part[]];
+  const isLike = query.feel !== null && readMix(new URLSearchParams(query.feel)).like.length > 0;
   const phrases: Part[][] = [
+    ...said(FIRST[query.sort]), [kind ? partOf(kind) : { text: games }],
     ...said(
-      FIRST[query.sort], games, besides && `mit ${besides}`, text && `zu ${inQuotes(text)}`, yearsSaid(query.from, query.to), platform && `für ${nameOf(options.platforms, platform)}`,
-      wish && `${perhaps ? "vielleicht " : ""}${wish.charAt(0).toLowerCase()}${wish.slice(1)}`,
+      besides && `mit ${besides}`, text && `zu ${inQuotes(text)}`, yearsSaid(query.from, query.to), platform && `für ${nameOf(options.platforms, platform)}`,
+      play && `${perhaps ? "vielleicht " : ""}${playSaid(PLAYS[play][1])}`,
       age !== null && playSaid(ageText(age)),
     ),
-    ...(words.length > 0 ? [[{ text: "mit " }, ...words.flatMap((part, at) => (at === 0 ? [part] : [{ text: at === words.length - 1 ? " und " : ", " }, part]))]] : []),
-    ...said(feeling, score !== null && `ab ${score} Punkten`, query.sort === "name" && "von A bis Z"),
+    ...[listed(going)].filter((parts) => parts.length > 0),
+    ...said(score !== null && `ab ${score} Punkten`, isLike && feeling, query.sort === "name" && "von A bis Z"),
   ];
-  return phrases.flatMap((phrase, at) => (at === 0 ? phrase : [{ text: " " }, ...phrase]));
+  if (feeling && !isLike) others.push({ text: feeling });
+  const behind = listed(others, feeling.includes(" und ") ? ", " : " und ");
+  const title = phrases.flatMap((phrase, at) => (at === 0 ? phrase : [{ text: " " }, ...phrase]));
+  // The colon belongs to the word before it. Alone it could begin a line.
+  return behind.length === 0 ? title : [...title.with(-1, { ...title.at(-1)!, text: `${title.at(-1)!.text}:` }), { text: " " }, ...behind];
 }
 
 export const titleOf = LANGUAGE === "de" ? germanTitle : englishTitle;

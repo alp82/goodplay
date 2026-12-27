@@ -1,5 +1,6 @@
 import { type MapGames, type MapHead, readMapFile } from "../../core/planet/address.ts";
 import { directionOf, type Grid, gridOf, placeOf, sheetSize, slotsOf, TIERS, tilesOf } from "../../core/planet/grid.ts";
+import { regionName } from "../texts/regions.ts";
 import { bring } from "./bring.ts";
 import type { Point } from "./camera.ts";
 
@@ -56,7 +57,8 @@ export function readGround(file: string): Promise<Ground> {
 }
 
 function groundOf(file: string, buffer: ArrayBuffer): Ground {
-  const { head, games } = readMapFile(buffer);
+  const { head: { regions: named, ...rest }, games } = readMapFile(buffer);
+  const head: MapHead = { ...rest, regions: named.map((region) => ({ ...region, name: regionName(region.name) })) };
   const grid = gridOf(head.rings);
   const places = new Float32Array(head.games * 4);
   for (const [index, cell] of games.cells.entries()) {
