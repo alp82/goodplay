@@ -59,6 +59,8 @@
 .sign-ways,
 .sign-mail {
   display: grid;
+  /* In Firefox a field asks for more than the narrowest phone has. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 .sign-ways {

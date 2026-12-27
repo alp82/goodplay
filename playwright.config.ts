@@ -34,6 +34,9 @@ const DRAWN_BY_MESA = ["--use-angle=gl", "--ignore-gpu-blocklist"];
  */
 const DRAWS_ANYWAY = { firefoxUserPrefs: { "webgl.force-enabled": true }, env: { ...process.env, MOZ_WEBGL_FORCE_EGL: "1" } as Record<string, string> };
 
+/** What all three browsers look at. German words fill their places to the last pixel, and each browser sets type a little differently. */
+const IN_ALL = ["journeys/**/*.spec.ts", "german.spec.ts"];
+
 export default defineConfig({
   testDir: "test/browser",
   outputDir: `node_modules/.cache/pages/${run}`,
@@ -52,7 +55,7 @@ export default defineConfig({
   use: { screenshot: "only-on-failure", locale: "en-US", timezoneId: "UTC" },
   projects: [
     { name: "chromium", use: { browserName: "chromium", launchOptions: { args: process.env.CI ? DRAWN_BY_MESA : [] } } },
-    { name: "firefox", use: { browserName: "firefox", launchOptions: DRAWS_ANYWAY }, testDir: "test/browser/journeys" },
-    { name: "webkit", use: { browserName: "webkit", launchOptions: WEBKIT }, testDir: "test/browser/journeys" },
+    { name: "firefox", use: { browserName: "firefox", launchOptions: DRAWS_ANYWAY }, testMatch: IN_ALL },
+    { name: "webkit", use: { browserName: "webkit", launchOptions: WEBKIT }, testMatch: IN_ALL },
   ],
 });

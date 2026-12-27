@@ -53,7 +53,7 @@ Each page is opened in Chromium, on a computer and on a phone with "reduce motio
 - Tab doesn't reach something that can be pressed, or the focus can't be seen, or lies below something else
 - something is lower or narrower than 24 pixels, or the next thing that can be pressed is nearer than a thumb is wide (40), or something moves although less motion was asked for
 
-The journeys run in Chromium, Firefox and WebKit, which is what Safari is made of. They also cut the server off, hold answers back, and fill up or block the storage.
+The journeys run in Chromium, Firefox and WebKit, which is what Safari is made of. So do the German pages, because their long words fill a place to the last pixel, and each browser sets type a little differently. They also cut the server off, hold answers back, and fill up or block the storage.
 
 A run looks at the finished build, on a server and a database of its own with the made-up catalog, and clears both away in whatever way it ends. The covers are drawn by the test. What fails is not tried again, with one exception: Chromium lets go of its connections when another program on the computer adds a network, as containers do. The browsers come once with `npx playwright install chromium firefox webkit`, in the version of `package-lock.json`.
 
