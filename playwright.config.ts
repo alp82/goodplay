@@ -27,10 +27,10 @@ const DRAWN_BY_MESA = ["--use-angle=gl", "--ignore-gpu-blocklist"];
  * only skips that question. A test that wants none sets `webgl.disabled`, which
  * Firefox asks first, and has these settings in place of ours.
  *
- * Without an answer it also takes the older of two ways to the driver, GLX, and
- * without a window that one now and then refuses a planet that follows another
- * one: 5 of 604. The setting leads past it, and then it was none of 1000. No
- * visitor meets that: with a window and no answer Firefox has no WebGL at all.
+ * Without an answer, or where there is no EGL, it takes an older way to the
+ * driver, GLX. Without a window that one now and then refuses a planet that
+ * follows another one: 11 of 2035 on GitHub, and none of 4227 with EGL. So the
+ * setting asks for EGL, and `verify.yml` installs it.
  */
 const DRAWS_ANYWAY = { firefoxUserPrefs: { "webgl.force-enabled": true }, env: { ...process.env, MOZ_WEBGL_FORCE_EGL: "1" } as Record<string, string> };
 
