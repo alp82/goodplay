@@ -2,6 +2,7 @@ import type { Database, Fragment, Queryable } from "../db/client.ts";
 import { type CatalogQuery, readCatalogQuery, type Side } from "./query.ts";
 import { lastDayOf } from "./releases.ts";
 import { canPlay } from "./ways.ts";
+import { PC_PLATFORMS } from "../igdb/terms.ts";
 
 export const HIGHEST: Record<Side, (sql: Queryable) => Fragment> = {
   both: (sql) => sql`c.score_rank`,
@@ -68,16 +69,24 @@ export interface Beside {
   only?: number[] | null;
   /** Whether the chosen side, or both, have scored them. */
   scored?: boolean;
+  /** Somebody has said which computer they have. Then a game that is known to have no version for one is left out, unless they ask for a platform: what they ask for wins. */
+  forPc?: boolean;
 }
 
+const asksForPlatform = (...asked: (Pick<Within, "platform"> | null)[]): boolean => asked.some((one) => one?.platform);
+
+/** Whether a game runs on somebody's own PC, or nobody knows where it runs. */
+const runsOnPc = (sql: Queryable): Fragment => sql`(c.platform_ids = '{}' or c.platform_ids && ${PC_PLATFORMS}::int[])`;
+
 /** The filters of a query, and what else has to hold. */
-export async function readFilters(sql: Database, query: CatalogQuery, { within = null, only = null, scored }: Beside, today: Date): Promise<Filter> {
+export async function readFilters(sql: Database, query: CatalogQuery, { within = null, only = null, scored, forPc = false }: Beside, today: Date): Promise<Filter> {
   // A platform can come from the menu and company from the sentence, or the other way round.
   if (within?.upcoming && query.sort === "newest") query = { ...query, sort: "popular" };
   const chosen = query.play && !query.platform && within?.platform ? { ...query, platform: within.platform } : query;
   const filters = await Promise.all([readFilter(sql, chosen, today), ...(within ? [readFilter(sql, { ...NO_FILTER, ...within, platform: within.platform ?? (within.play ? query.platform : null) }, today)] : [])]);
   if (only) filters.push({ where: sql`c.game_id = any(${only}::int[])`, mostGames: only.length });
   if (scored !== undefined) filters.push({ where: sql`${scoreOf(sql, query.side)} is ${scored ? sql`not null` : sql`null`}`, mostGames: Infinity });
+  if (forPc && !asksForPlatform(query, within)) filters.push({ where: runsOnPc(sql), mostGames: Infinity });
   return { where: every(sql, filters.map(({ where }) => where)), mostGames: Math.min(...filters.map(({ mostGames }) => mostGames)) };
 }
 

@@ -156,6 +156,8 @@ One line of dark glass lies on the lower edge of the window, on both planets and
 - **Three orders and the alphabet**: best, most popular, newest. Only in the first two somebody has won, so only there are places.
 - **A game that somebody has played lights up**, in their pink and quietly: a thin line and a glow around the cover, and around the year that it won. An opinion says so, and so does any state but "Want to play" (`isPlayed` in [`verdicts.ts`](../core/taste/verdicts.ts)). At rest nothing here asks for an opinion, because one looks something up.
 - **Covers that stay travel to their new places**, and those that leave fade first, so that a change never looks like another page ([`rehang.ts`](../app/charts/rehang.ts)).
+- **With a computer the whole page is about games for one**: the list, the years, the picture behind the top, the number beside the title and "Pick one for me". What runs well comes first, in the list and in each year. A game that is out for consoles only is gone, until somebody asks for its platform. Nothing on the page says so.
+- **All of that changes at once**, when the answer is there. Until then what hung before stays. The server can't know that a browser has a computer, so its page is for none: whoever comes back with one sees the title and an empty place of the same size, and never the games for none ([`early.tsx`](../app/computer/early.tsx)).
 - **Search engines know one address for each list:** Top games for a genre, a theme, a platform or a wish for company, and [the planet of words](#the-planet-of-words) for a word. The same list on "All games" names the one in Top games.
 
 ### Choosing by how it feels
@@ -471,7 +473,7 @@ Something moves when it answers a person or when the score lands. Only position,
 | Flying over the planet | It turns to the place, a little higher on the way when that is far | 0.6 to 1.7 s |
 | The way from a game to its place | Its cover flies to the middle, and then the planet opens around it | 460 ms, a rest of 0.4 s, then the flight |
 | The line leaves other games on the planet of words | Covers and names that stay go along the edge to their new places, softly. What has no place any more gets smaller and fades, and what is new grows or comes in from the side where its word was ([`travel.ts`](../app/word-planet/travel.ts)). What turns goes on turning. With "reduce motion" the picture fades | 0.52 s |
-| Another word, year or order in Top games | Covers that stay travel to their new places, those that leave go first, and new ones come into the gaps | about 0.5 s |
+| Another word, year, order or computer in Top games | Covers that stay travel to their new places, those that leave go first, and new ones come into the gaps | about 0.5 s |
 | A group of words opens | The groups of its area travel to the left, and its words come up beside them | 0.3 s |
 | Asking for something on the planet, and letting go of it | What was found flies together, everything else goes. All of them set off from where they are | about 0.6 s, and with "reduce motion" a fade of 0.2 s |
 | `/feel` opens | The planet of words comes up, and its covers after it | 0.3 s |

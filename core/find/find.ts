@@ -61,11 +61,14 @@ export async function findWished(sql: Database, query: CatalogQuery, options: Op
 /** A name match or an empty list must not undo the requested capacity or release condition. */
 const required = (said: Within | null) => said?.upcoming || said?.play ? said : null;
 
+/** "Zelda ps5" asks for a platform, and then its games count, whatever computer somebody has. */
+const wantsPc = ({ computer }: Options, said: Within | null): boolean => !!computer && !said?.platform;
+
 async function find(sql: Database, query: CatalogQuery, options: Options): Promise<FoundPage> {
   const { withPlaces, scored, today = new Date() } = options;
-  const beside = { computer: options.computer, only: query.words || query.feel ? ((await options.gamesThatFeel?.(query)) ?? []) : null, scored };
   const reading = query.text ? await readText(sql, query.text, today.getUTCFullYear()) : null;
   const said = reading?.within ?? null;
+  const beside = { computer: options.computer, forPc: wantsPc(options, said), only: query.words || query.feel ? ((await options.gamesThatFeel?.(query)) ?? []) : null, scored };
   const about = { said, unsaid: said ? withoutSaid(query.text, said) : {}, without: null };
   // A platform or a year alone is a filter like the others.
   if (reading && said && !reading.wishes && reading.genres.length === 0 && reading.words === "") {
