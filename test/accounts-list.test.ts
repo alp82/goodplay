@@ -61,7 +61,7 @@ class Device {
   clock = 0;
   asked = 0;
   importsSteam = true;
-  loseRatingAnswer = false;
+  loseRating: "question" | "answer" | null = null;
   /** Something happens before a change to the games from Steam gets there, or its answer is lost, or the whole of it. */
   steam: { before?: () => unknown; losesAnswer?: boolean; losesQuestion?: boolean } = {};
   readonly tabs: { list: OwnList; sync: Sync }[] = [];
@@ -82,8 +82,10 @@ class Device {
       if (!read) throw new Error("The server would have refused this.");
       if (read.account !== null && read.account !== this.account) return "another account";
       if (!read.steam?.games) {
+        const lost = hasChanges(read.changes) && this.loseRating;
+        if (lost === "question") return null;
         const answer = await syncList(sql, this.account, read, this.importsSteam);
-        return this.loseRatingAnswer && hasChanges(read.changes) ? null : answer;
+        return lost === "answer" ? null : answer;
       }
       const account = this.account;
       if (this.steam.losesQuestion) return null;
@@ -1071,12 +1073,53 @@ describe("From Steam", () => {
     expect((await libraryOf())?.games).toEqual([[9, 400, 40]]);
   });
 
+  test.each(["Remove", "Undo"])("a second press of %s while the first is on its way does nothing", async (button) => {
+    const { a } = await twoDevices();
+    if (button === "Undo") await a.tab.sync.steam([], "remove");
+    const press = () => button === "Remove" ? a.tab.sync.steam([], "remove") : a.list.undo(a.list.state.step!.number);
+    const hold = Promise.withResolvers<void>();
+    a.steam.before = () => hold.promise;
+    const before = a.asked;
+    const both = [press(), press()];
+    hold.resolve();
+    await Promise.all(both);
+    expect(a.asked - before).toBe(1);
+    expect(a.list.state.step?.says).toBe(button === "Remove" ? "Removed Steam games" : "Taken back");
+    expect(a.list.state.canUndo).toBe(button === "Remove");
+  });
+
+  test("a guest whose session ends before joining keeps ratings and hears that Steam games were dropped", async () => {
+    const guest = new Device();
+    guest.list.say(HADES, "loved");
+    await guest.tab.sync.steam([[1, 120, 10]]);
+    guest.isOnline = false;
+    await guest.signIn(me);
+    guest.account = null;
+    guest.isOnline = true;
+    await guest.sync();
+    expect(guest.list.state.step).toMatchObject({ says: "Your Steam games didn’t come along, but you can import them again.", undone: true });
+    expect(guest.storage.getItem("goodplay.steam")).toBeNull();
+    await guest.signIn(me);
+    expect(await stored()).toEqual({ 2: "loved" });
+    expect(guest.list.state.steam.games).toEqual([]);
+  });
+
+  test("a browser ignores a Steam entry belonging to another owner", async () => {
+    const { a } = await twoDevices();
+    a.storage.setItem("goodplay.steam", JSON.stringify({ of: await newAccount(), games: [[2, 60, 20]], revision: 1 }));
+    const { list, sync } = a.open();
+    expect(list.state.steam.games).toEqual([]);
+    expect(a.storage.getItem("goodplay.steam")).toBeNull();
+    await sync.now();
+    expect(list.state.steam.games).toEqual([[1, 120, 10]]);
+  });
+
   test("a lost removal answer gives no Undo, even after reading the empty account", async () => {
     const { a } = await twoDevices();
     a.steam.losesAnswer = true;
     expect(await a.tab.sync.steam([], "remove")).toBe(false);
     expect(a.list.state.steam.games).toEqual([[1, 120, 10]]);
-    expect(a.list.state.step?.undone).toBe(true);
+    expect(a.list.state.step).toMatchObject({ says: "Your Steam games are still here. Try again.", undone: true });
     await a.sync();
     expect(a.list.state.steam.games).toEqual([]);
     expect(a.list.state.canUndo).toBe(false);
@@ -1147,9 +1190,15 @@ describe("From Steam", () => {
       const first = browsers[pick(2)]!;
       vi.doMock("../app/account/seldom.ts", () => { throw new Error("File gone"); });
       try {
+        await first.tab.sync.steam([[1, 120, 10]]);
+        joining(first, people[0]!);
         await first.signIn(people[0]!);
+        expect((await libraryOf(people[0]!))?.games).toEqual([[1, 120, 10]]);
         first.list.say(HADES, "loved");
         check(HADES.id, people[0]!);
+        first.loseRating = seed % 2 ? "question" : "answer";
+        await first.sync();
+        first.loseRating = null;
         await first.sync();
         first.account = null;
         await first.sync();
@@ -1165,10 +1214,10 @@ describe("From Steam", () => {
         const device = browsers[pick(2)]!;
         const { list, sync } = device.tabs[pick(2)]!;
         const id = 100 + step;
-        device.loseRatingAnswer = pick(6) === 0;
+        device.loseRating = pick(6) === 0 ? (["question", "answer"] as const)[pick(2)]! : null;
         device.importsSteam = pick(5) !== 0;
         device.steam = { losesAnswer: pick(5) === 0, losesQuestion: pick(7) === 0 };
-        switch (pick(10)) {
+        switch (pick(11)) {
           case 0:
           case 1:
             device.account ??= people[pick(2)]!;
@@ -1199,6 +1248,10 @@ describe("From Steam", () => {
           case 9:
             if (list.state.step?.says === "Removed Steam games") await list.undo(list.state.step.number);
             break;
+          case 10:
+            // Another account signed in without this tab seeing a sign-out.
+            if (device.account) device.account = people.find((who) => who !== device.account)!;
+            break;
         }
         await sync.now();
       };
@@ -1208,7 +1261,7 @@ describe("From Steam", () => {
       }
       for (const [i, device] of browsers.entries()) {
         device.steam = {};
-        device.loseRatingAnswer = false;
+        device.loseRating = null;
         const who = device.account ?? people[i]!;
         joining(device, who);
         await device.signIn(who);

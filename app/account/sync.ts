@@ -2,12 +2,14 @@ import { catalog } from "../taste/catalog.ts";
 import { firstOf, hasChanges, type ListAnswer, type ListQuestion, MOST_AT_ONCE, NO_CHANGES } from "../../core/taste/changes.ts";
 import { MOST_GAMES, MOST_TRAITS } from "../../core/taste/verdicts.ts";
 import type { Imported, SteamList } from "../../core/taste/imported.ts";
-import type { Link, OwnList } from "../taste/list.ts";
+import { type Link, type OwnList, STEAM_NOT_JOINED } from "../taste/list.ts";
 
 /** What the server says to a question, or null when it can't be reached or is too busy. */
 export type Reply = ListAnswer | "signed out" | "another account" | null;
 /** `isLast` says that the page may be gone before the answer comes. */
 export type Ask = (question: ListQuestion, isLast: boolean) => Promise<Reply>;
+type SteamAction = "import" | "remove" | "undo" | "join";
+type Basis = { link: Link | null; steam: SteamList };
 
 /** The longest list goes in so many parts. More questions in a row, and a few on top, mean that something is wrong, and not that somebody is quick. */
 const MOST_TURNS = Math.ceil((2 * (2 * MOST_GAMES + MOST_TRAITS)) / MOST_AT_ONCE) + 8;
@@ -22,6 +24,8 @@ export class Sync {
   readonly #ask: Ask;
   #running: Promise<boolean> | null = null;
   #again = false;
+  /** A slow Remove or Undo belongs only to this visit in this tab. */
+  #pressed: string | null = null;
   /** The server is of an older version, and would send the whole list each time for states that it doesn't know. */
   #isOlder = false;
 
@@ -30,7 +34,20 @@ export class Sync {
   }
 
   /** One request, never queued or replayed. A guest writes only to this browser. */
-  async steam(games: Imported[], how: "import" | "remove" | "undo" | "join" = "import", { link, steam }: { link: Link | null; steam: SteamList } = this.#list.state): Promise<boolean> {
+  async steam(games: Imported[], how: SteamAction = "import", basis: Basis = this.#list.state): Promise<boolean> {
+    const { link } = basis;
+    if (link?.is !== "in" || (how !== "remove" && how !== "undo")) return this.#write(games, how, basis);
+    const visit = link.visit ?? link.account;
+    if (this.#pressed === visit) return false;
+    this.#pressed = visit;
+    try {
+      return await this.#write(games, how, basis);
+    } finally {
+      if (this.#pressed === visit) this.#pressed = null;
+    }
+  }
+
+  async #write(games: Imported[], how: SteamAction, { link, steam }: Basis): Promise<boolean> {
     const list = this.#list;
     if (link?.is === "joining" || !list.current(link, steam.revision)) return false;
     const { revision } = steam;
@@ -118,11 +135,12 @@ export class Sync {
   }
 }
 
-function failure(how: string, problem?: string) {
+function failure(how: SteamAction, problem?: string) {
   // The import button shows its own answer so it stays within reach.
   if (how === "import") return;
-  const says = how === "join" ? "Your Steam games didn’t come along, but you can import them again." :
-    problem === "changed" ? "Your Steam games have changed." : "Couldn’t save your Steam games.";
+  if (how === "join") return STEAM_NOT_JOINED;
+  const says = problem === "changed" ? "Your Steam games have changed." :
+    how === "remove" ? "Your Steam games are still here. Try again." : "Couldn’t save your Steam games.";
   return { says, undone: true };
 }
 

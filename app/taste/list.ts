@@ -7,6 +7,8 @@ import { SAYS } from "./words.ts";
 /** So many steps can be taken back. */
 const MOST_STEPS = 50;
 
+export const STEAM_NOT_JOINED = { says: "Your Steam games didn’t come along, but you can import them again.", undone: true };
+
 export type { Keeper, Link } from "./storage.ts";
 
 /** One thing that somebody did, for the note about it and for taking it back. */
@@ -221,8 +223,10 @@ export class OwnList {
 
   /** The account doesn't know this browser any more. Without an account the list here was never part of one, so it stays. */
   end() {
-    const { form, link } = this.#now();
-    if (link?.is === "joining") return this.#keep({ form, link: link.left && { is: "ended", ...link.left } });
+    const { form, link, steam } = this.#now();
+    if (link?.is === "joining") {
+      return this.#keep({ form, link: link.left && { is: "ended", ...link.left } }, steam?.games.length ? STEAM_NOT_JOINED : null);
+    }
     if (link?.is !== "in") return;
     this.#taken = [];
     this.#keep({ form: EMPTY_FORM, link: { ...link, is: "ended" } }, { says: signedOut(hasChanges(link.waiting)), undone: true, signIn: true });
