@@ -34,6 +34,28 @@ The numbers are in [`core/upkeep/schedule.ts`](../core/upkeep/schedule.ts).
 
 **IGDB ratings.** Zero votes mean no rating, even when a value comes with them. If a rating and its count disagree or only one arrives, the last answer for that side stays. The import logs how many games this affected. A page waits for a retry if at least ten games lose their ratings and that is more than half of those that had them, counted separately for critics and players.
 
+## Computer needs
+
+Upkeep backs up the answers daily. It never starts a writer. On a server follow [going-online.md](going-online.md#what-the-games-need-once). At home, when importing the first set, make the [backups](#backups) with the old version before changing the checkout. Then on the new version run [the computer needs migration](../core/db/migrations/026_computer_needs.sql), restore the complete file with separate editions and back up the result.
+
+```sh
+npm run db:migrate
+npm run computer -- restore "$file"
+npm run upkeep -- backup
+```
+
+For newly known games, run a writer separately after a catalog rebuild. The first example limits a run to 100 answers. Leave out the limit to fill all the gaps. To take a copy outside upkeep give a new file name.
+
+```sh
+npm run computer -- write --account="$folder" --calls=4 --limit=100
+npm run computer -- write --account="$folder" --calls=4
+npm run computer -- backup "$new_file"
+```
+
+The account folder is the one used by Claude Code. With `CLAUDE_CONFIG_DIR` set, leave out `--account`. One to ten calls together, one by default. `--stop-at=80` stops starting work at a weekly reading of 80% or if the reading is missing. `--max-tokens` limits written tokens in this run. Calls already out can finish. At an account limit the command stops. Repeat after the reset. Repeat after an interruption or a malformed answer too.
+
+The writer asks separately about [remakes, remasters and titles at least three years later](research/system-requirements.md#when-editions-need-different-computers). Plain packages still share. For shared answers the family's judged game supplies name, year and maker if eligible, otherwise the best known eligible Windows title does. The answer belongs to the family's judged game's IGDB number. An individual answer belongs to the title's own IGDB number and takes priority, even for barely known. Only missing answers on this scale get a turn. A new scale needs a new version and a reader for old backups. The raw rows stay even when a game leaves the catalog. Restore checks the whole file, adds missing rows only and can run twice. No rebuild needed after restore. A page may see old needs for one minute.
+
 ## How often a game's Steam reviews are asked about
 
 As often as they grow by two percent. That is measured from the last two answers, and guessed from the game's age until there are two: about a fifteenth of it. How well the game is known sets the limits.
@@ -160,7 +182,7 @@ Rebuilds give every game with a fingerprint and a cover a place on the planet be
 
 ## Backups
 
-Every day each part goes into a file of its own in `backups/<database>/`: the fingerprints with their lists and queue, what a person decided about matches, and the [accounts](accounts.md#backups). Each file is read back, counted and compared with the last readable one. Check the log for damaged files. When none can be read the new verified file starts the history again. One is kept for each of the last 7 days, 5 weeks and 12 months. After the last account goes, a verified empty file records that fact.
+Every day each part goes into a file of its own in `backups/<database>/`: the computer needs, the fingerprints with their lists and queue, what a person decided about matches, and the [accounts](accounts.md#backups). Each file is read back, counted and compared with the last readable one. Check the log for damaged files. When none can be read the new verified file starts the history again. One is kept for each of the last 7 days, 5 weeks and 12 months. After the last account goes, a verified empty file records that fact.
 
 **Daily account files expire after 28 days**, leaving two days for cleanup. This includes doubtful files. On a failed write, cleanup checks the database and keeps only people still there in expired copies. It strips all Steam imports from those copies, even for an account that still exists. It verifies the filtered file before replacing the old one. After writing all parts, upkeep automatically reserves twice the compressed size of the largest successful nonempty account snapshot since the reserve was last used. It frees this file (`.account-space`) if it needs room to split a snapshot. A failed reservation logs a warning, gives back any partial extension and is retried on the next nonempty account backup. One backup location works by itself. Automatic restore skips expired files. Check failed runs at once, reconnect missing disks and free space before the deadline. Keep the database and both places accessible to upkeep.
 

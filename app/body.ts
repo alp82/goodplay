@@ -11,6 +11,7 @@ export const JSON_BYTES = {
   "oauth/token": 16_384,
   "oauth/answer": 16_384,
   "planet/covers": 4_000,
+  "computer/:what": 64,
 };
 
 // Up to 50,000 compact triples plus the ordinary list changes.

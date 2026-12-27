@@ -91,7 +91,7 @@ Separate platform grades and numbers count together for one magazine. A range su
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `PAGE_SIZE` | 24 | Fills a wall, and pages stay quick | catalog |
-| `COUNT_LIMIT` | 10_000 | Nobody pages further, and a filter gets there faster | bench |
+| `COUNT_LIMIT` | 10_000 | Nobody pages further, also not with a computer, and a filter gets there faster | bench, computer-lists |
 | `MAX_TEXT` | 100 | Longer than any name that somebody types | nobody |
 | `MOST_WORDS` | 6 | Words of the planet of words at once. With more hardly any game is left, and the title is a paragraph | eye |
 
@@ -1290,3 +1290,25 @@ The limits of lint stand in `.oxlintrc.json`, and [verify.md](verify.md#when-it-
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `W`, `H` | 1200 × 630 | Size in pixels for a large card | eye |
+
+## Computer needs
+
+### `core/computer/scale.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SCALE` | 1 | First set of four steps. Seven did worse on the [same computers](research/system-requirements.md#does-the-whole-game-fit) | computer |
+
+### `core/computer/write.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `BATCH` | 20 | Share one prompt without asking a writer to keep a long list straight | computer |
+| `KNOWN` | 10 | Same popularity floor as in the trial | computer |
+| `YEARS_APART` | 3 | Ask separately about a later release even without a remake or remaster tag. [Edition check](research/system-requirements.md#when-editions-need-different-computers) | computer |
+
+### `core/computer/read.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KEEP_MS` | 60_000 | Refresh the games as often as the fingerprints. Nothing about the visitor stays | nobody |

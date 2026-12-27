@@ -1,3 +1,4 @@
+import { PlanetHint } from "../computer/lazy";
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { useLocation } from "react-router";
@@ -208,6 +209,7 @@ function LookedAt({ game, side }: { game: GameCard; side: Side }) {
       <span>
         {game.releaseYear} <Score game={game} side={side} />
       </span>
+      <PlanetHint game={game.id} />
     </>
   );
 }

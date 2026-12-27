@@ -66,6 +66,8 @@ journey("Tab, Enter and the arrow take the rest and search at once, and Tab goes
     await expect(field(page)).toHaveValue("");
   }
   await page.keyboard.press("Tab");
+  await expect(kind(page, "Computer")).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(kind(page, "Feel")).toBeFocused();
 });
 

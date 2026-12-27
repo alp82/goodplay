@@ -1,3 +1,4 @@
+import { COMPUTER_BACKUP, restoreComputer, writeComputerBackup } from "../computer/backup.ts";
 import { ACCOUNT_BACKUP, KEEP_BACKUPS, restoreAccounts, writeAccounts } from "../accounts/backup.ts";
 import type { BackupKind } from "../db/backup.ts";
 import type { Database } from "../db/client.ts";
@@ -61,6 +62,7 @@ export const PARTS: Part[] = [
     keepDays: KEEP_BACKUPS - CLEANUP_DAYS,
   },
   { name: "planet", kind: PLANET_BACKUP, write: writePlanet, restore: restorePlanet },
+  { name: "computer", kind: COMPUTER_BACKUP, write: writeComputerBackup, restore: restoreComputer },
 ];
 
 /** What is lost when a migration spoils it. The last one also has what the sources send. */
@@ -70,6 +72,7 @@ export const CANT_COME_AGAIN = () => [...TABLES.backup, "external_ids"];
 export const TABLES = {
   /** Only a backup has them. */
   backup: [
+    "computer_needs",
     "fingerprint_lists", "fingerprint_queue", "fingerprint_handouts", "fingerprint_answers",
     "planet", "planet_regions", "planet_places",
     "accounts", "account_ways", "account_lists", "account_verdicts", "account_states", "account_leanings",

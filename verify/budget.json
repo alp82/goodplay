@@ -1,9 +1,9 @@
 {
   "scripts": {
     "start": 189,
-    "routes/games": 162,
-    "routes/charts": 175,
-    "routes/game": 182,
+    "routes/games": 163,
+    "routes/charts": 177,
+    "routes/game": 185,
     "routes/feel": 189,
     "routes/which-game": 158,
     "routes/for-you": 182,

@@ -1,6 +1,7 @@
 export const PAGE_SIZE = 24;
 /** Results beyond this many are not counted or paged through. A filter gets there faster. */
 export const COUNT_LIMIT = 10_000;
+export const LAST_PAGE = Math.ceil(COUNT_LIMIT / PAGE_SIZE);
 const MAX_TEXT = 100;
 /** More words than this leave hardly a game, and no title could say them. */
 export const MOST_WORDS = 6;
@@ -96,7 +97,7 @@ export function readCatalogQuery(params: URLSearchParams, usual?: Sort): Catalog
     feel: readFeeling(params),
     perhaps: params.get("perhaps") === "1" && canBeUnknown(play),
     sort: isSort(sort) && (sort !== "relevance" || text !== "") ? sort : usual ?? defaultSort(text),
-    page: whole(params.get("page"), 1, Math.ceil(COUNT_LIMIT / PAGE_SIZE)) ?? 1,
+    page: whole(params.get("page"), 1, LAST_PAGE) ?? 1,
     erotic: params.get("erotic") === "1",
     side: readSide(params),
   };

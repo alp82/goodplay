@@ -14,12 +14,14 @@ const DOORS: Record<string, string[]> = {
   accounts: ["index", "ways", "backup"],
   // The pages' whole way into the catalog, and what a name or an address is.
   catalog: ["share", "findable", "game", "known-words", "names", "overview", "filter", "query", "reader", "rebuild", "search", "releases", "spelling", "foldings", "same-game", "corrections", "ways", "charts"],
+  // The chooser runs in the browser. The writer and daily backup need Node.
+  computer: ["index", "backup", "write"],
   db: ["client", "locks", "migrate", "backup"],
   // `query` also runs in the browser, which must not load the rest. `memory` has the fingerprints for whoever compares by themselves.
   feel: ["index", "query", "similar", "memory"],
   // `complete` runs in the browser, which must not load the rest.
   find: ["index", "complete"],
-  fingerprint: ["answer", "backup", "calls", "definition", "hand-in", "lists", "progress", "runner", "settle", "start", "work", "games", "missing"],
+  fingerprint: ["claude", "answer", "backup", "calls", "definition", "hand-in", "lists", "progress", "runner", "settle", "start", "work", "games", "missing"],
   igdb: ["check", "client", "import", "scene", "shapes", "store", "terms"],
   matching: ["counts", "matches", "rebuild"],
   // The pages make addresses in the browser, which must not load the rest.

@@ -7,6 +7,14 @@ The words used in the code, in the database and on the pages. Where IGDB uses a 
 **GoodPlay**
 The site, in one word with a capital G and a capital P, as in GoodWatch. Technical names are all in lower case or all in capitals: the repository, the package, the database, services, cookies, storage keys and `GOODPLAY_…`.
 
+## The computer
+
+**Computer needs**
+A writer's estimate for a Windows game after patches. Just playable and comfortable each name a graphics step, a processor step and GB of system memory. A required SSD and headset are separate cautions.
+
+**Computer hint**
+Runs well when the computer meets comfortable, just about when it meets only just playable, probably too demanding when a minimum is missed. Unknown comes before too demanding in the list. None of these measures speed or counts towards a score.
+
 ## The catalog
 
 **Game**

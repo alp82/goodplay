@@ -1,0 +1,15 @@
+.pc-caption { display: block; color: #e8def3; font-size: .94rem; font-weight: 550; margin-top: 5px; }
+.pc-next { display: block; margin: 25px auto; }
+@media (max-width: 760px) {
+  .charts:has(.pc-open[data-picked]) .years { height: 44px; align-items: center; }
+  .charts:has(.pc-open[data-picked]) .years a { align-items: center; height: 44px; }
+  .charts:has(.pc-open[data-picked]) .years :is(i,img) { display: none; }
+  .charts:has(.pc-open[data-picked]) .years [aria-current] { text-decoration: underline; }
+  .charts:has(.pc-open[data-picked]) .podium { margin-top: 12px; }
+  .charts:has(.pc-open[data-picked]) .podium li:first-child a { align-items: center; }
+}
+@media (min-width: 1241px) {
+  .podium:has(.pc-caption) .caption { height: 7em; }
+  .podium:has(.pc-caption) li:first-child .caption { height: 5.5em; }
+  .podium:has(.pc-caption) { --unit: clamp(110px, min((var(--room) - 36px) / 2.6, 13vw), 380px); }
+}

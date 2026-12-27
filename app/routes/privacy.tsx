@@ -31,12 +31,17 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
       <section>
         <h2>Without an account</h2>
         <p>
-          Your opinions and progress stay in this browser until you take them back or clear its data.
-          Clearing it also removes old lists after a catalog change. Our server uses your list to suggest games and forgets it with the answer.
+          Your opinions and progress stay in this browser until you undo them or clear its data.
+          Clearing it also removes old catalog lists. Our server suggests games from your list and forgets it with the answer.
         </p>
         <p>
           This browser remembers your last sign-in method, whether we offered you an account and your best round of “Which game is it?”.
-          The tab keeps your rounds and scroll position until you close it. A cookie keeps an app connection request for 30 minutes.
+          The tab keeps your rounds and scroll position until closed. A cookie keeps app connection requests for 30 minutes.
+        </p>
+        <p>
+          Your computer choice stays in your browser until you press “Forget computer” or clear its data.
+          To estimate which games will run, our server gets three numbers for your graphics card, processor and memory.
+          It forgets them with the answer.
         </p>
       </section>
       <section>
@@ -47,11 +52,11 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           Connected apps can’t see this import.
         </p>
         <p>
-          “Remove Steam games” or disconnecting Steam deletes the import from your account. Your opinions stay.
-          Another browser keeps its copy until you open the site there again. Signing out clears this browser’s copy.
+          “Remove Steam games” or disconnecting Steam clears the import from your account. Your opinions stay.
+          Signing out clears this browser’s copy. Other browsers update on your next visit there.
         </p>
         <p>
-          A cookie lasts up to five minutes. The tab remembers which visit began the import until you return or close it.
+          An import cookie lasts up to five minutes. The tab remembers which visit began the import until you return or close it.
         </p>
       </section>
       <section>

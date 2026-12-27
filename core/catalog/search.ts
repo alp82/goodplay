@@ -1,4 +1,7 @@
+export { catalogHint } from "./computer.ts";
 import { sureIds } from "../matching/counts.ts";
+import type { Computer } from "../computer/index.ts";
+import { computerFirst, groupByComputer, pageByGroup, type Groups } from "./computer.ts";
 import type { Database, Fragment, Queryable } from "../db/client.ts";
 import type { ScoreState } from "../scoring/score.ts";
 import { normalizeName } from "./names.ts";
@@ -122,18 +125,20 @@ export interface Meant {
 }
 
 export interface FindOptions extends Beside {
+  computer?: Computer | null;
   withPlaces?: boolean;
   /** They are found beside those that have the text in their names. */
   meant?: Meant | null;
 }
 
-export async function findGames(sql: Database, query: CatalogQuery, today = new Date(), { withPlaces = false, meant = null, ...beside }: FindOptions = {}): Promise<CatalogPage> {
+export async function findGames(sql: Database, query: CatalogQuery, today = new Date(), { withPlaces = false, meant = null, computer, ...beside }: FindOptions = {}): Promise<CatalogPage> {
   const filter = await readFilters(sql, query.text ? { ...query, erotic: true } : query, beside, today);
   if (filter.mostGames === 0) return EMPTY;
+  const groups = computer ? await groupByComputer(sql, computer) : undefined;
   const offset = (query.page - 1) * PAGE_SIZE;
   const found = query.text
-    ? await findByText(sql, query, filter, { offset, withPlaces, meant })
-    : await browse(sql, ORDER[query.sort === "relevance" ? "popular" : query.sort](sql, query.side), filter, { offset, withPlaces, isWhole: !beside.within && beside.scored === undefined && isWholeList(query) });
+    ? await findByText(sql, query, filter, { offset, withPlaces, meant, groups })
+    : await browse(sql, ORDER[query.sort === "relevance" ? "popular" : query.sort](sql, query.side), filter, { offset, withPlaces, groups, isWhole: !beside.within && beside.scored === undefined && isWholeList(query) });
   const total = Math.min(found.total, COUNT_LIMIT);
   return {
     games: found.games,
@@ -167,10 +172,7 @@ interface Found {
 }
 
 /** Which part of the list is wanted, and whether all of it that is on the planet. */
-interface Part {
-  offset: number;
-  withPlaces: boolean;
-}
+interface Part { groups?: Groups; offset: number; withPlaces: boolean }
 
 /**
  * The games that a filter leaves. Postgres would walk the whole catalog in order
@@ -184,14 +186,15 @@ async function browse(
   sql: Database,
   order: Fragment,
   filter: Filter,
-  { offset, withPlaces, isWhole }: Part & { isWhole: boolean },
+  { offset, withPlaces, groups, isWhole }: Part & { isWhole: boolean },
 ): Promise<Found> {
+  const take = (part: Filter, limit: number, skip: number) => sql<CatalogResult[]>`
+    select ${cardColumns(sql)}, null as "matchedName", false as "comesBehind"
+    from ${filtered(sql, part)} order by ${order} limit ${limit} offset ${skip}`;
   const [games, count, placed] = await Promise.all([
-    sql<CatalogResult[]>`
-      select ${cardColumns(sql)}, null as "matchedName", false as "comesBehind"
-      from ${filtered(sql, filter)} order by ${order} limit ${PAGE_SIZE} offset ${offset}`,
+    groups ? pageByGroup(sql, filter, groups, offset, take) : take(filter, PAGE_SIZE, offset),
     countBrowsed(sql, filter, isWhole),
-    withPlaces ? sql<{ id: number }[]>`select c.game_id as id from planet_places join catalog c using (game_id) where ${filter.where} order by ${order}` : [],
+    withPlaces ? sql<{ id: number }[]>`select c.game_id as id from planet_places join catalog c using (game_id) where ${filter.where} order by ${computerFirst(sql, groups, order)}` : [],
   ]);
   return { games: [...games], ...count, placed: placed.map(({ id }) => id) };
 }
@@ -216,11 +219,11 @@ async function countBrowsed(sql: Database, { where }: Filter, isWhole: boolean):
  * so "hollow night" finds Hollow Knight, and names that look like the whole text
  * are added. An erotic game that nobody asked for comes up only by its whole name.
  */
-async function findByText(sql: Database, query: CatalogQuery, filter: Filter, { offset, withPlaces, meant }: Part & { meant: Meant | null }): Promise<Found> {
+async function findByText(sql: Database, query: CatalogQuery, filter: Filter, { offset, withPlaces, meant, groups }: Part & { meant: Meant | null }): Promise<Found> {
   const text = normalizeName(query.text);
   const words = wordsOf(text);
   if (words.length === 0) return { games: [], total: 0, placed: [] };
-  const order = query.sort === "relevance" ? closestFirst(sql) : ORDER[query.sort](sql, query.side);
+  const order = computerFirst(sql, groups, query.sort === "relevance" ? closestFirst(sql) : ORDER[query.sort](sql, query.side));
   const known = await knownWords(sql);
   return sql.begin("read only", async (tx) => {
     const common = words.every((word) => word.length <= SHORT) && (await areCommon(tx, words));
