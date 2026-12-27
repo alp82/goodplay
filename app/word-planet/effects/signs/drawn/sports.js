@@ -1,4 +1,4 @@
-import { A, at, B, dust, gone, halo, key, M, N, pressed, rays, rush, shine, TAU, whiten } from "./_lib.js";
+import { A, at, B, dust, gone, halo, key, M, N, rays, shine, TAU, whiten } from "./_lib.js";
 
 // One ball, and with each bounce it is another one. The last has the wrong shape for that.
 const FLOOR = 25;
@@ -28,7 +28,7 @@ const LONG = 0.65;
 /** The loop starts with the football up in the air, which is the picture that says it. */
 const START = LONG * 3 + 0.35;
 export const sign = {
-  area: "action", groups: ["Sports"], long: { come: 0.55, stay: LONG * 4, go: 0.35, fast: 5 },
+  area: "action", groups: ["Sports"], long: { come: 0.55, stay: LONG * 4, go: 0.35 },
   come({ p, g, t, k }) {
     // It comes from far away, straight at us, drops, and is up in the air again.
     halo(g, 0, 0, 34, A, 0.26);
@@ -79,11 +79,5 @@ export const sign = {
     if (k === 1) { balls(p, "football", 4, 8, 1, 0.95, 1.05); whiten(p); return rays(p, -8, 18, 8, 18, 10, N, { w: 2 }); }
     if (k === 2) { for (let q = 4; q > 0; q -= 1) p.circle(12 - q * 3, -6 + q * 4, 8 - q, A[6 - q]); return balls(p, "football", 13, -8, 2, 0.6, 0.6); }
     gone(p, 12, -6, 34, -28, k - 3, A);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.3);
-    const a = -(k / n) * TAU;
-    pressed(p, -6, 0, 1.14, 0.9, (s) => balls(s, "football", -6, 0, a, 1.35, 1.35));
-    rush(p, g, k, n, { long: 36, stretch: 1.02, squash: 1 });
   },
 };

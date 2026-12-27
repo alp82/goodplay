@@ -1,4 +1,4 @@
-import { A, at, B, dust, form, gone, halo, key, M, N, pressed, puff, rays, ring, rush, seg, wink } from "./_lib.js";
+import { A, at, B, dust, form, gone, halo, key, M, N, pressed, puff, rays, ring, seg, wink } from "./_lib.js";
 
 // Out of an old book runs a strip of film, picture by picture. In the last one the hero finds it too narrow and climbs out.
 const Y0 = 22;
@@ -45,7 +45,7 @@ function ribbon(p, far) {
 const strip = (p, far, k, isEmpty) => { ribbon(p, Math.min(1, far)); for (let q = 3; q >= 0; q -= 1) { const u = far - q * 0.27; if (u > 0.02) cell(p, u, q === 0 && isEmpty ? "gone" : PICTURES[(((2 - q) % 3) + 3) % 3], k); } };
 const front = (p) => { p.poly([[-14, Y0 + 5], [-6, Y0 + 8], [3, Y0 + 5], [3, Y0 + 9], [-6, Y0 + 14], [-14, Y0 + 9]], N[7]); p.line(-6, Y0 + 8, -6, Y0 + 14, N[4]); };
 export const sign = {
-  area: "world", groups: ["Based on"], long: { come: 0.6, stay: 3.2, go: 0.35, fast: 5 },
+  area: "world", groups: ["Based on"], long: { come: 0.6, stay: 3.2, go: 0.35 },
   come({ p, g, t, k }) {
     // The book claps open, and the film shoots out.
     halo(g, 0, 0, 36, A, 0.28);
@@ -98,11 +98,5 @@ export const sign = {
     if (k < 4) { book(p, [1, 1.04, 0.5, 0.16][k]); if (k < 2) { strip(p, [0.62, 0.3][k], k, false); front(p); } }
     if (k === 3) puff(p, -6, Y0, 6, 0.4);
     if (k > 2) gone(p, -4, Y0 - 4, 30, -26, k - 3, B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.3);
-    p.tx -= 2; book(p); strip(p, 1, k, true); front(p); p.tx += 2;
-    at(p, -25, -4, 0, (s) => hero(s, 0, 6, { step: k * 1.6, wave: true, k }), true);
-    rush(p, g, k, n, { long: 26, stretch: 1.02 });
   },
 };

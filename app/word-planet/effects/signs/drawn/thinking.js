@@ -1,4 +1,4 @@
-import { A, at, B, dust, eyes, form, gone, halo, key, N, pressed, rays, ring, rush, wink } from "./_lib.js";
+import { A, at, B, dust, eyes, form, gone, halo, key, N, pressed, rays, ring, wink } from "./_lib.js";
 
 // A brain at the weights. One more, and one more, and there it is: another fold.
 const [X, Y] = [0, 8];
@@ -33,7 +33,7 @@ function lift(p, x, y, h, tilt = 0) {
 }
 const legs = (p, x, y, bend = 0) => { for (const way of [-1, 1]) { p.beam(x + way * 5, y + 13, x + way * (8 + bend), y + 19, 3, A[3]); form(p, (s, c) => s.ellipse(x + way * (10 + bend), y + 21, 5, 2.6, c), N, { base: 5, hi: 7, lo: 3 }); } };
 export const sign = {
-  area: "brains", groups: ["Thinking"], long: { come: 0.55, stay: 3, go: 0.35, fast: 5 },
+  area: "brains", groups: ["Thinking"], long: { come: 0.55, stay: 3, go: 0.35 },
   come({ p, g, t, k }) {
     // It hops in, and the weight is thrown to it.
     halo(g, 0, 0, 36, A, 0.28);
@@ -67,10 +67,5 @@ export const sign = {
     if (k < 3) { pressed(p, X, 30, [1.06, 0.8, 0.5][k], [0.86, 1.1, 1.05][k], (s) => { legs(s, X, Y); brain(s, X, Y, 0, { face: "up" }); }, { dy: [0, -6, -18][k] }); lift(p, X, Y, [0.4, -0.3, -0.5][k]); }
     dust(p, X, 30, (k - 1) * 0.07, { wide: 34, r: 5, many: 4, long: 0.4 });
     if (k > 2) gone(p, X, -8, 10, -36, k - 3, A);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.3);
-    p.tx -= 2; legs(p, X, Y, k % 2 ? 3 : 0); brain(p, X, Y, 0, { face: "hard" }); lift(p, X, Y, 1, -0.1); p.tx += 2;
-    rush(p, g, k, n, { long: 28, stretch: 1.02 });
   },
 };

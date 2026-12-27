@@ -1,4 +1,4 @@
-import { A, at, B, dust, form, gone, halo, key, M, N, pressed, rays, ring, rush, wink } from "./_lib.js";
+import { A, at, B, dust, form, gone, halo, key, M, N, pressed, rays, ring, wink } from "./_lib.js";
 
 // A map folds itself open, and up stand a mountain, a palm and a tower. The pin wants to go to the tower. It is not a good shot.
 const Y = 14;
@@ -44,7 +44,7 @@ const SPOTS = [[-25, 18], [-1, 17], [25, 18]];
 const up = (t, from) => key(t, [from, 0], [from + 0.1, 1.2, "out"], [from + 0.16, 0.92], [from + 0.2, 1]);
 const stands = (p, k, s, bend) => { if (s > 0) pressed(p, SPOTS[k][0], SPOTS[k][1], 2 - s > 1.5 ? 1 : 2 - s, s, (d) => [mountain, palm, tower][k](d, ...SPOTS[k], bend)); };
 export const sign = {
-  area: "world", groups: ["Places"], shift: [0, 3], long: { come: 0.65, stay: 3, go: 0.35, fast: 5 },
+  area: "world", groups: ["Strange places"], shift: [0, 3], long: { come: 0.65, stay: 3, go: 0.35 },
   come({ p, g, t }) {
     // Unfolded in two goes, and what is on it stands up.
     halo(g, 0, 0, 36, A, 0.28);
@@ -83,10 +83,5 @@ export const sign = {
     if (k < 3) { map(p, [1, 0.6, 0.14][k]); if (k === 0) for (const q of [0, 1, 2]) stands(p, q, 0.45); pin(p, 5, [-18, -22, -14][k]); return; }
     dust(p, 0, Y + 14, (k - 3) * 0.08, { wide: 12, r: 3, long: 0.25, many: 2 });
     gone(p, 0, Y, 34, -20, k - 3, A);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.3);
-    p.tx -= 2; map(p); stands(p, 0, 1); stands(p, 1, 1, 0.4); stands(p, 2, 1); pin(p, -4, -16 + (k % 2) * 2, -0.5); p.tx += 2;
-    rush(p, g, k, n, { long: 28, stretch: 1.02 });
   },
 };

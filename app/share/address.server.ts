@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { createContext } from "react-router";
 import { CHARTS } from "../charts/address.ts";
+import { landOnceCalled } from "../word-planet/moved.server.ts";
 import { isSpoiler } from "../word-planet/spoilers.ts";
-import { landCalled, type Land, wordCalled, type Word } from "../word-planet/words.ts";
+import { type Land, wordCalled, type Word } from "../word-planet/words.ts";
 
 type Game = { id: number; name: string; coverImageId: string | null; erotic: boolean };
 export const sharedGame = createContext<Game | null>(null);
@@ -37,7 +38,7 @@ export function readKey(key: string): Page | null {
   if (second !== undefined) return null;
   if (kind === "game" && /^[1-9]\d{0,8}$/.test(first)) return { kind, id: Number(first) };
   if (kind === "year" && /^\d{4}$/.test(first) && +first >= 1950 && +first <= 2100) return { kind: "top", words: [], year: +first };
-  const land = kind === "group" && landCalled(first);
+  const land = kind === "group" && (landOnceCalled(first));
   if (land) return { kind: "group", land };
   const word = kind === "top" && wordCalled(first);
   return word ? { kind: "top", words: [word] } : null;

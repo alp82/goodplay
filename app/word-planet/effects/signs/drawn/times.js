@@ -1,4 +1,4 @@
-import { A, B, dust, form, gone, halo, key, M, N, pressed, puff, rays, rush, smoke, TAU, wink } from "./_lib.js";
+import { A, B, dust, form, gone, halo, key, M, N, pressed, puff, rays, smoke, TAU, wink } from "./_lib.js";
 
 // The hand of a clock sweeps round, and with every quarter what stands before it is from another time.
 const GROUND = 28;
@@ -21,7 +21,7 @@ const AGES = [
 ];
 const floor = (p) => { form(p, (s, c) => s.ellipse(0, GROUND + 2, 31, 5, c), A, { base: 3, hi: 5, lo: 1 }); };
 export const sign = {
-  area: "world", groups: ["Times"], long: { come: 0.55, stay: 3.2, go: 0.35, fast: 5 },
+  area: "world", groups: ["Past and future"], long: { come: 0.55, stay: 3.2, go: 0.35 },
   come({ p, g, t, k }) {
     // The dial opens like an eye, the hand jumps to twelve.
     halo(g, 0, 0, 36, A, 0.28);
@@ -57,10 +57,5 @@ export const sign = {
     halo(g, 0, 0, [36, 30, 20, 0, 0, 0, 0][k], A, 0.26);
     if (k < 4) { const r = R * [1.04, 0.8, 0.45, 0.16][k]; clock(p, r); if (k < 2) hand(p, -Math.PI / 2 - k * 1.8); p.arc(CX, CY, r + 5, 2, k * 1.7, k * 1.7 + 2.200, N[7]); p.arc(CX, CY, r + 5, 2, k * 1.7 + Math.PI, k * 1.7 + Math.PI + 1.8, B[6]); return; }
     gone(p, 0, CY, 0, CY, k - 3, A);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.3);
-    p.tx -= 2; clock(p); floor(p); AGES[k % 4](p, k); hand(p, (k / n) * TAU); p.tx += 2;
-    rush(p, g, k, n, { long: 26, stretch: 1.04 });
   },
 };

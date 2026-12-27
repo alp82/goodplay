@@ -42,7 +42,8 @@ export class Whole implements Step {
     const { face, blocks } = this.#side;
     if (this.#laid === face) return;
     [this.#laid, this.#face, this.#keys, this.#seen] = [face, new Map(), [], blocks.map(() => [])];
-    for (const { k, nth, x, down, w, isLate } of face) {
+    // Where the same one lies there twice, it is the one that is seen.
+    for (const { k, nth, x, down, w, isLate } of face.toSorted((a, b) => Number(a.isLate) - Number(b.isLate))) {
       const key = keyOf(k, nth);
       if (this.#face.has(key)) continue;
       this.#face.set(key, { x, down, y: 0, size: w, turn: 0, seen: isLate ? 0 : 1 });

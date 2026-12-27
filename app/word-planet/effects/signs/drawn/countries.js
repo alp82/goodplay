@@ -1,4 +1,4 @@
-import { A, at, B, halo, key, N, pressed, rays, rush, TAU, wink } from "./_lib.js";
+import { A, at, B, halo, key, N, rays, TAU, wink } from "./_lib.js";
 
 // A small earth turns, and wherever it shows a new side somebody plants another flag.
 const [X, Y, R] = [0, 7, 19];
@@ -47,7 +47,7 @@ function flag(p, a, high, which, beat, r = R) {
 // When each is planted, in rounds of the loop, and where it stands on the round.
 const LIST = [[0, 0.02], [1, 0.19], [2, 0.36], [3, 0.52], [4, 0.69], [5, 0.85]];
 export const sign = {
-  area: "world", groups: ["Countries"], long: { come: 0.6, stay: 2.6, go: 0.35, fast: 6 },
+  area: "world", groups: ["Countries"], long: { come: 0.6, stay: 2.6, go: 0.35 },
   come({ p, g, t, k }) {
     // It rises like a planet does, only quicker, and gets its first flag.
     halo(g, 0, 0, 34, B, 0.28);
@@ -91,10 +91,5 @@ export const sign = {
       return;
     }
     wink(p, 0, Y - 14, [11, 6, 2][k - 4], N[7], B[6]);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 36, B, 0.34);
-    pressed(p, -6, 6, 1.06, 0.94, (s) => { s.tx -= 6; earth(s, (k / n) * TAU); clouds(s, (k / n) * TAU); for (const [q, a] of [-0.75, 0.05, 0.85].entries()) flag(s, a, 1, [3, 0, 2][q], k); s.tx += 6; });
-    rush(p, g, k, n, { long: 30, stretch: 1.04 });
   },
 };

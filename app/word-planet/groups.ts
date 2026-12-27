@@ -11,27 +11,28 @@ export const LOOK: Record<Place, { name: string; color: string; sign: string }> 
 /** The groups of each area as they lie around the planet. Their words are in `words.ts`, which is much larger and comes only where somebody needs them. */
 export const GROUPS: [area: Place, names: string[]][] = [
   ["mood", [
-    "Feelings", "Humor", "Company", "Party and horror", "Music", "Sound", "Fear",
+    "Feelings", "Horror", "Humor", "Party", "How it sounds", "Music styles",
   ]],
   ["action", [
-    "Powers", "Weapons", "Fighting", "Survival", "Getting stronger", "Controls", "Moving", "Action games", "With others", "Vehicles", "Sports",
-    "Rounds", "Challenge",
+    "Rhythm", "Sports", "Racing", "Vehicles", "Moving", "Controls", "Arcade", "Challenge", "Role-playing", "Powers", "Fighting", "Weapons", "Shooters",
+    "Survival", "With others",
   ]],
   ["brains", [
-    "Your own way", "Commanding", "Know-how", "Cards and boards", "Thinking", "Thinking games", "Puzzles",
+    "Strategy", "Cards and boards", "Thinking", "Puzzles", "Detective work",
   ]],
   ["world", [
-    "Places", "Things", "Weather", "Open worlds", "Pastimes", "Times", "Creatures", "Myths", "Countries", "Made of", "Seen from", "Look", "Worlds",
-    "Based on", "Exploring",
+    "Exploring", "Pastimes", "In town", "Countries", "Past and future", "Nature", "Creatures", "All about", "Strange places", "Myths", "Kinds of world",
+    "Based on", "Look", "Colors", "Seen from",
   ]],
   ["good", [
-    "Be warned", "Fears", "Good for", "How long", "Tonight",
+    "Good for", "How long", "Time and money", "Be warned",
   ]],
   ["story", [
-    "Choices", "People", "About", "You are", "Telling", "Kinds of story", "Events", "Ending", "Story games",
+    "Secrets and lies", "Adventures", "Magic and sci-fi", "Kinds of story", "Plot and cast", "How it is told", "Choices and endings", "Big themes",
+    "People", "Who you are", "Hero or villain", "Your job",
   ]],
   ["building", [
-    "Growth", "In charge of", "Building games", "Building", "Making",
+    "Business", "City and empire", "Building", "Home and farm",
   ]],
 ];
 

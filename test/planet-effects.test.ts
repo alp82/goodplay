@@ -45,12 +45,12 @@ describe("the signs", () => {
   });
 
   test("the one of 'In charge of' is the chair of a boss", () => {
-    expect(sheetOf("In charge of")).toBe("charge");
+    expect(sheetOf("City and empire")).toBe("cities");
   });
 
   test.each(Object.entries(SHEETS))("%s says for every step which picture it is", (_, { parts, order }) => {
-    const { come, stay, go, fast } = parts;
-    expect([come[0], stay[0], go[0], fast[0], fast[1] + 1]).toEqual([0, come[1] + 1, stay[1] + 1, go[1] + 1, order.length]);
+    const { come, stay, go } = parts;
+    expect([come[0], stay[0], go[0], go[1] + 1]).toEqual([0, come[1] + 1, stay[1] + 1, order.length]);
   });
 });
 

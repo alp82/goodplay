@@ -57,7 +57,7 @@ describe("the words of the planet", () => {
 
   test("an address is what people read, without signs", () => {
     expect(slugOf("“one more go”")).toBe("one-more-go");
-    expect(slugOf("Party and horror")).toBe("party-and-horror");
+    expect(slugOf("Time and money")).toBe("time-and-money");
   });
 });
 

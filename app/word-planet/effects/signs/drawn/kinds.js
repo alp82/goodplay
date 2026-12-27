@@ -1,4 +1,4 @@
-import { A, at, B, form, gone, halo, key, M, N, pressed, ring, rush, smoke, wink } from "./_lib.js";
+import { A, at, B, form, gone, halo, key, M, N, pressed, ring, smoke, wink } from "./_lib.js";
 
 // A typewriter that writes whatever it is told: a romance, a murder, a journey to the stars. The last one takes off by itself.
 const TOP = 6;
@@ -32,7 +32,7 @@ const LONG = 1.05;
 const LEFT = [-27, 6, -0.36];
 const RIGHT = [27, 6, 0.36];
 export const sign = {
-  area: "story", groups: ["Kinds of story"], long: { come: 0.55, stay: LONG * 3, go: 0.35, fast: 5 },
+  area: "story", groups: ["Kinds of story"], long: { come: 0.55, stay: LONG * 3, go: 0.35 },
   come({ p, g, t, k }) {
     // The machine drops, rings, and two stories are written before one can look.
     halo(g, 0, 0, 34, A, 0.28);
@@ -77,10 +77,5 @@ export const sign = {
     if (k < 3) pressed(p, 0, TOP + 30, [1.03, 1.08, 1.1][k], [0.94, 0.55, 0.2][k], (s) => machine(s));
     if (k === 3) smoke(p, 0, 34, 0.4, { many: 5, wide: 44, rise: 5, r: 4 });
     gone(p, 0, -10, 20, -38, k - 3, B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 36, A, 0.3);
-    p.tx -= 5; sheet(p, -25, 6, -0.34, "rocket"); sheet(p, 25, 6, 0.34, "dagger"); machine(p, k * 3, 0, () => sheet(p, 0, TOP + 2 - (k % 2), 0, "heart")); p.tx += 5;
-    rush(p, g, k, n, { long: 28, stretch: 1.04 });
   },
 };

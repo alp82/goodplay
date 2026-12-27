@@ -6,6 +6,7 @@ import { type Order, type Told, WordPlanet } from "../core/word-planet/index.ts"
 import { sql } from "./database.server.ts";
 import { planet } from "./planet.server.ts";
 import { GROUP, groupPath, wordPath } from "./word-planet/groups.ts";
+import { landMoved } from "./word-planet/moved.server.ts";
 import type { Ground } from "./word-planet/newest.ts";
 import { type Land, landCalled, LANDS, ROUND_OF_WORDS, type Word, wordAt, wordCalled } from "./word-planet/words.ts";
 
@@ -43,6 +44,12 @@ export function readPlace(first?: string, ...others: (string | undefined)[]): Pl
   }
   const words = new Set([first, ...rest].flatMap((slug) => wordCalled(slug) ?? []));
   return words.size <= rest.length ? null : { shows: "word", words: [...words] };
+}
+
+/** Where a group is now that was called otherwise, or null. */
+export function movedGroup(first?: string, second?: string, third?: string): string | null {
+  const group = first === GROUP && second !== undefined && third === undefined ? landMoved(second) : undefined;
+  return group ? groupPath(group.name) : null;
 }
 
 /** The words of a group, as a page shows them. */

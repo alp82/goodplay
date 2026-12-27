@@ -1,4 +1,4 @@
-import { A, at, B, dust, eyes, form, gone, halo, hash, key, M, N, puff, ring, rush, shine, wink } from "./_lib.js";
+import { A, at, B, dust, eyes, form, gone, halo, hash, key, M, N, puff, ring, shine, wink } from "./_lib.js";
 
 // Somebody walks through the dark with a lantern, and out of it come ruins, one after the other. One of the stones blinks.
 const GROUND = 28;
@@ -42,7 +42,7 @@ function scene(p, shift, reach, wakes) {
 }
 const glow = (g, r) => { shine(g, Array.from({ length: 24 }, (_, k) => { const a = (k / 24) * Math.PI * 2; return [LX + 6 + Math.cos(a) * r, LY + 2 + Math.sin(a) * r]; }), A, 0.16); shine(g, Array.from({ length: 20 }, (_, k) => { const a = (k / 20) * Math.PI * 2; return [LX + 6 + Math.cos(a) * r * 0.6, LY + 2 + Math.sin(a) * r * 0.6]; }), A, 0.2); };
 export const sign = {
-  area: "world", groups: ["Exploring"], long: { come: 0.6, stay: 3.300, go: 0.35, fast: 5 },
+  area: "world", groups: ["Exploring"], long: { come: 0.6, stay: 3.300, go: 0.35 },
   come({ p, g, t, k }) {
     // A match, a flame, and around it there is suddenly a world.
     if (t < 0.15) { wink(p, LX + 4, LY + 8, [3, 6, 9][k], N[7], A[6]); return halo(g, 0, 0, 20, A, 0.3); }
@@ -71,10 +71,5 @@ export const sign = {
     if (k < 6) eyes(p, 14, 14, { gap: 5, rx: 3, ry: k === 2 ? 3.6 : 3, shut: k > 3 });
     for (const q of [0, 1]) puff(p, 5 + q * 4, 2 - k * 4 - q * 5, 4 - q, 0.2 + k * 0.12);
     if (k === 6) gone(p, 0, 0, 14, 14, 3);
-  },
-  fast({ p, g, k, n }) {
-    glow(g, 34);
-    p.tx -= 2; scene(p, 32 + k * 2, 40, 0); at(p, 0, 0, 0, (s) => wanderer(s, 8, GROUND + 1, k * 1.3, { swing: -0.5 }), true); p.tx += 2;
-    rush(p, g, k, n, { long: 28, stretch: 1.04 });
   },
 };

@@ -1,4 +1,4 @@
-import { A, at, B, burst, form, gone, halo, key, N, pressed, rays, ring, rush, whiten } from "./_lib.js";
+import { A, at, B, burst, form, gone, halo, key, N, pressed, rays, ring, whiten } from "./_lib.js";
 import { Rng } from "../../core/index.js";
 
 // Two hands clap in the air. The second time one of them isn't there any more.
@@ -21,7 +21,7 @@ function hand(p, x, y, a, C, flip, { spread = 1, wag = 0, isFist = false } = {})
 }
 const REST = [20, 6, 0.34];
 export const sign = {
-  area: "action", groups: ["With others"], long: { come: 0.5, stay: 2.7, go: 0.35, fast: 5 },
+  area: "action", groups: ["With others"], long: { come: 0.5, stay: 2.7, go: 0.35 },
   come({ p, g, t, k }) {
     // They shoot up from below, swing back, and are ready.
     halo(g, 0, 0, 32, A, 0.26);
@@ -65,11 +65,5 @@ export const sign = {
       return rays(p, 0, -8, 14 + k * 5, 22 + k * 5, 12, k === 1 ? N : A, { turn: 0.13, w: 3 - k });
     }
     for (const [way, C] of [[1, B], [-1, A]]) gone(p, way * 9, 4, way * 34, -26, k - 3, C);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 36, A, 0.28);
-    hand(p, 12, 3, 0.3 + (k % 2) * 0.05, B, true);
-    hand(p, -14, 2, -0.42 - (k % 2) * 0.05, A, false);
-    rush(p, g, k, n, { long: 30, stretch: 1.06 });
   },
 };
