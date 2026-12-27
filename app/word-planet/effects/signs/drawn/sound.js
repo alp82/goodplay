@@ -1,4 +1,4 @@
-import { A, B, ball, dust, form, gone, halo, key, N, pressed, rays, ring, rush, TAU, whiten, wink } from "./_lib.js";
+import { A, B, ball, dust, form, gone, halo, key, N, pressed, rays, ring, TAU, whiten, wink } from "./_lib.js";
 
 // A loudspeaker gives all it has, and more, until its own cone hangs out on a spring.
 const [X, Y] = [0, 27];
@@ -26,7 +26,7 @@ function spring(p, x0, y0, x1, y1) {
   for (let k = 1; k < pts.length; k += 1) p.beam(...pts[k - 1], ...pts[k], 2.2, N[k % 2 ? 7 : 4]);
 }
 export const sign = {
-  area: "mood", groups: ["Sound"], long: { come: 0.55, stay: 2.8, go: 0.35, fast: 5 },
+  area: "mood", groups: ["How it sounds"], long: { come: 0.55, stay: 2.8, go: 0.35 },
   come({ p, g, t, k }) {
     // It lands with a thud, coughs once, and is on.
     halo(g, 0, 0, 36, A, 0.3);
@@ -71,10 +71,5 @@ export const sign = {
     if (k < 3) pressed(p, X, -2, [1.1, 0.8, 0.36][k], [1.06, 0.84, 0.4][k], (s) => { box(s); tweeter(s, 0); cone(s, X, Y - 19, [4, 0, 0][k]); });
     if (k > 0 && k < 5) for (const q of [0, 1]) p.ring(X, -2, 14 + k * 5 + q * 6, k < 3 ? 2 : 1, (_, a) => (Math.sin(a * 5 + q * 2) > -0.2 + k * 0.2 ? (q ? A : B)[6] : 0));
     if (k > 2) gone(p, 0, 0, 0, -2, k - 3 + 1, B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 40, A, 0.34);
-    box(p); tweeter(p, k % 2); cone(p, X, Y - 19, (k % 2) * 2.5);
-    rush(p, g, k, n, { long: 30, stretch: 1.1 });
   },
 };

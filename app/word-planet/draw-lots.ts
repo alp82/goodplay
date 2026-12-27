@@ -1,4 +1,4 @@
-import { type Block, LOT, type OnFace } from "./columns.ts";
+import { type Best, type Block, LOT, type OnFace } from "./columns.ts";
 import { litBy } from "./lanes.ts";
 import { atSeam, FROM_PLANET, TO_WHEELS } from "./look.ts";
 import type { CoverLook } from "./paint/looks.ts";
@@ -57,7 +57,7 @@ export function drawLots(round: Round, now: number, alpha: number): void {
   }
 }
 
-function placeOf(round: Round, { k, x, down, w, lot, isLate }: OnFace, block: Block, { u, v, lot: lotW, eye, tower }: Way): Place {
+function placeOf(round: Round, { k, nth, x, down, w, lot, isLate }: OnFace, block: Block, { u, v, lot: lotW, eye, tower }: Way): Place {
   const { look: { r } } = round;
   const far = round.inColumns(x);
   const spot = lot < 0 ? null : block.lots[lot]!;
@@ -78,14 +78,14 @@ function placeOf(round: Round, { k, x, down, w, lot, isLate }: OnFace, block: Bl
   const f = v === 0 ? 0 : partOf(v, TO_WHEELS.grow, 0.2 * round.offV(k));
   if (spot.row > 0) place.seen *= 1 - round.flat * e * (1 - f);
   if (v > 0) place.along = round.fromColumns(middle) + aside;
-  if (f > 0) toTower(round, place, { k, lot, f }, tower);
+  if (f > 0) toTower(round, place, { k, nth, lot, f }, tower);
   return place;
 }
 
 /** To the tower of its word. What a pointer lies on already shows one word's games, and these are its tower. */
-function toTower(round: Round, place: Place, { k, lot, f }: { k: number; lot: number; f: number }, tower: number): void {
+function toTower(round: Round, place: Place, { k, nth, lot, f }: Best & { lot: number; f: number }, tower: number): void {
   const shown = shownOn(round, round.landAt[k]!);
-  const slot = TOWER[shown < 0 ? 0 : lot];
+  const slot = TOWER[shown < 0 ? nth : lot];
   if (!slot) {
     const gone = smooth(...TO_WHEELS.leave, round.v);
     place.seen *= 1 - gone;
@@ -111,7 +111,7 @@ function drawOne(round: Round, { k, nth, down, lot }: OnFace, place: Place, { v,
   const [lies, own] = [risen < 1 ? round.lanes.at(all, wide / 2 / (look.r + place.high)) : 0, round.lanes.of(land)];
   const how = { turn: all, alpha: seen, ...litBy((lies + (own - lies) * risen) * (1 - v), lightOf({ turn, down, risen })), shadow: 0.2 + 0.7 * risen, blur: round.moved, secret: secretOf(round, k), word: round.words[k]!.at };
   const peek = lot >= 0 ? round.peeks.get(land) : undefined;
-  if (peek) return drawPeek(round, { k, lot, land, peek }, { x, y, wide, now }, how);
+  if (peek) return drawPeek(round, { k, nth, lot, land, peek }, { x, y, wide, now }, how);
   const game = round.games(k)[nth];
   if (game !== undefined) play.put(game, x, y, wide, how);
 }
@@ -127,9 +127,9 @@ function lightOf({ turn, down, risen }: { turn: number; down: number; risen: num
 }
 
 /** Under the hand a word already shows its games on the edge of its group. */
-function drawPeek(round: Round, { k, lot, land, peek }: { k: number; lot: number; land: number; peek: Peek }, { x, y, wide, now }: { x: number; y: number; wide: number; now: number }, look: CoverLook): void {
+function drawPeek(round: Round, { k, nth, lot, land, peek }: Best & { lot: number; land: number; peek: Peek }, { x, y, wide, now }: { x: number; y: number; wide: number; now: number }, look: CoverLook): void {
   const { play } = round;
-  const own = round.games(k)[0]!;
+  const own = round.games(k)[nth]!;
   const t = play.calm ? 1 : clamp((now - peek.since - lot * 14) / 170, 0, 1);
   const of = (word: number) => (word < 0 ? own : (round.games(word)[lot] ?? own));
   const [old, next] = [of(peek.before), of(peek.k)];

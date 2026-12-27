@@ -1,4 +1,4 @@
-import { A, at, B, dust, eyes, form, gone, halo, key, M, N, pressed, puff, ring, rush, seg, wink } from "./_lib.js";
+import { A, at, B, dust, eyes, form, gone, halo, key, M, N, pressed, puff, ring, seg, wink } from "./_lib.js";
 
 // A sofa with a place for two. A cushion comes, and a blanket. Then the cat, and it was a sofa for one.
 const SEAT = 14;
@@ -50,7 +50,7 @@ function cat(p, x, y, { pose = "walk", step = 0, look = -1, shut = false, tail =
 const LEFT = -17;
 const RIGHT = 16;
 export const sign = {
-  area: "good", groups: ["Good for"], long: { come: 0.6, stay: 3.4, go: 0.35, fast: 5 },
+  area: "good", groups: ["Good for"], long: { come: 0.6, stay: 3.4, go: 0.35 },
   come({ p, g, t }) {
     // The sofa drops, bounces, and the two pads fall into it.
     halo(g, 0, 0, 36, B, 0.24);
@@ -103,10 +103,5 @@ export const sign = {
     if (k > 1) dust(p, 0, FLOOR, (k - 2) / 20, { wide: 34, r: 4, long: 0.22 });
     if (k < 2) { pad(p, LEFT, SEAT - 12 - k * 10, k, N); pad(p, RIGHT, SEAT - 12 - k * 10, -k, A); }
     gone(p, 0, 6, 26, -28, k - 2, B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, B, 0.28);
-    p.tx -= 4; pressed(p, 0, 0, 0.94, 1, (s) => { sofa(s); cat(s, 0, SEAT + 2, { pose: "lie", look: -1, tail: k % 3 }); }); p.tx += 4;
-    rush(p, g, k, n, { long: 26, stretch: 1.02 });
   },
 };

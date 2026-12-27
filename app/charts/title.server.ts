@@ -4,7 +4,7 @@ import { nameOf } from "../components/chosen.ts";
 import { type Labels, readMix, sentence } from "../feel/query.ts";
 import { WORDS } from "../feel/words.ts";
 import type { ChosenWord, Part } from "./title.ts";
-import { LANDS, type Word, wordAt, wordCalled } from "../word-planet/words.ts";
+import { type Word, wordAt, wordCalled } from "../word-planet/words.ts";
 
 /** Words that stand before "games", with what they say there. */
 const BEFORE: Record<string, string> = {
@@ -14,18 +14,20 @@ const BEFORE: Record<string, string> = {
   mystery: "mystery", cyberpunk: "cyberpunk", dystopia: "dystopian", "dark fantasy": "dark fantasy", "epic fantasy": "epic fantasy", "folk horror": "folk horror", "body horror": "body horror", "gothic horror": "gothic horror",
   "cosmic horror": "cosmic horror", "all in text": "text-only", "in black and white": "black and white",
 };
-/** Groups whose words are kinds of games. "Farming sims" need no other word for games, and "tower defense" does. */
-const KINDS = new Set(["Party and horror", "Action games", "Thinking games", "Building games", "Story games"]);
+/** Words that are kinds of games. "Farming sims" need no other word for games, and "tower defense" does. */
+const isKind = ({ address }: Word): boolean => address.startsWith("kind.names.");
+/** And those that say what a game is about. */
+const ABOUT = new Set(["any.queer", "any.love", "any.war", "any.mental_health", "any.spies"]);
+const isAbout = ({ address }: Word): boolean => address.startsWith("theme.") || ABOUT.has(address);
 const NOT_A_KIND: Record<string, string> = {
   "horror without weapons": "with horror without weapons", "one hunts, all run": "where one hunts and all run", "one against thousands": "for one against thousands", "co-op chaos": "with co-op chaos", workouts: "for a workout", "music makers": "to make music with",
+  hangouts: "with hangouts", collections: "with collections", "games to learn from": "to learn from", "games by players": "by players",
 };
 const ONE_OF: Record<string, string> = { "hidden objects": "hidden object", "falling blocks": "falling block", "arcade sports": "arcade sports", "extreme sports": "extreme sports", "realistic sports": "realistic sports", "hack and slash": "hack and slash" };
 /** Words that need another beginning than "with". */
 const OWN: Record<string, string> = { building: "to build things in", today: "set today", "breaking the fourth wall": "that break the fourth wall", "war": "about war", "the Bible": "from the Bible" };
 /** What begins like this goes on from "games" by itself: "games in a castle", "games as a spy". */
 const GOES_ON = /^(?:with|in|as|for|on|under|near|among|above|by|from|through|where|seen|scrolling|told|made|drawn|filmed|like|all|at|to|stranded|trapped|without|done|about|once|close) /;
-
-const groupOf = ({ at }: Word): string => LANDS.find(({ from, to }) => at >= from && at < to)?.name ?? "";
 
 type Role = { as: "before" | "kind" | "after" | "with"; text: string };
 function roleOf(word: Word): Role {
@@ -34,9 +36,8 @@ function roleOf(word: Word): Role {
   if (before) return { as: "before", text: before };
   const own = OWN[text] ?? NOT_A_KIND[text];
   if (own) return { as: "after", text: own };
-  const group = groupOf(word);
-  if (KINDS.has(group)) return /s$/i.test(text) && !ONE_OF[text] ? { as: "kind", text } : { as: "before", text: ONE_OF[text] ?? text };
-  if (group === "About") return { as: "after", text: `about ${text}` };
+  if (isKind(word)) return /s$/i.test(text) && !ONE_OF[text] ? { as: "kind", text } : { as: "before", text: ONE_OF[text] ?? text };
+  if (isAbout(word)) return { as: "after", text: `about ${text}` };
   return GOES_ON.test(text) || text === "stranded" ? { as: "after", text } : { as: "with", text };
 }
 

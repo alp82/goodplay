@@ -1,4 +1,4 @@
-import { A, at, B, dust, form, gone, halo, hash, key, M, N, pressed, rays, rush, seg, smoke, TAU, wink } from "./_lib.js";
+import { A, at, B, dust, form, gone, halo, hash, key, M, N, pressed, rays, seg, smoke, TAU, wink } from "./_lib.js";
 
 // Somebody pushes a boulder up a mountain. At the top they cheer, and the boulder has other plans.
 const FOOT = [-27, 25];
@@ -44,7 +44,7 @@ function man(p, x, y, pose, k) {
 const rolls = (u) => { const [x, y] = on(u); return [x + Math.sin(SLOPE) * R, y - Math.cos(SLOPE) * R]; };
 const spot = (u) => { const [x, y] = on(u); return [x - 18.5, Math.min(26, y + 10)]; };
 export const sign = {
-  area: "action", groups: ["Challenge"], shift: [4, 0], long: { come: 0.55, stay: 3, go: 0.35, fast: 5 },
+  area: "action", groups: ["Challenge"], shift: [4, 0], long: { come: 0.55, stay: 3, go: 0.35 },
   come({ p, g, t, k }) {
     // The mountain grows out of nothing, and the boulder falls onto its foot.
     halo(g, 0, 0, 34, A, 0.24);
@@ -95,10 +95,5 @@ export const sign = {
       if (k > 0) dust(p, 0, 27, k * 0.08, { wide: 34, r: 7, many: 4 });
     } else smoke(p, 0, 26, (k - 2) / 4.5, { many: 9, wide: 52, rise: 14, r: 6 });
     if (k > 0) gone(p, TOP[0] + 8, -14 + 0, TOP[0] + 14, -30, k - 1, B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.28);
-    at(p, -4, 0, 0, (s) => { hill(s); flag(s, k); const [x, y] = rolls(0.55); boulder(s, x, y, -k * 1.25); man(s, ...spot(0.55), "push", k); });
-    rush(p, g, k, n, { long: 30, stretch: 1.02 });
   },
 };

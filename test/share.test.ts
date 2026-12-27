@@ -18,6 +18,8 @@ test("an address can only name a page we know, in one spelling", () => {
   const path = sharedPicture(new URL("https://goodplay.example/feel/calm"), null)!.path;
   expect(readAddress(path)?.page.kind).toBe("word");
   for (const suffix of ["?q=1", "/more", ".jpg", "%20"]) expect(readAddress(path + suffix)).toBeNull();
+  const old = readAddress(`/share/group/party-and-horror/${version("group/party-and-horror")}.jpg`)?.page;
+  expect(old?.kind === "group" && old.land.name).toBe("Horror");
   expect(version("all", null, 0, "first")).not.toBe(version("all", null, 0, "next"));
   expect(version("all", null, 0)).not.toBe(version("all", null, 86_400_000));
 });

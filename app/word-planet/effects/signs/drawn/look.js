@@ -1,4 +1,4 @@
-import { A, at, B, bits, dust, form, gone, halo, key, M, N, pressed, rush, seg, wink } from "./_lib.js";
+import { A, at, B, bits, dust, form, gone, halo, key, M, N, pressed, seg, wink } from "./_lib.js";
 
 // The same apple three times: a sketch, flat color, blocks. And out of each of them looks the same worm.
 const [X, Y] = [0, 2];
@@ -57,7 +57,7 @@ function brush(p, x, y, a, C) {
 const INKS = [N, A, B];
 const paints = (p, kind, u, k) => { const x = X - 20 + u * 41; brush(p, x, Y + Math.sin(u * 22) * 11, 0.5 + (k % 2) * 0.08, INKS[kind]); };
 export const sign = {
-  area: "world", groups: ["Look"], shift: [0, -3], long: { come: 0.55, stay: 3.3, go: 0.35, fast: 5 },
+  area: "world", groups: ["Look"], shift: [0, -3], long: { come: 0.55, stay: 3.3, go: 0.35 },
   come({ p, g, t, k }) {
     // The easel kicks out its legs, and the first strokes are there before it stands still.
     halo(g, 0, 0, 36, A, 0.28);
@@ -94,10 +94,5 @@ export const sign = {
     if (k < 3) { pressed(p, 0, 41, [1.03, 0.8, 0.4][k], [0.95, 0.7, 0.2][k], (s) => { easel(s); if (k === 0) apple(s, 1); }); for (const [q, [x, y, r]] of [[-8, -6, 9], [9, 2, 11], [-2, 12, 8], [14, -14, 6]].entries()) p.circle(x, y + k * 5, [r * 0.6, r, r * 0.6][k], (q % 2 ? A : B)[5]); }
     bits(p, 0, 0, k * 0.05, [[-90, -110, 4, 6], [-40, -150, 3, 7], [70, -130, 4, 6], [110, -60, 3, 7]], A, { long: 0.3, g: 420 });
     if (k > 2) gone(p, 4, 6, 32, -26, k - 3, B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.3);
-    p.tx -= 2; easel(p); apple(p, 1); worm(p, 1, 1, -1); brush(p, -19, 6 + (k % 2) * 3, 0.9, B); p.tx += 2;
-    rush(p, g, k, n, { long: 28, stretch: 1.05 });
   },
 };

@@ -1,4 +1,4 @@
-import { A, at, B, eyes, form, halo, key, N, pressed, rays, ring, rush, shine, wink } from "./_lib.js";
+import { A, at, B, eyes, form, halo, key, N, pressed, rays, ring, shine, wink } from "./_lib.js";
 
 // Somebody small is filmed from the side, from above, from behind. And then so closely that the lens bumps into their nose.
 const GROUND = 30;
@@ -31,7 +31,7 @@ const cone = (g, x0, y0, a, long, k = 0.36) => { const [c, s] = [Math.cos(a), Ma
 const floor = (p) => form(p, (s, c) => s.ellipse(8, GROUND + 1, 26, 5, c), A, { base: 2, hi: 4, lo: 1 });
 const HX = 14;
 export const sign = {
-  area: "world", groups: ["Seen from"], shift: [-6, 1], long: { come: 0.55, stay: 3.2, go: 0.35, fast: 5 },
+  area: "world", groups: ["Seen from"], shift: [-6, 1], long: { come: 0.55, stay: 3.2, go: 0.35 },
   come({ p, g, t, k }) {
     // Lights, somebody hops onto the spot, and the camera swings in.
     halo(g, 0, 0, 36, A, 0.28);
@@ -71,11 +71,5 @@ export const sign = {
       return p.ring(HX, 6, r + 1, 2, (_, a) => (a < 0 ? N[7] : B[6]));
     }
     wink(p, HX, 6, [6, 3, 1][k - 4], N[7], B[6]);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.3);
-    floor(p); hero(p, -20, GROUND, "side", { beat: k }); camera(p, 16, 6, 0, { flip: true, spin: k * 1.2 });
-    cone(g, -3, 6, Math.PI, 12, 0.3);
-    rush(p, g, k, n, { long: 28, stretch: 1.04 });
   },
 };

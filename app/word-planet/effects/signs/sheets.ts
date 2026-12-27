@@ -6,8 +6,8 @@ import type { Kit } from "../later.ts";
 import { type Outline, outlineOf } from "./outline.ts";
 import list from "./sheets.json";
 
-/** What a sign does: it comes, stays and goes. `fast` is drawn on the sheets as well, for one that rushes past, which none does any more. */
-export type Part = "come" | "stay" | "go" | "fast";
+/** What a sign does: it comes, stays and goes. */
+export type Part = "come" | "stay" | "go";
 /** One sheet as `draw.mjs` made it: how large a picture is, where its foot lies on it, from which step to which one each part goes, and which picture a step shows. */
 export interface Sheet {
   area: Place;

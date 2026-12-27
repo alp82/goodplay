@@ -1,9 +1,10 @@
-import { knownOf } from "../columns.ts";
+import { type Best, bestOf, knownOf } from "../columns.ts";
 import { broken } from "../lines.ts";
 import { clamp, mix } from "../play.ts";
 import type { Side } from "../side.ts";
 import { HEAD, SHELF } from "../sizes.ts";
 import type { Land } from "../words.ts";
+import { keyOf } from "./place.ts";
 
 /** How large a name is, whether it stands in two lines, and how wide it is then. */
 export interface Fit {
@@ -11,16 +12,16 @@ export interface Fit {
   stack: 0 | 1;
   w: number;
 }
-/** So many of the best known words of a group are asked for their best game. */
+/** So many games of a group are known best. */
 const TOPS = 12;
 
 /** What all stages share: the window, which words of a group are known best, and how large a name can be. */
 export class Frame {
   readonly side: Side;
-  /** The best known words of each group that have different games, the best first. */
-  tops: number[][] = [];
-  /** The place of a word among those, or -1. */
-  topOf = new Int16Array(0);
+  /** The covers that speak for each group, all of them different: the best one of each of its best known words, and where that isn't enough the next ones. */
+  best: Best[][] = [];
+  /** The place of each cover among those of its group, by `keyOf`. */
+  bestAt = new Map<number, number>();
   /** From 0 to 1: how many words are better known. */
   readonly share: number[] = [];
   /** The groups of each area. */
@@ -44,20 +45,8 @@ export class Frame {
     const { n, blocks } = side;
     const known = knownOf(side);
     for (const [at, k] of known.map((_, own) => own).toSorted((a, b) => known[b]! - known[a]!).entries()) this.share[k] = at / n;
-    this.topOf = new Int16Array(n).fill(-1);
-    this.tops = blocks.map(({ land }) => this.#best(land));
-  }
-  #best({ from, to }: Land): number[] {
-    const had = new Set<number>();
-    const best: number[] = [];
-    for (const k of Array.from({ length: to - from }, (_, at) => from + at).toSorted((a, b) => this.share[a]! - this.share[b]!)) {
-      const [game] = this.side.games(k);
-      if (game === undefined || had.has(game) || best.length === TOPS) continue;
-      had.add(game);
-      this.topOf[k] = best.length;
-      best.push(k);
-    }
-    return best;
+    this.best = blocks.map(({ land: { from, to } }) => bestOf(side, Array.from({ length: to - from }, (_, at) => from + at).toSorted((a, b) => this.share[a]! - this.share[b]!), TOPS));
+    this.bestAt = new Map(this.best.flatMap((own) => own.map(({ k, nth }, at) => [keyOf(k, nth), at])));
   }
 
   get s(): number {

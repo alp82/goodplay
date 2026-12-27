@@ -1,4 +1,4 @@
-import { A, at, B, bits, form, gone, halo, key, M, N, pressed, rays, rush, seg } from "./_lib.js";
+import { A, at, B, bits, form, gone, halo, key, M, N, pressed, rays, seg } from "./_lib.js";
 
 // A pop-up book. A castle unfolds and a dragon looks over it, and on the next page there is a ship and what lives below it.
 const Y0 = 20;
@@ -71,7 +71,7 @@ function sea(p, up, x, tail, beat) {
   waves(0, 4, beat + 2);
 }
 export const sign = {
-  area: "story", groups: ["Telling"], long: { come: 0.65, stay: 3, go: 0.4, fast: 5 },
+  area: "story", groups: ["How it is told"], long: { come: 0.65, stay: 3, go: 0.4 },
   come({ p, g, t, k }) {
     // It drops shut, opens, and out of it stands the castle.
     halo(g, 0, 0, 34, A, 0.3);
@@ -113,10 +113,5 @@ export const sign = {
     if (k < 3) { book(p, k ? 1 - k * 0.3 : -1); return castle(p, [0.7, 0.3, 0][k], 0); }
     if (k === 3) return form(p, (s, c) => s.rect(-19, Y0, 38, 13, c), B, { base: 4, hi: 6, lo: 2 });
     gone(p, 0, Y0 + 6, 34, -8, k - 4, B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.34);
-    at(p, -5, 0, -0.06, (s) => { book(s); castle(s, 1, k); });
-    rush(p, g, k, n, { long: 30, stretch: 1.04 });
   },
 };

@@ -86,7 +86,7 @@ export class Side extends Round {
     return goes;
   }
   protected override laid(): Laid {
-    return layWhole(this, this.frame.tops);
+    return layWhole(this, this.frame.best);
   }
   override forget(): void {
     super.forget();
@@ -305,7 +305,7 @@ export class Side extends Round {
   }
   override get rising(): number[] {
     const { from, to } = this.frame.areas[this.frame.areaOf[this.landAt[this.center]!]!]!;
-    return this.frame.tops.slice(from, to).flatMap((best) => best.slice(0, 6).flatMap((k) => this.games(k).slice(0, 1)));
+    return this.frame.best.slice(from, to).flatMap((best) => best.slice(0, 6).map(({ k, nth }) => this.games(k)[nth]!));
   }
   override under(at: Point): Under {
     return this.picture.under(at);
