@@ -140,7 +140,7 @@ function failure(how: SteamAction, problem?: string) {
   if (how === "import") return;
   if (how === "join") return STEAM_NOT_JOINED;
   const says = problem === "changed" ? "Your Steam games have changed." :
-    how === "remove" ? "Your Steam games are still here. Try again." : "Couldn’t save your Steam games.";
+    how === "remove" ? "We couldn’t confirm the removal. Try again." : "Couldn’t save your Steam games.";
   return { says, undone: true };
 }
 

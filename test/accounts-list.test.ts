@@ -1119,7 +1119,7 @@ describe("From Steam", () => {
     a.steam.losesAnswer = true;
     expect(await a.tab.sync.steam([], "remove")).toBe(false);
     expect(a.list.state.steam.games).toEqual([[1, 120, 10]]);
-    expect(a.list.state.step).toMatchObject({ says: "Your Steam games are still here. Try again.", undone: true });
+    expect(a.list.state.step).toMatchObject({ says: "We couldn’t confirm the removal. Try again.", undone: true });
     await a.sync();
     expect(a.list.state.steam.games).toEqual([]);
     expect(a.list.state.canUndo).toBe(false);
