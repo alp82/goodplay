@@ -42,7 +42,8 @@ export async function loader({ url }: Route.LoaderArgs) {
   return {
     text,
     games,
-    aspects: aspects.map(({ address, label, within, matched, turn }) => ({ address, label: LANGUAGE === "de" ? traitName(address, label) : label, within: withinOf(address, within), matched, turn })),
+    // What a German word was read as is in English, and nobody typed that.
+    aspects: aspects.map(({ address, label, within, matched, turn }) => ({ address, label: LANGUAGE === "de" ? traitName(address, label) : label, within: withinOf(address, within), matched: english === null ? matched : null, turn })),
     sentence: whole && own.length === 0 ? inOneSentence({ ...whole, like: await inOwnTitles(whole.like) }, await readPlatforms(), english !== null && !isOne ? 1 : 2) : null,
   };
 }

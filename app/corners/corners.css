@@ -650,6 +650,9 @@
   :is(.page-signs[data-five], :lang(de)) [data-say="no"] small {
     white-space: normal;
   }
+  .page-signs small:lang(de) {
+    font-stretch: 78%;
+  }
 }
 
 /* Less motion: things appear in place. */

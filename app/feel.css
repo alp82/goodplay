@@ -275,6 +275,15 @@
   font-weight: 790;
   letter-spacing: -0.028em;
 }
+/* "Schwertkampf" is one word, and would run into the next column. */
+.own-areas:lang(de) {
+  > li {
+    min-width: min-content;
+  }
+  li li:first-child a {
+    font-stretch: 92%;
+  }
+}
 /* With four of them, most stay on one line then. */
 @container (min-width: 610px) {
   .own-areas:has(> li:nth-child(4)) li li:first-child a {
