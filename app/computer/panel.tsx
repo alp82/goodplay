@@ -2,7 +2,8 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { forget, partsApart } from "./apart.ts";
 import { Field } from "./field";
 import { Machine } from "./machine";
-import { fields, kinds, press } from "./parts.ts";
+import { kinds } from "./kinds.ts";
+import { fields, press } from "./parts.ts";
 import { choose, useComputer } from "./store.ts";
 import "./panel.css";
 

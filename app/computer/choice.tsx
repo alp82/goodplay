@@ -1,9 +1,12 @@
 import { Icon } from "../components/icons";
+import { kinds } from "./kinds.ts";
 import { usePanel } from "./opens";
-import { type Choice, kinds } from "./parts.ts";
-import { choose } from "./store.ts";
+import { choose, useComputer } from "./store.ts";
+import "./choice.css";
 
-export default function InLine({ pc }: { pc: Choice | null }) {
+/** In the line. It comes with the page: as a part that comes later it was gone again until then, and a press on it was lost. */
+export function ComputerChoice() {
+  const pc = useComputer();
   const [open, panel] = usePanel();
   const name = pc ? kinds[pc.kind]! : "Computer";
   return <>

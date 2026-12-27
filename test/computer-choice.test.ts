@@ -1,9 +1,15 @@
 import { expect, test } from "vitest";
 import { presets, SCALE } from "../core/computer/index.ts";
-import { family, groupsFor, kinds, MINE, preset, press, readChoice, withPart } from "../app/computer/parts.ts";
+import { kinds } from "../app/computer/kinds.ts";
+import { family, groupsFor, MINE, preset, press, readChoice, withPart } from "../app/computer/parts.ts";
 import { placement } from "../app/computer/placement.ts";
 import { testDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
+
+test("every preset has its name, and behind them stands what has other parts", () => {
+  expect(kinds).toEqual([...presets.map(({ name }) => name), "My computer"]);
+  expect(kinds[MINE]).toBe("My computer");
+});
 
 test("the stored names recover each preset, ignoring stale step numbers", () => {
   presets.forEach(({ computer }, kind) => {

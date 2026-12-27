@@ -23,6 +23,7 @@ const htmlOf = async (path: string) => (await (await request(path)).text()).repl
 const gamesIn = (html: string) => [...html.matchAll(/data-game="(\d+)"/g)].map(([, id]) => Number(id));
 const fileOf = (html: string) => /<link rel="preload" href="(\/planet\/words\/[^"]+)"/.exec(html)?.[1];
 const wallOf = async (words: string) => (await (await request(`/planet/words/wall/${words}`)).json()) as { id: number; name: string; place: number | null }[];
+const lineOf = async (path: string) => Number(/class="line-count"><b[^>]*>([\d,]+)/.exec(await htmlOf(path))![1]!.replace(",", ""));
 async function headOf(path: string) {
   vi.stubEnv("GOODPLAY_SECRET", "x".repeat(32));
   vi.stubEnv("GOODPLAY_URL", HOME);
@@ -190,7 +191,6 @@ describe("only some of the games", () => {
 });
 
 describe("the line and the wall", () => {
-  const lineOf = async (path: string) => Number(/class="line-count"><b[^>]*>([\d,]+)/.exec(await htmlOf(path))![1]!.replace(",", ""));
   /** Every word with few games, and some that have more. */
   const words = async () => {
     const counts = (await (await request("/top-games/words")).json()) as number[];
@@ -211,23 +211,6 @@ describe("the line and the wall", () => {
     }
     expect(off).toEqual([]);
     expect(few, "Some have few in common").toBeGreaterThan(0);
-  });
-
-  test("have no game that a list hides", async () => {
-    const [game] = await wallOf("make.farming");
-    const before = await lineOf("/feel/farming");
-    await sql`update catalog set erotic = true where game_id = ${game!.id}`;
-    try {
-      const own = new WordPlanet({ sql, folder, words: ROUND_OF_WORDS.map(({ address, text }) => ({ address, text })), planet: { shown: { file: "none", index: new Map() }, read: async () => null } as unknown as Sheets, order: async () => null });
-      await own.make();
-      const wall = (await own.wall(["make.farming"]))!.map(({ id }) => id);
-      expect(wall).not.toContain(game!.id);
-      expect(wall).toHaveLength(before - 1);
-      expect(await lineOf("/feel/farming")).toBe(before - 1);
-      expect(own.counts![ROUND_OF_WORDS.findIndex(({ address }) => address === "make.farming")]).toBe(before - 1);
-    } finally {
-      await sql`update catalog set erotic = false where game_id = ${game!.id}`;
-    }
   });
 });
 
@@ -282,6 +265,26 @@ test("the sitemap names the groups and every word with a full page, and no two t
   const words = paths.filter((path) => !path.startsWith("/feel/words/"));
   expect(words.length).toBeGreaterThan(0);
   expect(words.filter((path) => path.split("/").length !== 3)).toEqual([]);
+});
+
+// Behind all that compare two pages, because what calculates the lists remembers for a minute which games there are, each for itself. After this one two of them can differ.
+describe("the line and the wall, once more", () => {
+  test("have no game that a list hides", async () => {
+    const [game] = await wallOf("make.farming");
+    const before = await lineOf("/feel/farming");
+    await sql`update catalog set erotic = true where game_id = ${game!.id}`;
+    try {
+      const own = new WordPlanet({ sql, folder, words: ROUND_OF_WORDS.map(({ address, text }) => ({ address, text })), planet: { shown: { file: "none", index: new Map() }, read: async () => null } as unknown as Sheets, order: async () => null });
+      await own.make();
+      const wall = (await own.wall(["make.farming"]))!.map(({ id }) => id);
+      expect(wall).not.toContain(game!.id);
+      expect(wall).toHaveLength(before - 1);
+      expect(await lineOf("/feel/farming")).toBe(before - 1);
+      expect(own.counts![ROUND_OF_WORDS.findIndex(({ address }) => address === "make.farming")]).toBe(before - 1);
+    } finally {
+      await sql`update catalog set erotic = false where game_id = ${game!.id}`;
+    }
+  });
 });
 
 describe("the server keeps the order of the games", () => {

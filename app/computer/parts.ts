@@ -1,11 +1,10 @@
 import { findPart, graphicsCards, processors, presets, type Computer, type Part } from "../../core/computer/index.ts";
+import { kinds } from "./kinds.ts";
 
 export const memory = [2, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128].map((n) => n + " GB");
 export const fields = ["Graphics card", "Processor", "Memory"];
 /** Stands behind the presets, and is for whoever has other parts. */
 export const MINE = presets.length;
-/** What a choice is called, wherever it is named. */
-export const kinds = [...presets.map(({ name }) => name), "My computer"];
 /** `own` are the parts of "My computer", which a preset doesn't make anybody lose. */
 export interface Choice { kind: number; parts: string[]; computer: Computer; own?: string[] | undefined }
 

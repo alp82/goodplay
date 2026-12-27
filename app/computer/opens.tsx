@@ -1,6 +1,5 @@
 import { type ComponentType, lazy, type ReactNode, Suspense, useState } from "react";
 import { createPortal } from "react-dom";
-import "./opens.css";
 
 /** Without its files a press opens nothing. */
 const Panel = lazy((): Promise<{ default: ComponentType<{ close: () => void }> }> => import("./panel").catch(() => ({ default: () => null })));

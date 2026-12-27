@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import type { FilterOptions } from "../../../core/catalog/overview.ts";
 import { type CatalogQuery, PLAYS, readCatalogQuery, type Side } from "../../../core/catalog/query.ts";
 import { type Among, amongParams, isEmptyMix, mixPath, withWish } from "../../feel/query.ts";
-import { ComputerChoice } from "../../computer/lazy";
+import { ComputerChoice } from "../../computer/choice";
 import { nameOf, yearsText } from "../chosen.ts";
 import { Icon } from "../icons";
 import { type Kind, Slot, usePanel } from "../line/slot";

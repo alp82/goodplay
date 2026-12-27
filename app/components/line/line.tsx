@@ -1,4 +1,4 @@
-import { ComputerChoice } from "../../computer/lazy";
+import { ComputerChoice } from "../../computer/choice";
 import { choose as chooseComputer, useComputer } from "../../computer/store.ts";
 import { lazy, type ReactNode, type Ref } from "react";
 import { Form } from "react-router";

@@ -68,6 +68,7 @@ journey("changing parts keeps the panel still and the names in this browser", ["
   for (const letGo of ["Without My computer", "Let go of everything"]) {
     await page.getByRole("button", { name: letGo, exact: true }).click();
     await page.reload();
+    await still(page);
     await page.getByRole("button", { name: "Computer", exact: true }).click();
     await expect(page.getByRole("combobox")).toHaveCount(0);
     await row("My computer").click();
@@ -81,12 +82,31 @@ journey("changing parts keeps the panel still and the names in this browser", ["
   await page.getByRole("button", { name: "Forget computer" }).click();
   await expect(page.locator(".line-slot[data-on] > .pc-open")).toHaveCount(0);
   await page.reload();
+  await still(page);
   await page.getByRole("button", { name: "Computer", exact: true }).click();
   await expect(page.getByRole("button", { name: "Forget computer" })).toHaveCount(0);
   await expect(page.getByRole("combobox")).toHaveCount(0);
   await row("My computer").click();
   await isChosen("My computer");
   await expect(graphics).toHaveValue(/Iris Xe/);
+});
+
+journey("the choice of a computer never goes away while the page begins", ["charts", "games", "feel"], async ({ page }) => {
+  await page.addInitScript(() => {
+    let wasThere = false;
+    const look = () => {
+      const isThere = document.querySelector(".pc-open") !== null;
+      if (wasThere && !isThere) document.documentElement.dataset.lost = "";
+      wasThere ||= isThere;
+    };
+    new MutationObserver(look).observe(document, { childList: true, subtree: true });
+  });
+  for (const address of ["/top-games", "/games", "/feel/farming"]) {
+    await open(page, address);
+    await expect(page.locator("html"), address).not.toHaveAttribute("data-lost");
+    await page.getByRole("button", { name: "Computer", exact: true }).click();
+    await expect(page.getByRole("dialog"), address).toBeVisible();
+  }
 });
 
 /** Says that this is a gaming computer, as somebody does who comes for the first time. */
@@ -311,7 +331,7 @@ test.describe("on a planet", () => {
 journey("when the files for the computer don't come, the page is the one without", ["feel", "games", "charts"], async ({ page, trouble }) => {
   trouble.expect(/Failed to load resource|Failed to fetch dynamically|error loading dynamically|Importing a module script failed|Loading failed for the module|Blocked by Web Inspector|net::ERR_FAILED|NS_ERROR|Load cannot follow|due to access control/i);
   // Before the first page, because a browser asks for none that it has.
-  await page.route(/\/assets\/(choice|on-game|estimate|results)-[^/]+\.js/, (route) => route.abort());
+  await page.route(/\/assets\/(on-game|estimate|results|panel)-[^/]+\.js/, (route) => route.abort());
   await open(page, "/top-games");
   const count = await page.locator(".charts-head output").textContent();
   const { kind, parts } = preset(3);
@@ -320,8 +340,9 @@ journey("when the files for the computer don't come, the page is the one without
     await page.goto(address);
     await expect(page.locator(there).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Platform", exact: true })).toBeVisible();
-    await expect(page.locator(".pc-open")).toHaveCount(0);
+    await expect(page.locator(".pc-open")).toBeVisible();
   }
   await page.goto("/top-games");
+  await expect(page.getByRole("button", { name: "Computer", exact: true })).toBeVisible();
   await expect(page.locator(".charts-head output")).toHaveText(count!);
 });
