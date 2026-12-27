@@ -135,6 +135,11 @@ export class Round extends OnWay {
     return this.play.wide;
   }
 
+  /** How wide the narrow tower of a word is. */
+  get narrow(): number {
+    return this.pitch * this.headroom.towers * (1 - 0.42 * this.low);
+  }
+
   // --- The open tower.
   rolled: (k: number) => Rolled = () => null;
   /** Games that were rolled far away come back a short way: for a moment each lies over the one that takes its place. */

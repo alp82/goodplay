@@ -1,5 +1,5 @@
-import { COLUMN } from "./columns.ts";
 import { partOf } from "./draw-lots.ts";
+import { BY_DIE } from "./headroom.ts";
 import { FROM_PLANET, TO_WHEELS } from "./look.ts";
 import type { Color } from "./paint/looks.ts";
 import type { Spot } from "./places.ts";
@@ -35,14 +35,14 @@ export const colorOf = (place: Place): Color => colors.get(place) ?? WHITE;
 /** Smaller letters than this can't be read in a column. */
 const LEAST = 8.4;
 
-/** So far the die keeps the words of a column away, and the line on the planet's lower edge, in pixels. */
-const [BY_DIE, BY_LINE] = [84, 14];
+/** So far the line on the planet's lower edge keeps the words of a column away, in pixels. */
+const BY_LINE = 14;
 /** Columns come together so much at most where the planet makes room for its moons. The words that still find none there are the least known. */
 const TIGHTEST = 0.78;
 
 /** How long columns are where they stand, against how they were laid out. */
-function tightness({ look: { y, r, s }, play: { tall }, high }: Round, scale: number): number {
-  return clamp((tall - BY_DIE * s - (y - r)) / (COLUMN * high * scale), TIGHTEST, 1);
+function tightness({ look: { y, r, s }, play: { tall }, headroom }: Round, scale: number): number {
+  return clamp((tall - BY_DIE * s - (y - r)) / (headroom.column * scale), TIGHTEST, 1);
 }
 /** How much of a word of a column there is above the line and beside the die. */
 function above({ look: { s }, play: { wide, tall, over }, v }: Round, { x, y, turn }: Spot, { half, size }: { half: number; size: number }): number {

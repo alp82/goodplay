@@ -1,5 +1,6 @@
 import { type Block, type Column, type Laid, layColumns, type OnFace } from "./columns.ts";
 import { LOOK, OPEN, type Place } from "./groups.ts";
+import { type Headroom, headroomOf } from "./headroom.ts";
 import type { Look } from "./look.ts";
 import { Opening } from "./opening.ts";
 import { clamp, type Play, type Point } from "./play.ts";
@@ -43,6 +44,8 @@ export class Places {
   face: OnFace[] = [];
   #laidFor = "";
   look: Look;
+  /** What it does for the signs in the sky, in the window that it was laid out for. */
+  headroom: Headroom = { covers: 1, towers: 1, groups: 0, wheels: 0, column: 0 };
   landParts: Part[] = [];
   areaParts: Part[] = [];
   readonly #games: (number[] | undefined)[] = [];
@@ -127,9 +130,10 @@ export class Places {
   /** Everything that depends on the size of the window. */
   lay(): void {
     const { play } = this;
-    const key = `${play.wide} ${play.tall}`;
+    const key = `${play.wide} ${play.tall} ${play.glass.ratio}`;
     if (this.#laidFor === key) return;
     this.#laidFor = key;
+    this.headroom = headroomOf(play, this);
     const { span, cells, face, onEdge } = this.laid();
     [this.#span, this.cells, this.face, this.onEdge] = [span, cells, face, onEdge];
     for (const area of this.areas) {

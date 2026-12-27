@@ -1,5 +1,6 @@
 import type { Sight } from "../../moments.ts";
 import { clamp } from "../../play.ts";
+import { headOf, leastCell, SIGN } from "../../sizes.ts";
 import type { Moving } from "../moving.ts";
 import { type Actor, type Cast, footOf, LIGHT, type Stand, WIDE } from "./cast.ts";
 import type { Melted } from "./melt.ts";
@@ -8,10 +9,10 @@ import { SHEETS, sheetOf } from "./sheets.ts";
 
 /** How tall a sign is with its light, usually and at most, in its own pixels. */
 const [TALL, HIGH] = [62, 82];
-/** Where the page's head ends for a sign. */
+/** Where the page's head ends for how large a sign is. Where it really ends no sign goes. */
 const HEAD = 66;
 /** Between two of these a pixel of a sign is as large as so much of the window's scale. */
-const [CELL, LEAST, MOST] = [3.6, 1, 5];
+const [CELL, MOST] = [3.6, 5];
 /** Faster than so many pixels a second there is only one sign, which goes over from group to group, until the wheel is slower than the other number. */
 const [QUICK, SLOW] = [640, 260];
 /** So does it when so many groups come within so many milliseconds, and the wheel is faster than this. */
@@ -170,12 +171,12 @@ export function standFor({ wide, tall, scale, covers, moons, ground, glass: { ra
   let top = tall;
   for (const { x, y, w } of covers) if (Math.abs(x - wide / 2) < wide * across) top = Math.min(top, y - w * 0.7);
   if (top === tall) return null;
-  const room = top - HEAD;
-  let cell = Math.floor(Math.min(clamp(CELL * scale, 2, MOST), room / HIGH) * ratio) / ratio;
+  const [room, head, least] = [top - HEAD, headOf(wide), leastCell(ratio)];
+  let cell = Math.floor(Math.min(clamp(CELL * scale, 2, MOST), room / HIGH, (top - head) / SIGN) * ratio) / ratio;
   // In a low window only one that is low itself has room.
-  if (cell < LEAST) {
-    if (room < (SHEETS[name]!.h - 2 * LIGHT) * LEAST) return null;
-    cell = LEAST;
+  if (cell <= least) {
+    cell = least;
+    if (top - head < (SHEETS[name]!.h - 2 * LIGHT) * cell) return null;
   }
   const y = top - (TALL / 2 + 3) * cell - Math.max(0, room - (TALL + 14) * cell) * 0.24;
   // Beside the middle when a moon is there.
@@ -183,7 +184,7 @@ export function standFor({ wide, tall, scale, covers, moons, ground, glass: { ra
     const x = wide * (0.5 + aside);
     const down = (x - wide / 2) ** 2 / (2 * ground.r);
     const isFree = !moons.some((moon) => Math.abs(moon.x - x) < moon.r + WIDE * 0.5 * cell && Math.abs(moon.y - y - down) < moon.r + TALL * 0.5 * cell);
-    if (isFree) return { x, y: y + down, cell, from: HEAD, to: top + down };
+    if (isFree) return { x, y: y + down, cell, from: head, to: top + down };
   }
   return null;
 }

@@ -35,6 +35,8 @@ export const FROM_PLANET: Record<"ground" | "fade" | "rise" | "title" | "unfold"
 export const TO_WHEELS: Record<"grow" | "word" | "leave" | "climb" | "rings" | "named" | "first" | "rest", Part> = { grow: [0.14, 0.72], word: [0.04, 0.52], leave: [0.04, 0.3], climb: [0.16, 0.54], rings: [0.4, 0.86], named: [0.56, 0.8], first: [0.26, 0.62], rest: [0.42, 0.84] };
 /** So far below their place the wheels begin, where no window shows them. */
 const BELOW = 560;
+/** Where the edge stands before the groups and before their words, in parts of the window. Where signs have no room it is lower (`headroom.ts`). */
+export const [GROUPS_AT, WHEELS_AT] = [0.29, 0.55];
 /** Where the edge stands when a tower is open, and before the wall, in parts of the window. */
 export const [OPEN_AT, OPEN_AT_LOW] = [0.628, 0.82];
 const [WALL_AT, WALL_AT_LOW] = [0.832, 0.84];
@@ -93,7 +95,7 @@ export const atSeam = ({ long, r }: Look, turn: number): number => 1 - smooth(1.
 export const WIDE_COLUMNS = 0.74;
 
 export function lookAt(round: Round, z: number): Look {
-  const { n, crown, isLow, play: { wide, tall } } = round;
+  const { n, crown, isLow, headroom: { groups, wheels }, play: { wide, tall } } = round;
   const s = round.scale;
   const whole = orbit(round, crown);
   // The way between two resting places is one single movement. At the last two the word's own ring is the only horizon.
@@ -101,8 +103,9 @@ export function lookAt(round: Round, z: number): Look {
   const open = 146 * s * n;
   const r = Math.exp(way(...[whole.r, 1850 * s, 2350 * s, 2500 * s, 6200 * s].map(Math.log)));
   const long = Math.exp(way(...[2 * Math.PI * whole.r, round.span * s * WIDE_COLUMNS, n * 128 * s, open, open * 1.2].map(Math.log)));
-  const tops = isLow ? [0.5, 0.61, OPEN_AT_LOW, WALL_AT_LOW] : [0.29, 0.55, OPEN_AT, WALL_AT];
-  const y = way(whole.top, ...tops.map((part) => part * tall));
+  const tops = isLow ? [0.5, 0.61, OPEN_AT_LOW, WALL_AT_LOW] : [GROUPS_AT, WHEELS_AT, OPEN_AT, WALL_AT];
+  const lower = [groups, wheels, 0, 0];
+  const y = way(whole.top, ...tops.map((part, k) => part * tall + lower[k]!));
   const near = { deep: 56, size: 84, lands: [146, 208], areas: [212, 272] };
   // The wheels come up from below, and go down again before the wall.
   const rises = z > COLUMNS && z < WHEELS ? (1 - smooth(...TO_WHEELS.rings, (z - COLUMNS) / 2)) * BELOW * s : 0;

@@ -44,8 +44,8 @@ export function drawLots(round: Round, now: number, alpha: number): void {
   const { look: { long, s, z }, u, v } = round;
   const scale = long / round.span;
   const way: Way = {
-    u, v, now, alpha, tower: round.pitch * (1 - 0.42 * round.low), here: round.unit(round.wheel.at), eye: round.inColumns(round.along(round.eye)), reach: round.reach(320),
-    lot: LOT * Math.min(scale, 1.25 * s) * (z < 3 ? Math.max(1, 0.62 / Math.max(0.2, scale / s)) ** 0.5 : 1),
+    u, v, now, alpha, tower: round.narrow, here: round.unit(round.wheel.at), eye: round.inColumns(round.along(round.eye)), reach: round.reach(320),
+    lot: LOT * round.headroom.covers * Math.min(scale, 1.25 * s) * (z < 3 ? Math.max(1, 0.62 / Math.max(0.2, scale / s)) ** 0.5 : 1),
   };
   if (v > 0) round.lookFrom();
   for (const own of round.face) {
@@ -71,7 +71,7 @@ function placeOf(round: Round, { k, nth, x, down, w, lot, isLate }: OnFace, bloc
     return place;
   }
   const middle = round.inColumns(block.start + block.long / 2);
-  const aside = spot.x * (lotW / LOT);
+  const aside = spot.x * (lotW / (LOT * round.headroom.covers));
   place.o += (middle + aside / round.pitch - far) * e;
   place.high += ((spot.row + 0.5) * lotW * 1.4 + 4 - place.high) * e;
   place.wide += (lotW - place.wide) * e;

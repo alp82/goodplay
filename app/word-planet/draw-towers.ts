@@ -36,7 +36,7 @@ export function drawTowers(round: Round, since: number, alpha: number): void {
     const g = v < 1 ? 0 : round.tower.openAt(k - here);
     const isLit = round.isLit(own);
     const tower: Tower = {
-      own, base: v < 1 ? round.onWheels(own) / r : round.turnOf(own), size: round.pitch * (1 + 0.16 * grown * (1 - g)) * (1 - 0.42 * round.low),
+      own, base: v < 1 ? round.onWheels(own) / r : round.turnOf(own), size: round.narrow * (1 + 0.16 * grown * (1 - g)),
       look: { light: 0.97 + 0.08 * grown, glow: (isLit ? 0.4 * grown : 0) + (round.litWord === own ? 0.5 * (1 - g) : 0), alpha, blur: round.moved, secret: secretOf(round, own) },
     };
     if (g > 0) drawWide(round, tower, g);

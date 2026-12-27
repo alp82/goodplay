@@ -672,6 +672,12 @@ After a change of `LIST` `FORMAT` goes up as well.
 |---|---|---|---|
 | `AROUND`, `NAMED_FROM` | 56, 237 | Pixels that the names of the areas need around the whole planet, and the radius below which they get smaller with it | word-planet |
 
+### `app/word-planet/headroom.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `COVERS`, `SHORT` | 0.85, 0.72 | In a window that is too low for the signs covers get no smaller than this, and columns of words no shorter. With less the covers can't be told apart, and too few groups stand beside the one in the middle. A window that needs more has no sign | word-planet-headroom |
+
 ### `app/word-planet/book.ts`
 
 | Name | Value | Why | Held by |

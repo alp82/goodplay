@@ -56,7 +56,7 @@ export const knownOf = ({ words, play: { book } }: Places): number[] => words.ma
 
 /** Puts all words into columns, group after group, and covers on the planet. */
 export function layColumns(round: Places): Laid {
-  const { play, n, blocks, high: tallness } = round;
+  const { play, n, blocks, high: tallness, headroom } = round;
   const known = knownOf(round);
   const ranks = known.toSorted((a, b) => b - a);
   const tiers = [0.07, 0.24, 0.56].map((part) => ranks[Math.floor(part * n)]!);
@@ -71,7 +71,7 @@ export function layColumns(round: Places): Laid {
     const own = Array.from({ length: to - from }, (_, k) => from + k).toSorted((a, b) => known[b]! - known[a]!);
     const least = play.glass.measure(name, 38 * big);
     const size = (k: number) => sizes[tiers.findIndex((tier) => known[k]! >= tier) + (known[k]! >= tiers.at(-1)! ? 0 : 4)]!;
-    const long = layBlock(round, own, { at: span, least, size, row: 1.34 + 0.2 * (tallness - 1), top: 82 * big, room: COLUMN * tallness }, cells);
+    const long = layBlock(round, own, { at: span, least, size, row: 1.34 + 0.2 * (tallness - 1), top: 82 * big, room: headroom.column }, cells);
     [block.start, block.long] = [span, long];
     span += long;
     block.lots = lotsOf(round, block, own);
@@ -111,7 +111,7 @@ function layBlock(round: Places, own: number[], { at, least, size, row, top, roo
 
 /** The best game of each of its best known words stands on the edge of a group, highest in the middle. */
 function lotsOf(round: Places, { long }: Block, own: number[]): Block["lots"] {
-  const w = LOT + 6;
+  const w = LOT * round.headroom.covers + 6;
   const many = Math.max(1, Math.floor((long - 16) / w));
   const free: { x: number; row: number; away: number }[] = [];
   for (let c = 0; c < many; c += 1) {
