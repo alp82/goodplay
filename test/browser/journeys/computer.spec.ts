@@ -1,4 +1,6 @@
 import type { Request } from "@playwright/test";
+import { preset } from "../../../app/computer/parts.ts";
+import { left, planetIsThere, waits } from "../support/planets.ts";
 import { covers, expect, holdBack, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 const geometry = (page: Page) => page.getByRole("dialog").evaluate((panel) =>
@@ -39,7 +41,7 @@ journey("changing parts keeps the panel still and the names in this browser", ["
   await page.getByRole("button", { name: /Change computer/ }).click();
   await expect(graphics).toHaveValue(/1060/);
   await page.getByRole("button", { name: "Forget computer" }).click();
-  await expect(page.locator(".pc-open[data-picked]")).toHaveCount(0);
+  await expect(page.locator(".line-slot[data-on] > .pc-open")).toHaveCount(0);
 });
 
 /** Says that this is a gaming computer, as somebody does who comes for the first time. */
@@ -172,17 +174,17 @@ journey("when nothing is found with a computer, one press lets go of a filter as
 
 test.describe("on the planet", () => {
   test.use({ phone: true, planet: true });
-  journey("a computer keeps the same planet and the bottom list opens above the field", ["games"], async ({ page }) => {
+  journey("a computer gathers its games on the same planet and the bottom list opens above the field", ["games"], async ({ page }) => {
     await open(page, "/games?at=1");
     const canvas = page.getByRole("application", { name: "Planet of all games" });
     await expect(canvas).toBeVisible();
     const name = page.locator(".planet-plate > strong");
     await expect(name).toHaveText("Ashfall Keep");
-    const layout = () => Promise.all([canvas, name, page.locator(".planet-plate .score"), page.locator(".line")].map((item) => item.boundingBox()));
+    const layout = () => Promise.all([canvas, page.locator(".line")].map((item) => item.boundingBox()));
+    const usual = (await left(page).textContent())!;
     const initial = await layout();
     const planet = await canvas.elementHandle();
     await page.getByRole("button", { name: "Computer", exact: true }).tap();
-    const answer = page.waitForResponse(/computer\/game\?id=1$/);
     await page.getByRole("button", { name: "Strong gaming PC" }).tap();
     const memory = page.getByRole("combobox", { name: "Memory" });
     const before = await geometry(page);
@@ -194,8 +196,86 @@ test.describe("on the planet", () => {
     await page.getByRole("option", { selected: true }).tap();
     await page.getByRole("button", { name: "Done", exact: true }).tap();
     expect(await planet?.evaluate((el) => el.isConnected)).toBe(true);
-    expect(await (await answer).json()).toBeNull();
-    await expect(page.locator(".planet-plate > small")).toHaveCount(0);
+    await expect(left(page)).not.toHaveText(usual);
+    await still(page);
     expect(await layout()).toEqual(initial);
   });
+});
+
+/** The same on a planet, whose page has no list to wait for. */
+async function chooseThere(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Computer", exact: true }).click();
+  await page.getByRole("button", { name: "Strong gaming PC", exact: true }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Change computer/ })).toBeVisible();
+  await still(page);
+}
+
+test.describe("on a planet", () => {
+  // In half as many pixels a slow computer draws the planet more than twice as fast, see phone-wheel.spec.ts.
+  test.use({ planet: true, deviceScaleFactor: 0.5 });
+  // See words.spec.ts.
+  test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/));
+
+  journey("a computer chosen by feel leaves the wheels where they are, counts in All games as well, and can be let go of", ["feel", "games"], async ({ page }) => {
+    const posts: Request[] = [];
+    page.on("request", (request) => void (request.url().includes("/computer/") && posts.push(request)));
+    await open(page, "/feel/farming");
+    await planetIsThere(page);
+    const usual = (await left(page).textContent())!;
+    await chooseThere(page);
+    await expect(left(page)).not.toHaveText(usual);
+    await expect(waits(page)).toHaveText("farming");
+    await expect(page).toHaveURL(/\/feel\/farming$/);
+    const own = (await left(page).textContent())!;
+
+    await page.reload();
+    await planetIsThere(page);
+    await expect(left(page)).toHaveText(own);
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "All games" }).click();
+    await expect(page.getByRole("button", { name: "Closer" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Change computer, Strong gaming PC/ })).toBeVisible();
+    await still(page);
+    const chosen = (await left(page).textContent())!;
+    await page.getByRole("button", { name: "Let go of everything" }).click();
+    await expect(page.getByRole("button", { name: "Computer", exact: true })).toBeVisible();
+    await expect(left(page)).not.toHaveText(chosen);
+
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "By feel" }).click();
+    await expect(page.getByRole("button", { name: "Computer", exact: true })).toBeVisible();
+    expect(posts.length).toBeGreaterThan(3);
+    for (const request of posts) {
+      expect(request.url()).not.toMatch(/graphics|processor|memory/);
+      expect(request.postDataJSON()).toEqual({ graphics: expect.any(Number), processor: expect.any(Number), memory: expect.any(Number) });
+    }
+  });
+
+  journey("the cross in the line lets go of the computer alone", ["games"], async ({ page }) => {
+    await open(page, "/games?genre=puzzle");
+    await planetIsThere(page);
+    const usual = (await left(page).textContent())!;
+    await chooseThere(page);
+    await expect(left(page)).not.toHaveText(usual);
+    await page.getByRole("button", { name: "Without Strong gaming PC" }).click();
+    await expect(left(page)).toHaveText(usual);
+    await expect(page).toHaveURL(/genre=puzzle$/);
+  });
+});
+
+journey("when the files for the computer don't come, the page is the one without", ["feel", "games", "charts"], async ({ page, trouble }) => {
+  trouble.expect(/Failed to load resource|Failed to fetch dynamically|error loading dynamically|Importing a module script failed|Loading failed for the module|Blocked by Web Inspector|net::ERR_FAILED|NS_ERROR|Load cannot follow|due to access control/i);
+  // Before the first page, because a browser asks for none that it has.
+  await page.route(/\/assets\/(choice|on-game|estimate|results)-[^/]+\.js/, (route) => route.abort());
+  await open(page, "/top-games");
+  const count = await page.locator(".charts-head output").textContent();
+  const { kind, parts } = preset(3);
+  await page.evaluate((stored) => localStorage.setItem("goodplay.computer", stored), JSON.stringify({ kind, parts }));
+  for (const [address, there] of [["/top-games", ".podium"], ["/games", ".line-count"], ["/feel/farming", "[data-game]"]] as const) {
+    await page.goto(address);
+    await expect(page.locator(there).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Platform", exact: true })).toBeVisible();
+    await expect(page.locator(".pc-open")).toHaveCount(0);
+  }
+  await page.goto("/top-games");
+  await expect(page.locator(".charts-head output")).toHaveText(count!);
 });

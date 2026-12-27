@@ -16,7 +16,7 @@ A writer's estimate for a Windows game after patches. Just playable and comforta
 Runs well when the computer meets comfortable, just about when it meets only just playable, probably too demanding when a minimum is missed. Unknown comes before too demanding in the list. None of these measures speed or counts towards a score.
 
 **Game for a computer**
-One that runs on somebody's own PC: on Windows, Mac, Linux or DOS, in a browser, or with a headset that hangs on a PC. Old home computers such as the C64 are none. That is a fact and no estimate. So whoever has chosen a computer doesn't see a game in Top games that is out for other platforms only, unless they ask for a platform. One without any known platform stays, and so does one that is probably too demanding.
+One that runs on somebody's own PC: on Windows, Mac, Linux or DOS, in a browser, or with a headset that hangs on a PC. Old home computers such as the C64 are none. That is a fact and no estimate. So whoever has chosen a computer doesn't see a game in Top games, in All games or by feel that is out for other platforms only, unless they ask for a platform. One without any known platform stays, and so does one that is probably too demanding.
 
 ## The catalog
 

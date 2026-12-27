@@ -4,7 +4,7 @@ import { anyMailbox, expect, fail, journey, open, type Page, signIn, still, test
 test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/));
 
 /** Everything in the line that can be chosen, in its order. */
-const CHOICES = [".pc-open", "line-words", "line-kind", "line-platform", "line-years", "line-play", "line-score"].map((one) => (one.startsWith(".") ? `.line-slots > ${one}` : `.line-slots [popovertarget="${one}"]`));
+const CHOICES = [".pc-open", "line-words", "line-kind", "line-platform", "line-years", "line-play", "line-score"].map((one) => (one.startsWith(".") ? `.line-slots ${one}` : `.line-slots [popovertarget="${one}"]`));
 const LONG = "/top-games?genre=role-playing-rpg&from=2015&to=2020";
 
 /** The sign before a word is drawn by the styles, so only they know whether it is there. */
@@ -17,12 +17,12 @@ async function haveStrongComputer(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Computer", exact: true }).click();
   await page.getByRole("button", { name: "Strong gaming PC" }).click();
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await expect(page.locator(".pc-open[data-picked]")).toBeVisible();
+  await expect(page.locator(".line-slot[data-on] > .pc-open")).toBeVisible();
   await still(page);
 }
 
 journey("each choice in the line has a sign of its own, and its name stays a word", ["charts", "games", "feel"], async ({ page }) => {
-  for (const [address, choices] of [["/top-games", CHOICES], ["/games", CHOICES], ["/feel/farming", CHOICES.filter((one) => /platform|years|play/.test(one))]] as const) {
+  for (const [address, choices] of [["/top-games", CHOICES], ["/games", CHOICES], ["/feel/farming", CHOICES.filter((one) => /pc-open|platform|years|play/.test(one))]] as const) {
     await open(page, address);
     const seen = await signs(page, choices.join());
     expect(seen.filter(({ isSeen }) => isSeen), address).toHaveLength(choices.length);
@@ -64,7 +64,7 @@ journey("three long choices leave the field its example, in one row", ["charts"]
   fail(faults);
   // What is cut short on the screen is still said, and stands in the panel.
   await expect(page.getByRole("button", { name: "Kind: Role-playing (RPG)" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Strong gaming PC/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change computer, Strong gaming PC" })).toBeVisible();
 });
 
 journey("the cross that lets go of everything lies on no choice", ["charts", "games", "feel"], async ({ page }) => {

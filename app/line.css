@@ -158,8 +158,7 @@ main:has(> .line) {
   display: flex;
   align-items: center;
 }
-.line-slot > button:first-child,
-.line-slots > .pc-open {
+.line-slot > button:first-child {
   position: relative;
   display: block;
   max-width: 16em;
@@ -177,7 +176,7 @@ main:has(> .line) {
   transition: color 140ms ease;
 }
 /* The sign of each, in the color of its word. It is drawn here and not on the page, so no page brings a script for it, and nobody hears it read. */
-:is(.line-slot > button:first-child, .line-slots > .pc-open)::before {
+.line-slot > button:first-child::before {
   content: "";
   display: inline-block;
   width: 1.24em;
@@ -227,8 +226,7 @@ main:has(> .line) {
 .line-slot > button[aria-expanded="true"] {
   color: #fff;
 }
-.line-slot[data-on] > button:first-child,
-.line-slots > .pc-open[data-picked] {
+.line-slot[data-on] > button:first-child {
   color: var(--you);
   font-weight: 660;
 }
@@ -356,10 +354,10 @@ main:has(> .line) {
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  .line :is(.line-slot > button, .pc-open, .line-close, .line-all):hover {
+  .line :is(.line-slot > button, .line-close, .line-all):hover {
     color: #fff;
   }
-  .line :is(.line-slot[data-on] > button:first-child, .pc-open[data-picked]):hover {
+  .line .line-slot[data-on] > button:first-child:hover {
     color: #ffb8e6;
   }
 }
@@ -367,8 +365,7 @@ main:has(> .line) {
 @media (min-width: 1000.02px) {
   /* Beside the field, where there is no room for all of it, a chosen name gives way before anything glides. A year cut short would be another one. */
   .line-words:has(> [data-on]),
-  .line-slot[data-on]:not(:has([popovertarget="line-years"])),
-  .line-slots > .pc-open[data-picked] {
+  .line-slot[data-on]:not(:has([popovertarget="line-years"])) {
     flex: 0 1 auto;
     min-width: 6.6em;
   }
@@ -415,8 +412,7 @@ main:has(> .line) {
     mask-image: linear-gradient(90deg, transparent, #000 var(--begins) calc(100% - var(--ends)), transparent);
     font-size: 0.9375rem;
   }
-  .line-slot > button:first-child,
-  .line-slots > .pc-open {
+  .line-slot > button:first-child {
     min-height: 44px;
   }
   .line-count {

@@ -1,11 +1,11 @@
-import { bestOfYears, countForPc, countLeft, sceneOf, type YearBest } from "../../core/catalog/charts.ts";
+import { bestOfYears, countLeft, sceneOf, type YearBest } from "../../core/catalog/charts.ts";
 import type { FilterOptions } from "../../core/catalog/overview.ts";
 import { canBeUnknown, type CatalogQuery, looksFor } from "../../core/catalog/query.ts";
 import { cardsOf, type GameCard } from "../../core/catalog/search.ts";
 import type { Computer } from "../../core/computer/index.ts";
 import type { FoundPage } from "../../core/find/index.ts";
 import { visitorOf } from "../calculating/ask.server.ts";
-import { keep } from "../calculating/kept.ts";
+import { countAllForPc } from "../computer/count.server.ts";
 import { sql } from "../database.server.ts";
 import { findWished, gamesThatFeel, hasMoreThatFeel } from "../wished.server.ts";
 import { chosenWords, feelingOf, titleOf } from "./title.server.ts";
@@ -73,9 +73,6 @@ export async function readHanging(query: CatalogQuery, request: Request, compute
     scene: winner && isStart ? await sceneOf(sql, winner.id) : null,
   };
 }
-
-/** Counting them takes a tenth of a second, and they are the same for every computer. */
-const countAllForPc = keep(async () => ({ count: await countForPc(sql), isMore: false }));
 
 /**
  * What Charts show for a query. Among the best ones stand only games with a

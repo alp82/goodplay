@@ -1,4 +1,4 @@
-export { catalogHint } from "./computer.ts";
+export { catalogHint, type Turn, turnsFor } from "./computer.ts";
 import { sureIds } from "../matching/counts.ts";
 import type { Computer } from "../computer/index.ts";
 import { computerFirst, groupByComputer, pageByGroup, type Groups } from "./computer.ts";

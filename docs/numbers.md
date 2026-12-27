@@ -537,6 +537,12 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `FEW` | 40 | So many that were found hang side by side in front of us. More make a planet of their own | eye |
 | `NAMED` | 240 | With fewer covers no names of regions stand over them | eye |
 
+### `app/planet.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `IN_FRONT` | 400 | So many of the best for a computer hang together in front. On the planet of all games for one they are about a third as wide as the planet, and around them the regions stay | eye |
+
 ### `app/planet/tried.ts`
 
 | Name | Value | Why | Held by |

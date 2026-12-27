@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { WallGame } from "../app/word-planet/walls.server.ts";
 import { Book } from "../app/word-planet/book.ts";
 import { IN_TOWER, NONE, type WordFile } from "../core/word-planet/address.ts";
-import { bestAmong } from "../core/word-planet/common.ts";
+import { bestAmong, turnByTurn } from "../core/word-planet/common.ts";
 
 /** A planet of words from the games of each word, by their places on the map. */
 function fileOf(...words: number[][]): WordFile {
@@ -25,6 +25,13 @@ describe("the best of a word among the games that a filter leaves", () => {
   test("are as many as there is room for", () => {
     expect(among([0, 1, 2, 3], [255, 255, 255, 255, 255], 1)).toEqual([0]);
     expect(among([], [255, 255, 255, 255, 255], 5)).toEqual([]);
+  });
+  test("begin with an earlier turn, and each turn keeps the usual order", () => {
+    const line = Uint8Array.from([255, 255, 255, 255, 255]);
+    const turns = [[4, 1], [], [0, 2, 3]].map((rows) => ({ rows, fits: (row: number) => rows.includes(row) }));
+    const best = (count: number) => turnByTurn(turns, count, (turn, most) => bestAmong([0, 1, NONE], line, { ...turn, fame, most }));
+    expect(best(5)).toEqual([1, 4, 0, 3, 2]);
+    expect(best(3)).toEqual([1, 4, 0]);
   });
 });
 
@@ -54,6 +61,15 @@ describe("the towers", () => {
     const book = new Book(fileOf([10, 11], [12]), (words) => (asked.push(words), Promise.resolve([])));
     book.takes(book.only(fileOf([11], [12])), { word: 0, games: [{ id: 6, name: "Skerry Light", place: 11, color: 0 } as WallGame] });
     expect([book.wall([0])?.map((game) => book.games.places[game]), asked]).toEqual([[11], []]);
+  });
+
+  test("forget how a game runs as soon as something else is left, and keep its name", () => {
+    const book = new Book(fileOf([10, 11], [12]), nobody);
+    book.takes(book.only(fileOf([11], [12])), { word: 0, games: [{ id: 6, name: "Skerry Light", place: 11, color: 0, hint: "well" } as WallGame] });
+    const [game] = book.wall([0])!;
+    expect(book.told(game!)).toMatchObject({ name: "Skerry Light", hint: "well" });
+    book.takes(book.only(null));
+    expect(book.told(game!)).toMatchObject({ name: "Skerry Light", hint: null });
   });
 
   test("hang up no wall that was asked for before the filter changed", async () => {

@@ -1,4 +1,6 @@
 import { readSide } from "../../core/catalog/query.ts";
+import { turnsFor } from "../../core/catalog/search.ts";
+import { readComputer } from "../../core/computer/index.ts";
 import { MOST_RESULTS } from "../../core/feel/index.ts";
 import { logFailure } from "../../core/log.ts";
 import { MOST_GAMES, readForm, type TasteForm } from "../../core/taste/verdicts.ts";
@@ -69,24 +71,25 @@ const ANSWERS = {
   /** The games with a name that somebody types, to say something about one of them. */
   named: (_form: TasteForm, { text }: Body) => gamesNamed(sql, typeof text === "string" ? text : ""),
   /** Finding by feel, with their taste. Null while too little is known about it. */
-  feel: async (form: TasteForm, { search, open }: Body, visitor: Visitor) => {
+  feel: async (form: TasteForm, { search, open, computer }: Body, visitor: Visitor) => {
     const params = searchIn(search);
     const [mix, side] = [readMix(params), readSide(params)];
     const words = texts(open, TOGETHER);
-    const [answer, own] = await Promise.all([calculate("feelForMe", { mix, page: 1, form }, visitor), ownByFeel(mix, form, visitor)]);
-    return answer && own && { ...answer, query: queryOf(mix, words, side), left: await leftOfOwn(own, words) };
+    const [answer, own] = await Promise.all([calculate("feelForMe", { mix, page: 1, form }, visitor), ownByFeel(mix, form, visitor, readComputer(computer) !== null)]);
+    return answer && own && { ...(computer ? { ...answer, games: answer.games.filter(({ id }) => own.games.includes(id)) } : answer), query: queryOf(mix, words, side), left: await leftOfOwn(own, words) };
   },
   /** The same games on the planet of words: its file, and which ones they are, so that their walls need no second look at a taste. */
-  planet: async (form: TasteForm, { search, map }: Body, visitor: Visitor) => {
+  planet: async (form: TasteForm, { search, map, computer }: Body, visitor: Visitor) => {
     if (typeof map !== "string" || !(await planet.isNumberedLike(map))) return "other map";
-    const own = await ownByFeel(readMix(searchIn(search)), form, visitor);
-    const file = own && (await wordPlanet.only(new Set(own.games)));
+    const pc = readComputer(computer);
+    const own = await ownByFeel(readMix(searchIn(search)), form, visitor, pc !== null);
+    const file = own && (await wordPlanet.only(new Set(own.games), pc ? await turnsFor(sql, pc) : undefined));
     return file && { file: Buffer.from(file).toString("base64"), games: own.games };
   },
   /** Those of them that have certain words. */
-  wall: async (_form: TasteForm, { words, games, map }: Body) => {
+  wall: async (_form: TasteForm, { words, games, map, computer }: Body) => {
     if (typeof map !== "string" || !(await planet.isNumberedLike(map))) return "other map";
-    return readWall(texts(words, TOGETHER), new Set(ids(games, MOST_RESULTS)));
+    return readWall(texts(words, TOGETHER), new Set(ids(games, MOST_RESULTS)), readComputer(computer));
   },
 };
 

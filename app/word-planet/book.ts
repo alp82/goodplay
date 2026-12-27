@@ -59,6 +59,8 @@ export class Book {
     this.onCome();
     this.#standing = standing;
     for (const kept of [this.#walls, this.#coming, this.#failed]) kept.clear();
+    // How they run was for the computer until now. The next wall says it anew.
+    for (const [game, told] of this.#told.entries()) if (told?.hint) this.#told[game] = { ...told, hint: null };
     if (open) this.#keep([open.word], open.games);
   }
 

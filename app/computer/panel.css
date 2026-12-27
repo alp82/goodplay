@@ -140,3 +140,4 @@ body:has(.pc-dialog[open]) { overflow: hidden; }
   .pc-input input { height: 44px; font-size: 1rem; }
   .pc-actions { margin-top: 12px; }
 }
+.pc-part label span { color: var(--you); }

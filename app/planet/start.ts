@@ -20,7 +20,7 @@ const AROUND = 0.44;
 /** Milliseconds that a cover is looked at before the planet opens around it. */
 const RESTS = 380;
 
-type Found = Pick<PlanetGround, "found" | "first">;
+type Found = Pick<PlanetGround, "found" | "first" | "hasFront">;
 interface Beginning {
   data: PlanetData;
   search: string;
@@ -92,7 +92,7 @@ export async function startPlanet({ file, sky, isSilent = false }: { file: strin
   };
   /** What it shows already. */
   let known: string | null = null;
-  const keyOf = ({ found, first }: Found) => (found === null ? "" : `${found} ${first.join()}`);
+  const keyOf = ({ found, first, hasFront }: Found) => (found === null ? "" : `${found} ${first.join()} ${hasFront}`);
   const show = (what: Found, from: string | null) => {
     const [before, key] = [known, keyOf(what)];
     if (before === key) return;
@@ -103,18 +103,19 @@ export async function startPlanet({ file, sky, isSilent = false }: { file: strin
     if (isFirst && !found) return;
     const spot = isFirst && from !== null ? readSpot() : null;
     const isWhereItWas = spot !== null && spot.search === from;
-    pilot.find(found, { isAtOnce: isFirst, side: isWhereItWas ? spot.side : null });
+    pilot.find(found, { isAtOnce: isFirst, side: isWhereItWas ? spot.side : null, front: frontOf(what) });
     // Whoever comes back is where they were.
     if (!isWhereItWas) pilot.lookThere(isFirst);
   };
   const showLike = (what: Found, { side }: Pilot) => {
     known = keyOf(what);
     const found = numbersOf(what);
-    if (found) pilot.find(found, { isAtOnce: true, side });
+    if (found) pilot.find(found, { isAtOnce: true, side, front: frontOf(what) });
   };
   return { pilot, cards, ground, names, begin: (at, ghost) => beginAt(pilot, at, ghost), show, showLike, speak, leave };
 }
 
+const frontOf = ({ first, hasFront }: Found): number => (hasFront ? first.length : 0);
 /** The numbers of what was found, the best ones first. */
 function numbersOf({ found: bits, first }: Found): number[] | null {
   if (bits === null) return null;
