@@ -17,11 +17,19 @@ let english: Open;
 let german: Open;
 /** Whether a text is one that no language changes, such as the name of a game, a studio or a platform. */
 let mayBe: (text: string) => boolean;
+/** One game is sold under another title in Germany, and Steam describes it in German. */
+const [KNOWN, TITLE, STORY] = ["Ashfall Keep", "Die Aschenburg", "Halte die Burg, bis die Asche fällt, und verlass sie nicht ohne deine Leute."];
+let known: { id: number; slug: string };
 beforeAll(async () => {
   await describeCatalog(sql);
+  known = (await sql<{ id: number; slug: string }[]>`select game_id as id, slug from catalog where name = ${KNOWN}`)[0]!;
+  await sql`insert into alternative_names (game_id, name, comment) values (${known.id}, ${TITLE}, 'German title')`;
+  await sql`insert into search_names (game_id, source_game_id, name, normalized, kind) values (${known.id}, ${known.id}, ${TITLE}, 'die aschenburg', 'alternative')`;
+  await sql`update catalog set popularity = 5 where game_id = ${known.id}`;
+  await sql`insert into steam_store (app_id, german, asked_at) select external_id, ${STORY}, now() from external_ids where game_id = ${known.id} and source = 'steam' on conflict (app_id) do update set german = excluded.german`;
   english = await openSite(sql);
   german = await openSite(sql, "de");
-  const rows = await sql<{ name: string }[]>`select name from games union select name from terms`;
+  const rows = await sql<{ name: string }[]>`select name from games union select name from terms union select name from catalog union select name from alternative_names`;
   mayBe = mayBeSame(new Set(rows.map(({ name }) => name)));
 }, 90_000);
 
@@ -33,9 +41,9 @@ const pageOf = async (open: Open, path: string) => {
 const unescaped = (text: string) => text.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 /** Everything that somebody reads or hears, without what the page itself marks as English. */
 const textsOf = (html: string): string[] => {
-  const own = html.replace(/<(\w+)(?=[^>]* lang="en")[^>]*>.*?<\/\1>/gs, "");
+  const own = html.replace(/<(?!html\b)(\w+)(?=[^>]* lang="en")[^>]*>.*?<\/\1>/gs, "");
   const found = [...own.matchAll(/>([^<]+)</g), ...own.matchAll(/ (?:aria-label|title|placeholder|alt|label)="([^"]*)"/g), ...own.matchAll(/<meta (?:name="description"|property="og:(?:title|description|image:alt)") content="([^"]*)"/g)];
-  return [...new Set(found.map(([, text]) => unescaped(text!).trim()).filter((text) => /\p{L}{2}/u.test(text)))];
+  return [...new Set(found.map(([, text]) => unescaped(text!).replaceAll("\u00a0", " ").trim()).filter((text) => /\p{L}{2}/u.test(text)))];
 };
 
 describe.each(addresses)("/de%s", (path) => {
@@ -43,6 +51,7 @@ describe.each(addresses)("/de%s", (path) => {
     const [before, now] = await Promise.all([pageOf(english, path), pageOf(german, inGerman(path))]);
     expect(now).toContain('<html lang="de"');
     const known = new Set(textsOf(before));
+    expect(known.size).toBeGreaterThan(5);
     expect(textsOf(now).filter((text) => known.has(text) && !mayBe(text)), "Give it a German text with both(): docs/recipes/language.md").toEqual([]);
   });
 
@@ -53,6 +62,25 @@ describe.each(addresses)("/de%s", (path) => {
     expect(inside.length).toBeGreaterThan(5);
     expect(other.filter(({ tag }) => !tag.includes('hrefLang="en"') && !tag.includes('action="/oauth/answer"')).map(({ to }) => to)).toEqual([]);
     expect(other.some(({ tag }) => tag.includes('hrefLang="en"'))).toBe(true);
+  });
+});
+
+describe("a game that has another title in Germany", () => {
+  test("has it on its German page, with Steam's German words, and stays as it is in English", async () => {
+    const [before, now] = await Promise.all([pageOf(english, `/game/${known.id}-${known.slug}`), pageOf(german, `/de/game/${known.id}-${known.slug}`)]);
+    expect(now).toMatch(new RegExp(`<h1[^>]*>[^]*?${TITLE}`));
+    expect(textsOf(now)).toEqual(expect.arrayContaining([STORY, expect.stringContaining(KNOWN)]));
+    expect(now).not.toContain('class="summary" lang="en"');
+    expect(textsOf(before)).toContain(KNOWN);
+    expect(before).not.toContain(STORY);
+    expect(before).not.toMatch(new RegExp(`<h1[^>]*>[^<]*${TITLE}`));
+  });
+
+  test("is found by both names, in both languages", async () => {
+    for (const name of [KNOWN, TITLE]) {
+      expect(textsOf(await pageOf(german, `/de/games?q=${encodeURIComponent(name)}`))).toContain(TITLE);
+      expect(textsOf(await pageOf(english, `/games?q=${encodeURIComponent(name)}`))).toContain(KNOWN);
+    }
   });
 });
 

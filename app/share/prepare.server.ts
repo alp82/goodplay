@@ -6,6 +6,7 @@ import { CHARTS } from "../charts/address.ts";
 import { sql } from "../database.server.ts";
 import { pictures } from "../pictures.server.ts";
 import { planet } from "../planet.server.ts";
+import { inOwnTitles } from "../titles.server.ts";
 import { wordPlanet } from "../word-planet.server.ts";
 import { isSpoiler } from "../word-planet/spoilers.ts";
 import { type Land, ROUND_OF_WORDS } from "../word-planet/words.ts";
@@ -108,7 +109,7 @@ export async function prepare({ page, key, stamp }: NonNullable<ReturnType<typeo
   await wordPlanet.started;
   signal.throwIfAborted();
   if (page.kind === "game") {
-    const game = await sharedGame(sql, page.id);
+    const game = await inOwnTitles(await sharedGame(sql, page.id));
     if (!game || version(key, game) !== stamp) return null;
     if (game.erotic) return { subject: { kind: page.kind, words: [], around: empty("asleep") }, complete: true };
     const near = planet.shown ? nearest(planet.shown, game.id) : [];

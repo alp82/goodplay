@@ -7,6 +7,7 @@ import type { FoundPage } from "../../core/find/index.ts";
 import { visitorOf } from "../calculating/ask.server.ts";
 import { countAllForPc } from "../computer/count.server.ts";
 import { sql } from "../database.server.ts";
+import { inOwnTitles } from "../titles.server.ts";
 import { findWished, gamesThatFeel, hasMoreThatFeel } from "../wished.server.ts";
 import { chosenWords, feelingOf, titleOf } from "./title.server.ts";
 import type { ChosenWord } from "./title.ts";
@@ -27,7 +28,7 @@ const NO_REST: Rest = { games: [], total: 0, hasMoreThanTotal: false };
 /** The names of the games that a sentence by feel begins with. */
 async function namesIn(feel: string | null): Promise<Map<number, string>> {
   const like = new URLSearchParams(feel ?? "").getAll("like").map(Number);
-  return new Map((await cardsOf(sql, like)).map(({ id, name }) => [id, name]));
+  return new Map((await inOwnTitles(await cardsOf(sql, like))).map(({ id, name }) => [id, name]));
 }
 
 /** What somebody has chosen of how a game feels: the words, and whatever else a sentence says. */
