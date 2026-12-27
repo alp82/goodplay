@@ -22,6 +22,8 @@ export const openPage = both("Open its page", "Zur Seite des Spiels");
 export const add = both((all: string[]) => `Add ${listed(all)}`, (all) => `${listed(all)} hinzufügen`);
 
 /** The field at the end of the sentence. */
+/** What the list calls something, inside of a sentence. A German noun keeps its capital. */
+export const smallLabel = both((label: string) => label.toLowerCase(), (label) => label);
 export const goOn = both("and …", "und …");
 export const orFeeling = both("or a feeling, a word", "oder ein Gefühl, ein Wort");
 export const aFeeling = both("A feeling, a word", "Ein Gefühl, ein Wort");

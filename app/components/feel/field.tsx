@@ -2,6 +2,7 @@ import { type FocusEvent, type KeyboardEvent, useCallback, useId, useMemo, useRe
 import type { loader } from "../../routes/feel-suggest";
 import { type Amount, amongText, type Labels, leadOf, type Mix, opposite, sentence, withAmong, withGame, withWish } from "../../feel/query.ts";
 import { useAnew } from "../anew.ts";
+import { LIKE, quality, readTyped } from "../../feel/typed.ts";
 import { WORDS } from "../../feel/words.ts";
 import { SmallCover } from "../cover";
 import { Icon } from "../icons";
@@ -153,7 +154,7 @@ function FoundRow({ one, compared }: { one: Found; compared: boolean }) {
       </>
     );
   }
-  const small = one.kind === "sentence" ? [one.lead] : [leadOf(one, compared), one.within?.toLowerCase()].filter(Boolean);
+  const small = one.kind === "sentence" ? [one.lead] : [leadOf(one, compared, one.text), one.within && say.smallLabel(one.within)].filter(Boolean);
   return (
     <>
       <span className="found-sign">
@@ -169,19 +170,16 @@ function FoundRow({ one, compared }: { one: Found; compared: boolean }) {
 
 function textOf(one: Found, compared: boolean): string {
   if (one.kind === "game") return `${say.likeSmall} ${one.name}`;
-  return one.kind === "sentence" ? `${one.lead}: ${one.text}` : `${leadOf(one, compared)} ${one.text}`.trim();
+  return one.kind === "sentence" ? `${one.lead}: ${one.text}` : `${leadOf(one, compared, one.text)} ${one.text}`.trim();
 }
 
-const AGAINST = /^(no|not|never|without|less|fewer|little)\s+/i;
-const FILLERS = /^(?:more|a lot of|lots of|with|something|very|an?|the)\s+/i;
 const MOST = 7;
 const MOST_LEFT = 3;
 
 /** Words are known in the browser, so they are there with the first letter. Games and sentences follow. */
 function findAll(typed: string, mix: Mix, data: Suggestions): Found[] {
-  const against = AGAINST.exec(typed.trim())?.[1]?.toLowerCase();
-  const amount: Amount = !against ? "more" : /less|fewer|little/.test(against) ? "less" : "never";
-  const text = typed.trim().replace(AGAINST, "").replace(FILLERS, "").toLowerCase();
+  const { text, against } = readTyped(typed);
+  const amount: Amount = against ?? "more";
   const asked = new Set(mix.wishes.map(({ key }) => key));
   const words = [...WORDS.values()]
     .map((word) => ({ word, fits: asked.has(word.key) ? 0 : quality(text, word.text.toLowerCase(), word.also) }))
@@ -196,12 +194,12 @@ function findAll(typed: string, mix: Mix, data: Suggestions): Found[] {
     .filter(({ address, label }) => !there.has(address) && !asked.has(address) && (isCurrent || label.toLowerCase().includes(text)))
     .map(({ address, label, within, turn }): Found => {
       const own = WORDS.get(address);
-      return { kind: "word", key: address, text: own?.text ?? label.toLowerCase(), within: own ? null : within, amount: turn === "less" ? opposite(amount) : amount };
+      return { kind: "word", key: address, text: own?.text ?? say.smallLabel(label), within: own ? null : within, amount: turn === "less" ? opposite(amount) : amount };
     });
   const games = (data?.games ?? []).map(({ id, name, releaseYear, coverImageId, known }) => ({ kind: "game" as const, id, name, year: releaseYear, cover: coverImageId, known }));
   // Whoever types "guns" means guns, although a game is called "Guns up".
   const isWord = words[0]?.text.toLowerCase() === text;
-  const isGame = /^(?:games? )?like /i.test(typed) || (!isWord && words.length < 2 && games.some(({ known, name }) => known && name.toLowerCase().startsWith(text)));
+  const isGame = LIKE.test(typed) || (!isWord && words.length < 2 && games.some(({ known, name }) => known && name.toLowerCase().startsWith(text)));
   const whole = isCurrent ? data.sentence : null;
   return [...(whole ? [inOne(whole, mix)] : []), ...(isGame ? [...games, ...words, ...others] : [...words.slice(0, 4), ...others.slice(0, words.length > 2 ? 1 : 3), ...games.slice(0, 4), ...others])]
     // Two traits can have the same word. The broader one comes first.
@@ -220,13 +218,3 @@ function inOne({ like, wishes, among, platform, left }: NonNullable<NonNullable<
 }
 
 const firstOf = (found: Found[]) => found.find((one) => one.kind !== "game" || one.known);
-
-/** How well a word fits to the typed letters, from 0 for not at all to 4 for the word itself. */
-function quality(text: string, word: string, also: string): number {
-  if (text.length === 0) return 0;
-  if (word === text || also.split(" ").includes(text)) return 4;
-  const bare = word.replace(/^(?:in|on|at|as|with|by|among|under|for|inside|to|a|an|the)\s+(?:an?|the)?\s*/, "");
-  if (bare.startsWith(text)) return 3;
-  if (` ${word}`.includes(` ${text}`)) return 2.5;
-  return ` ${also}`.includes(` ${text}`) ? 2 : 0;
-}

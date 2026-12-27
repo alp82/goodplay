@@ -46,7 +46,7 @@ export function whyText({ like, shared, but }: Why, short = false): string {
 export const moreLovedText = (missing: number) => (missing === 1 ? both("One more game you loved", "Noch ein Spiel, das du liebst") : both(`${missing === 2 ? "Two more" : "Three"} games you loved`, `${missing === 2 ? "Noch zwei" : "Drei"} Spiele, die du liebst`));
 
 /** A word as the name of a taste: "Coziness", and "One more go" for “one more go”. */
-export const tasteName = (word: string) => capital(word.replace(/^“(.+)”$/, "$1"));
+export const tasteName = (word: string) => capital(word.replace(/^[“„](.+)[”“]$/, "$1"));
 
 /** "grind", "horses and grind, as in Elden Ring", or "grind and horses, as in Elden Ring": words with a game come last. */
 export function butText(but: Why["but"]): string {

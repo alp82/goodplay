@@ -2,7 +2,7 @@ import { normalizeName } from "../catalog/names.ts";
 import type { Within } from "../catalog/filter.ts";
 import { knownBy } from "../catalog/search.ts";
 import type { Database } from "../db/client.ts";
-import { findAmongFew, type Understood, understand } from "../feel/index.ts";
+import { aspectsAt, findAmongFew, type Understood, understand } from "../feel/index.ts";
 import { type Genre, genresIn } from "./genres.ts";
 
 /** What a text means beside being a part of names. */
@@ -19,6 +19,10 @@ export interface Reading {
   words: string;
 }
 
+/** Finds the trait that is called just like a text in the language of the page, by its address. */
+export type Called = (text: string) => string | null;
+const NOBODY: Understood = { like: [], called: [], more: [], less: [], never: [], among: { play: null, platform: null, from: null, to: null }, left: [] };
+
 const NOTHING: Reading = { within: null, wishes: null, isAlike: false, genres: [], words: "" };
 
 /** Several words in the name of a game that so many people know are that name: "Mario Kart Wii" says nothing about a console. */
@@ -33,12 +37,19 @@ const ALSO_A_KIND = "cyberpunk";
 const PLAY_WORDS = /^(?:online|co ?op|couch|sofa|split ?screen|local|multiplayer|on one screen)$/;
 const COMPANY = /^(?:together\.|good_for\.couch)/;
 
+/** A name in German says nothing to `understand`, which reads English. */
+async function meaningOf(sql: Database, text: string, traitCalled: Called = () => null): Promise<Understood> {
+  const address = traitCalled(text);
+  const [named] = address === null ? [] : await aspectsAt(sql, [address]);
+  return named ? { ...NOBODY, more: [{ ...named, degree: null }] } : understand(sql, text);
+}
+
 /** Reads a search. Whatever it finds in the words, they can be a name as well. */
-export async function readText(sql: Database, text: string, year?: number): Promise<Reading> {
+export async function readText(sql: Database, text: string, year?: number, traitCalled?: Called): Promise<Reading> {
   const whole = normalizeName(text);
   if (whole === "") return NOTHING;
   const { rest, ...among } = findAmongFew(text, year);
-  const understood = await understand(sql, rest);
+  const understood = await meaningOf(sql, rest, traitCalled);
   const { like, called, more, less, never, left } = understood;
   const within: Within = { ...among, play: among.play ?? understood.among.play };
   const isSaid = Object.values(within).some((said) => said !== null);

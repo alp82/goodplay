@@ -24,7 +24,7 @@ const inThread = (words: Told[]) => new Promise<Order | null>((done, fail) => {
 });
 
 function open(): WordPlanet {
-  const words = new WordPlanet({ sql, folder: planetFolder(), words: ROUND_OF_WORDS.map(({ address, text }) => ({ address, text })), planet, order: inThread });
+  const words = new WordPlanet({ sql, folder: planetFolder(), words: ROUND_OF_WORDS.map(({ address, en }) => ({ address, text: en })), planet, order: inThread });
   words.lookAfter();
   return words;
 }
@@ -49,7 +49,7 @@ export function readPlace(first?: string, ...others: (string | undefined)[]): Pl
 /** Where a group is now that was called otherwise, or null. */
 export function movedGroup(first?: string, second?: string, third?: string): string | null {
   const group = first === GROUP && second !== undefined && third === undefined ? landMoved(second) : undefined;
-  return group ? groupPath(group.name) : null;
+  return group ? groupPath(group.en) : null;
 }
 
 /** The words of a group, as a page shows them. */
@@ -64,7 +64,7 @@ export async function examplesOf(addresses: string[], only: ReadonlySet<number> 
 export function placesWith(games: number): string[] {
   const counts = wordPlanet.counts;
   if (!counts) return [];
-  return [...LANDS.map(({ name }) => groupPath(name)), ...ROUND_OF_WORDS.filter(({ at }) => counts[at]! >= games).map(({ slug }) => wordPath([slug]))];
+  return [...LANDS.map(({ en }) => groupPath(en)), ...ROUND_OF_WORDS.filter(({ at }) => counts[at]! >= games).map(({ slug }) => wordPath([slug]))];
 }
 
 /** What the planet calls the words that the search has a longer or shorter name for. A word in the sentence is the same one. */

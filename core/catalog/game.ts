@@ -113,7 +113,7 @@ async function readMerged(sql: Database, id: number): Promise<GameLookup> {
   return into ? { found: "merged", into } : null;
 }
 
-export async function getGame(sql: Database, id: number, today = new Date()): Promise<GameLookup> {
+export async function getGame(sql: Database, id: number, today = new Date(), traitName: TraitName = ({ label }) => label): Promise<GameLookup> {
   const [folding] = await sql<{ id: number; slug: string }[]>`
     select g.id, g.slug from foldings f join games g on g.id = f.main_game_id where f.game_id = ${id}`;
   if (folding) return { found: "folded", main: folding };
@@ -183,7 +183,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
     readFolded(sql, id, today),
     readVersions(sql, id, game.entries),
     readMods(sql, game.entries),
-    readSimilar(sql, id),
+    readSimilar(sql, id, traitName),
     sql<{ kind: string; id: number; name: string; slug: string | null }[]>`
       select kind, id, name, slug from terms
       where (kind = 'platform' and id = any(${game.platform_ids}::int[]))
@@ -318,7 +318,10 @@ async function readMods(sql: Database, entries: number[]): Promise<GamePage["mod
   return { games: rows.map(({ total: _, ...game }) => game), total: rows[0]?.total ?? 0 };
 }
 
-async function readSimilar(sql: Database, id: number): Promise<(GameCard & { reason: string })[]> {
+/** What a page calls a trait of the list that two games have in common. */
+type TraitName = (trait: { address: string; label: string }) => string;
+
+async function readSimilar(sql: Database, id: number, traitName: TraitName): Promise<(GameCard & { reason: string })[]> {
   const [row] = await sql<{ items: SimilarGame[] }[]>`select items from similar_games where game_id = ${id}`;
   const items = await suggestGames(sql, feelSoFar(sql), id, row?.items ?? []);
   if (items.length === 0) return [];
@@ -333,7 +336,7 @@ async function readSimilar(sql: Database, id: number): Promise<(GameCard & { rea
       join jsonb_to_recordset(${sql.json(wanted)}) as w(kind text, id int) on w.kind = t.kind and w.id = t.id`,
   ]);
   const names = new Map(terms.map((term) => [`${term.kind}:${term.id}`, term.name]));
-  const explain = ({ reasons, inCommon }: SuggestedGame) => describeReasons(reasons, (kind, term) => names.get(`${kind}:${term}`), inCommon);
+  const explain = ({ reasons, inCommon }: SuggestedGame) => describeReasons(reasons, (kind, term) => names.get(`${kind}:${term}`), inCommon.map(traitName));
   return items.flatMap((item) => {
     const card = cards.find((candidate) => candidate.id === item.id);
     return card ? [{ ...card, reason: explain(item) }] : [];

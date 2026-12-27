@@ -115,7 +115,7 @@ export function riddleAbout(feel: Feel, famous: Famous[], game: Famous, deck: st
   const cards = cardsFor(feel, famous, game);
   if (cards.length < CARDS) return null;
   const others = famous
-    .filter((other) => other.id !== game.id && !isRelated(other, game) && !cards.some(({ word }) => isNamed(other.name, word.text)))
+    .filter((other) => other.id !== game.id && !isRelated(other, game) && !cards.some(({ word }) => isNamed(other.name, englishOf(word))))
     // What nobody could judge speaks neither for a game nor against it.
     .filter(({ row }) => cards.filter(({ column, byDegree }) => byDegree && (prints.value(row, column) ?? HAS_IT) <= LACKS_IT).length >= AGAINST)
     .map((other) => ({ other, fits: cards.findIndex(({ column }) => (prints.value(other.row, column) ?? LACKS_IT) < HAS_IT), by: chance(deck, game.id, other.id) }))
@@ -143,10 +143,10 @@ interface Card {
 
 /** The words that tell most about a game, from what many others have to what hardly any has. */
 function cardsFor({ prints, likeness }: Feel, famous: Famous[], game: Famous): Card[] {
-  const words = [...WORDS.values()].flatMap(({ key, text, byDegree, offered }): Card[] => {
+  const words = [...WORDS.values()].flatMap(({ key, text, en, byDegree, offered }): Card[] => {
     const [column, area] = [prints.column.get(key), areaOf(key)];
     // The words that are offered as ideas are those that anybody understands.
-    if (column === undefined || !area || !offered.more || !isOnCards(key) || isNamed(game.name, text)) return [];
+    if (column === undefined || !area || !offered.more || !isOnCards(key) || isNamed(game.name, en)) return [];
     const score = prints.value(game.row, column) ?? 0;
     if (score < ABOUT_IT) return [];
     const share = famous.filter(({ row }) => (prints.value(row, column) ?? 0) >= HAS_IT).length / famous.length;
@@ -166,6 +166,8 @@ function cardsFor({ prints, likeness }: Feel, famous: Famous[], game: Famous): C
   return cards;
 }
 
+/** Most games have an English name. And so a round has the same games in both languages. */
+const englishOf = ({ key, text }: OwnWord): string => WORDS.get(key)?.en ?? text;
 const isOnCards = (key: string) => !NOT_ON_A_CARD.test(key) && !NO_HELP.has(key);
 const isRelated = (one: Famous, other: Famous) => one.series.some((id) => other.series.includes(id));
 

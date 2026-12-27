@@ -43,6 +43,12 @@ export async function findAspects(sql: Database, text: string, options: { count?
   return [...counted, ...found.filter(({ address }) => !counted.some((one) => one.address === address))].slice(0, count);
 }
 
+/** Those of these traits that the list has. */
+export async function aspectsAt(sql: Database, addresses: string[]): Promise<FoundAspect[]> {
+  const feel = addresses.length > 0 ? await readFeel(sql) : null;
+  return feel ? addresses.flatMap((address) => aspectAt(feel, address) ?? []) : [];
+}
+
 /** The words depend on the list alone, and fingerprints come in all the time. */
 const vocabularies = new WeakMap<Feel["prints"]["list"], Vocabulary>();
 

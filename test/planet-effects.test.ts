@@ -24,7 +24,7 @@ import type { Pass } from "../app/word-planet/paint/glass.ts";
 import { type Word, wordCalled } from "../app/word-planet/words.ts";
 
 const FOLDER = new URL("../app/word-planet/effects/signs/", import.meta.url);
-const groups = GROUPS.flatMap(([area, names]) => names.map((name) => ({ area, name })));
+const groups = GROUPS.flatMap(([area, names]) => names.map(({ name }) => ({ area, name })));
 
 describe("the signs", () => {
   test.each(groups)("$name has one, in the colors of its area", ({ area, name }) => {

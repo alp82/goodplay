@@ -1,16 +1,27 @@
 // Draws every letter that the planet of words needs, as the distance to its edge, so that the graphics card can set it in any size.
 // node app/word-planet/letters.mjs   (after the words or the font have changed; it needs the Chromium of Playwright)
+import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
 import { LOOK, PLACES } from "./groups.ts";
 import { LANDS, ROUND_OF_WORDS } from "./words.ts";
 
+const textsHere = [...ROUND_OF_WORDS.map(({ text }) => text), ...LANDS.map(({ name }) => name), ...PLACES.map((place) => LOOK[place].name)].map((text) => text.normalize("NFC"));
+// The German names are those of another process, which only says them.
+if (process.env.GOODPLAY_LANGUAGE === "de") {
+  process.stdout.write(JSON.stringify(textsHere));
+  process.exit();
+}
+const texts = { en: textsHere, de: JSON.parse(execFileSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, GOODPLAY_LANGUAGE: "de" }, maxBuffer: 1e8 }).toString()) };
+
 const here = (name) => new URL(name, import.meta.url).pathname;
-const texts = [...ROUND_OF_WORDS.map(({ text }) => text), ...LANDS.map(({ name }) => name), ...PLACES.map((place) => LOOK[place].name)].map((text) => text.normalize("NFC"));
 const ownSigns = PLACES.map((place) => LOOK[place].sign);
-const ownChars = [...new Set(texts.join(""))].filter((letter) => letter !== " ").sort();
-const ownPairs = [...new Set(texts.flatMap((text) => [...text].slice(1).map((letter, k) => [...text][k] + letter)))].filter((pair) => !pair.includes(" "));
+const charsIn = (all) => [...new Set(all.join(""))].filter((letter) => letter !== " ").sort();
+// What only German needs lies behind everything else, so that the English letters and the signs never move.
+const ownChars = charsIn(texts.en);
+const laterChars = charsIn(texts.de).filter((letter) => !ownChars.includes(letter));
+const ownPairs = [...new Set([...texts.en, ...texts.de].flatMap((text) => [...text].slice(1).map((letter, k) => [...text][k] + letter)))].filter((pair) => !pair.includes(" "));
 // One cut for large words and one for small ones.
 const LOOKS = [{ weight: 840, stretch: "expanded" }, { weight: 690, stretch: "semi-expanded" }];
 const loadFace = (file) => `@font-face { font-family: "Mona Sans"; font-weight: 200 900; font-stretch: 75% 125%; src: url(data:font/woff2;base64,${readFileSync(here(`../fonts/${file}`)).toString("base64")}); }`;
@@ -18,7 +29,7 @@ const loadFace = (file) => `@font-face { font-family: "Mona Sans"; font-weight: 
 const browser = await chromium.launch({ channel: "chromium" });
 const page = await browser.newPage();
 await page.setContent(`<style>${loadFace("mona-sans-latin.woff2")}</style>`);
-const made = await page.evaluate(async ({ chars, pairs, signs, looks, sizes: [EM, BY, PAD, WIDE, UP, DOWN] }) => {
+const made = await page.evaluate(async ({ chars, later, pairs, signs, looks, sizes: [EM, BY, PAD, WIDE, UP, DOWN] }) => {
   const font = '"Mona Sans", sans-serif';
   for (const w of [840, 700]) for (const t of ["AaĀ", "Žž"]) await document.fonts.load(`${w} 60px "Mona Sans"`, t);
   const high = Math.ceil((UP + DOWN + PAD * 2) * EM);
@@ -27,32 +38,31 @@ const made = await page.evaluate(async ({ chars, pairs, signs, looks, sizes: [EM
   const faces = [0, 1].map(() => ({ glyphs: {}, kern: {} }));
   const ink = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   const set = (own, { weight, stretch }, size) => { own.font = `${weight} ${size}px ${font}`; own.fontStretch = stretch; own.fontKerning = "normal"; };
-  for (const [f, look] of looks.entries()) {
-    set(ink, look, 1000);
-    const wide = new Map(chars.map((c) => [c, ink.measureText(c).width / 1000]));
-    for (const c of chars) {
-      const w = Math.ceil((wide.get(c) + PAD * 2) * EM);
-      if (x + w > WIDE) [x, y] = [0, y + high];
-      places.push({ c, f, x, y, w });
-      faces[f].glyphs[c] = [x + w / 2, y + (PAD + UP) * EM, +wide.get(c).toFixed(4)];
-      x += w;
-    }
-    faces[f].space = ink.measureText(" ").width / 1000;
+  const widthOf = (f, text) => (set(ink, looks[f], 1000), ink.measureText(text).width / 1000);
+  const lay = (c, wide, what) => {
+    const w = Math.ceil((wide + PAD * 2) * EM);
+    if (x + w > WIDE) [x, y] = [0, y + high];
+    places.push({ c, ...what, x, y, w });
+    x += w;
+    return [x - w / 2, y + (PAD + UP) * EM, +wide.toFixed(4)];
+  };
+  const layAll = (f, all) => { for (const c of all) faces[f].glyphs[c] = lay(c, widthOf(f, c), { f }); };
+  for (const f of looks.keys()) {
+    layAll(f, chars);
+    faces[f].space = widthOf(f, " ");
     for (const p of pairs) {
       const [a, b] = [...p];
-      const k = ink.measureText(p).width / 1000 - wide.get(a) - wide.get(b);
+      const k = widthOf(f, p) - widthOf(f, a) - widthOf(f, b);
       if (Math.abs(k) > 0.003) faces[f].kern[p] = +k.toFixed(3);
     }
   }
   // The signs stand in the same picture, as letters of their own.
   for (const [k, sign] of signs.entries()) {
-    const w = Math.ceil((1 + PAD * 2) * EM);
-    if (x + w > WIDE) [x, y] = [0, y + high];
     const c = String.fromCharCode(0xe000 + k);
-    places.push({ c, sign, x, y, w });
-    for (const face of faces) face.glyphs[c] = [x + w / 2, y + (PAD + UP) * EM, 1];
-    x += w;
+    const place = lay(c, 1, { sign });
+    for (const face of faces) face.glyphs[c] = place;
   }
+  for (const f of looks.keys()) layAll(f, later);
   const tall = Math.ceil((y + high) / 32) * 32;
   const all = new Uint8Array(WIDE * tall * 3);
   // The distance to the nearest point that is set, squared, along one line and then along the other.
@@ -101,7 +111,7 @@ const made = await page.evaluate(async ({ chars, pairs, signs, looks, sizes: [EM
   }
   let text = ""; for (let k = 0; k < all.length; k += 32768) text += String.fromCharCode(...all.subarray(k, k + 32768));
   return { wide: WIDE, tall, em: EM, pad: PAD, up: UP, down: DOWN, faces, bytes: btoa(text) };
-}, { chars: ownChars, pairs: ownPairs, signs: ownSigns, looks: LOOKS, sizes: [72, 5, 0.3, 2048, 0.98, 0.3] });
+}, { chars: ownChars, later: laterChars, pairs: ownPairs, signs: ownSigns, looks: LOOKS, sizes: [72, 5, 0.3, 2048, 0.98, 0.3] });
 await browser.close();
 const { bytes, ...rest } = made;
 // The distance has to be right, because every edge is read from it, and what is near to it is as good. The light around is soft, so it may lose more.
@@ -114,4 +124,4 @@ const sizes = await Promise.all(Object.entries(kinds).map(async ([kind, how], ch
   return `${kind} ${Math.round(picture.length / 1024)} kB`;
 }));
 writeFileSync(here("letters.json"), `${JSON.stringify(rest)}\n`);
-console.log(`${ownChars.length} letters, ${ownPairs.length} pairs, ${rest.wide} x ${rest.tall}, ${sizes.join(", ")}`);
+console.log(`${ownChars.length} letters and ${laterChars.length} for German (${laterChars.join("")}), ${ownPairs.length} pairs, ${rest.wide} x ${rest.tall}, ${sizes.join(", ")}`);

@@ -8,8 +8,8 @@ import { tellShared } from "./shared.ts";
 
 /** A suggestion, with what both games have in common by their fingerprints. */
 export interface SuggestedGame extends SimilarGame {
-  /** Labels from the list. Empty for a suggestion that comes from IGDB's terms alone. */
-  inCommon: string[];
+  /** Traits from the list. Empty for a suggestion that comes from IGDB's terms alone. */
+  inCommon: { address: string; label: string }[];
 }
 
 const IN_COMMON = 3;
@@ -87,7 +87,7 @@ export async function suggestGames(sql: Database, feel: Feel | null, gameId: num
     if (game.series.some((name) => (series.get(name) ?? 0) >= SUGGESTED.perSeries)) continue;
     for (const name of game.series) series.set(name, (series.get(name) ?? 0) + 1);
     taken.add(game.name);
-    const inCommon = other === null ? [] : tellShared(feel, [row], other, { count: IN_COMMON }).map((column) => prints.aspects[column]!.label);
+    const inCommon = other === null ? [] : tellShared(feel, [row], other, { count: IN_COMMON }).map((column) => prints.aspects[column]!);
     suggested.push({ id, reasons, inCommon });
   }
   return suggested.length > 0 ? suggested : asBefore;

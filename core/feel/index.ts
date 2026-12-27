@@ -13,4 +13,4 @@ export { gamesThatAre } from "./meant.ts";
 export { allByFeel, type FeelPage, type FeelReason, type FeelResult, findByFeel, MOST_RESULTS, readAllowed, type WishedAspect } from "./search.ts";
 export { saysNothing } from "./vocabulary.ts";
 export { sentenceOf, understand, type Understood, type WishedFor } from "./understand.ts";
-export { findAspects, type FoundAspect, getAspects } from "./words.ts";
+export { aspectsAt, findAspects, type FoundAspect, getAspects } from "./words.ts";

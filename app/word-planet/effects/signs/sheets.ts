@@ -1,4 +1,4 @@
-import type { Place } from "../../groups.ts";
+import { GROUPS, type Place } from "../../groups.ts";
 import type { Pass } from "../../paint/glass.ts";
 import { type Program, programSoon } from "../../paint/programs.ts";
 import { INKS } from "../colors.ts";
@@ -23,7 +23,8 @@ export interface Sheet {
 }
 export const SHEETS = list as unknown as Record<string, Sheet>;
 const FILES = import.meta.glob<string>("./*.webp", { eager: true, query: "?url&no-inline", import: "default" });
-const SHEET_OF = new Map(Object.entries(SHEETS).flatMap(([name, { groups }]) => groups.map((group) => [group, name] as const)));
+const NAMES = new Map(GROUPS.flatMap(([, groups]) => groups.map(({ en, name }) => [en, name] as const)));
+const SHEET_OF = new Map(Object.entries(SHEETS).flatMap(([sheet, { groups }]) => groups.map((group) => [NAMES.get(group), sheet] as const)));
 /** The sheet of a group's sign. */
 export const sheetOf = (group: string): string | undefined => SHEET_OF.get(group);
 

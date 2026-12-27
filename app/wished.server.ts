@@ -5,6 +5,7 @@ import { type FoundPage, findWished as find } from "../core/find/index.ts";
 import { calculateForPage, type Visitor, visitorOf } from "./calculating/ask.server.ts";
 import { sql } from "./database.server.ts";
 import { type Mix, mixPart, readMix } from "./feel/query.ts";
+import { traitCalled } from "./feel/names.server.ts";
 import { keepAnswers } from "./keep-answers.server.ts";
 import { gamesWith } from "./word-planet.server.ts";
 
@@ -36,4 +37,4 @@ export const hasMoreThatFeel = async (query: Feels, visitor: Visitor): Promise<b
 
 /** The games that somebody asks for on "All games" and in "Top games". */
 export const findWished = (query: CatalogQuery, request: Request, options: { computer?: Computer | null; withPlaces?: boolean; scored?: boolean } = {}): Promise<FoundPage> =>
-  find(sql, query, { withPlaces: true, ...options, gamesThatFeel: (feels) => gamesThatFeel(feels, visitorOf(request)), byFeel: (wish) => calculateForPage("alike", wish, visitorOf(request)) });
+  find(sql, query, { withPlaces: true, ...options, traitCalled, gamesThatFeel: (feels) => gamesThatFeel(feels, visitorOf(request)), byFeel: (wish) => calculateForPage("alike", wish, visitorOf(request)) });

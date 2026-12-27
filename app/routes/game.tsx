@@ -38,6 +38,7 @@ import { coverSize } from "../wall/cover-size.ts";
 import { columnsOf, fillWall } from "../wall/layout.ts";
 import { longestPiece, room } from "../wall/letters.ts";
 import { LANGUAGE } from "../../core/language.ts";
+import { traitName } from "../feel/names.server.ts";
 import { langOf, summaryOf } from "../components/summary.ts";
 import { saidDate } from "../texts/date.ts";
 import { scoreWorks } from "../texts/frame.tsx";
@@ -48,7 +49,7 @@ import "../feel.css";
 export async function loader({ params, url, request, context }: Route.LoaderArgs) {
   const side = readSide(url.searchParams);
   const id = gameIdFromPath(params.game);
-  const lookup = id === null ? null : await getGame(sql, id);
+  const lookup = id === null ? null : await getGame(sql, id, new Date(), LANGUAGE === "de" ? ({ address, label }) => traitName(address, label) : undefined);
   if (!lookup) throw data(null, { status: 404 });
   // An edition's address leads to its main game, which may change with the next import.
   if (lookup.found === "folded") throw redirect(withSide(gamePath(lookup.main), side));
