@@ -1,98 +1,140 @@
-import { A, at, B, dust, form, halo, key, N, pressed, rays, ring, wink } from "./_lib.js";
+import { A, at, B, ball, bits, clamp, dust, form, gone, halo, key, M, N, pressed, rays, ring, seg, wink } from "./_lib.js";
 
-// A crane builds a house that never ends. Every second floor comes down crooked, and gets a tap with the hook.
-const GROUND = 29;
-const HIGH = 11;
-const CX = 11;
-/** One floor, its foot at y. Each has something else in it. */
-function floor(p, x, y, kind, { tilt = 0, lit = false, base = 4 } = {}) {
-  at(p, x, y, tilt, (s) => {
-    form(s, (q, c) => q.rect(-13, -HIGH, 26, HIGH, c), kind % 2 ? A : B, { base: kind % 2 ? base : 3, hi: kind % 2 ? 7 : 5, lo: 1, soft: false });
-    const D = kind % 2 ? A : B;
-    // Joints between its parts.
-    s.rect(-12, -4, 24, 1, D[2]); for (const q of [-7, 1, 8]) s.rect(q, -3, 1, 2, D[2]);
-    for (const q of [-9, -1, 7]) { s.rect(q - 1, -10, 5, 6, D[1]); s.rect(q, -9, 3, 4, lit ? N[7] : D[2]); if (!lit) s.px(q, -9, N[5]); }
-    // Studs on top, as such parts have them.
-    for (const q of [-9, -2, 5]) { s.rect(q, -HIGH - 2, 5, 2, D[kind % 2 ? 5 : 4]); s.rect(q, -HIGH - 2, 5, 1, D[6]); }
+// Somebody small with a large crown rules a planet that is hardly larger. One thump, and there are huts, then castles, then towers, until there is no room left for the crown. There is always another planet.
+const [CY, R] = [10, 16];
+const TURN = (Math.PI * 2) / 9;
+/** What stands at each ninth of the planet at each of its three ages. The free place is where its ruler lands. */
+const AGES = [
+  ["hut", null, "hut", "tree", null, "hut", null, "tree", "hut"],
+  ["castle", "house", null, "castle", "house", "house", "hut", "tree", "house"],
+  ["spire", "tower", "dome", "tower", "spire", "tower", "castle", "dome", "house"],
+];
+const pane = (p, x, y, w = 1, h = 2) => p.rect(x, y, w, h, N[7]);
+const HOUSES = {
+  tree(p) { p.rect(-1, -4, 2, 5, M[2]); ball(p, 0, -6, 4, 4, B, { base: 5 }); },
+  hut(p) { form(p, (s, c) => s.rect(-3, -5, 7, 6, c), N, { base: 6, hi: 7, lo: 4, soft: false }); form(p, (s, c) => s.poly([[-6, -4], [0.5, -10], [7, -4]], c), A, { base: 4, hi: 6, lo: 2, soft: false }); p.rect(0, -3, 2, 3, A[1]); },
+  house(p) { form(p, (s, c) => s.rect(-4, -9, 8, 10, c), A, { base: 5, hi: 7, lo: 3, soft: false }); form(p, (s, c) => s.poly([[-6, -8], [0, -14], [6, -8]], c), B, { base: 3, hi: 5, lo: 1, soft: false }); pane(p, -2, -7); pane(p, 1, -7); p.rect(-1, -3, 2, 3, A[1]); },
+  castle(p) {
+    form(p, (s, c) => { s.rect(-6, -9, 12, 10, c); for (const x of [-7, 3]) { s.rect(x, -13, 4, 14, c); } }, N, { base: 5, hi: 7, lo: 3, soft: false });
+    for (const x of [-5, 5]) p.poly([[x - 3, -12], [x, -18], [x + 3, -12]], A[5]);
+    p.rect(-1, -5, 3, 5, A[1]); p.rect(-2, -11, 1, 2, N[6]); p.rect(1, -11, 1, 2, N[6]);
+  },
+  tower(p) { form(p, (s, c) => s.rect(-4, -17, 8, 18, c), B, { base: 3, hi: 6, lo: 1, soft: false }); for (const y of [-14, -10, -6]) { pane(p, -2, y); pane(p, 1, y); } p.rect(-1, -20, 1, 3, N[6]); },
+  spire(p) { form(p, (s, c) => { s.rect(-4, -14, 8, 15, c); s.rect(-2, -18, 4, 5, c); }, A, { base: 4, hi: 7, lo: 2, soft: false }); for (const y of [-12, -8, -4]) { pane(p, -2, y); pane(p, 1, y); } p.rect(0, -22, 1, 4, N[7]); },
+  dome(p) { form(p, (s, c) => { s.circle(0, -8, 6, c); s.rect(-6, -7, 12, 8, c); }, N, { base: 6, hi: 7, lo: 4 }); p.rect(-1, -16, 1, 3, A[5]); pane(p, -4, -5, 1, 3); p.rect(-3, -5, 2, 3, B[3]); p.rect(2, -5, 2, 3, B[3]); },
+};
+/** The planet with all that stands on it. `grows(place)` gives its age, and how far up what stands there has come. */
+function planet(p, turn, grows, { squash = 0 } = {}) {
+  pressed(p, 0, CY + R, 1 + squash * 0.09, 1 - squash * 0.09, (s) => {
+    for (const k of [4, 5, 3, 6, 2, 7, 1, 8, 0]) {
+      const [age, up] = grows(k);
+      const what = AGES[age]?.[k];
+      if (!what || up < 0.1) continue;
+      // It comes out of the ground, which lies in front of it.
+      const from = R - 2 - (1 - up) * 20;
+      const a = k * TURN + turn;
+      at(s, Math.sin(a) * from, CY - Math.cos(a) * from, a, HOUSES[what]);
+    }
+    ball(s, 0, CY, R, R, B, { base: 4 });
+    // Land, which shows that it turns.
+    for (const [a, d, w, h] of [[0.4, 8, 6, 4], [2.5, 7, 5, 5], [4.4, 9, 5, 3.5]]) at(s, 0, CY, a + turn, (q) => q.ellipse(0, -d, w, h, (u, v) => A[v < 0 && u > 0.6 ? 5 : 4]));
   });
 }
-function crane(p, trolley, hookY, load, sway = 0) {
-  // The mast and the arm, out of struts.
-  const mast = -25;
-  for (let y = -26, q = 0; y < GROUND - 2; y += 6, q += 1) p.line(mast + (q % 2 ? 6 : 0), y, mast + (q % 2 ? 0 : 6), Math.min(GROUND - 1, y + 6), A[3]);
-  p.rect(mast - 1, -28, 2, GROUND + 28, A[5]); p.rect(mast + 6, -28, 2, GROUND + 28, A[3]);
-  for (let x = mast - 8; x < 28; x += 6) { p.line(x, -26, x + 3, -31, A[3]); p.line(x + 3, -31, x + 6, -26, A[3]); }
-  p.rect(mast - 10, -32, 66, 1, A[6]); p.rect(mast - 10, -27, 66, 2, A[4]);
-  form(p, (s, c) => s.rect(mast - 11, -27, 8, 9, c), B, { base: 3, hi: 5, lo: 1, soft: false });
-  form(p, (s, c) => s.rect(mast - 1, -26, 10, 9, c), A, { base: 5, hi: 7, lo: 2, soft: false });
-  p.rect(mast + 4, -24, 4, 4, N[6]);
-  form(p, (s, c) => s.rect(mast - 5, GROUND - 1, 16, 3, c), B, { base: 3, hi: 5, lo: 1, soft: false });
-  // The trolley, its rope, the hook.
-  p.rect(trolley - 4, -26, 8, 3, N[5]); p.rect(trolley - 4, -26, 8, 1, N[7]);
-  p.line(trolley - 1, -23, trolley + sway - 1, hookY - 4, N[4]); p.line(trolley + 1, -23, trolley + sway + 1, hookY - 4, N[6]);
-  p.rect(trolley + sway - 2, hookY - 4, 5, 3, B[5]); p.rect(trolley + sway, hookY - 1, 1, 3, N[7]); p.rect(trolley + sway - 2, hookY + 2, 3, 1, N[7]); p.px(trolley + sway - 2, hookY + 1, N[7]);
-  if (load) { p.line(trolley + sway, hookY + 1, trolley + sway - 9, hookY + 7, N[6]); p.line(trolley + sway, hookY + 1, trolley + sway + 9, hookY + 7, N[6]); }
+/** The ruler, feet at (x, y). `slip` is how far the crown has come down over the eyes, and `staff` how high the hand with the scepter is. */
+function ruler(p, x, y, { slip = 0, staff = 0, look = 0, happy = false, oh = false, wide = 1, tall = 1, air = false } = {}) {
+  pressed(p, x, y, wide, tall, (q) => at(q, x, y, 0, (s) => {
+    for (const w of [-3, 2]) s.rect(w, air ? -1 : -2, 2, air ? 3 : 2, N[2]);
+    // The robe.
+    form(s, (d, c) => d.poly([[-4, -10], [4, -10], [7, -1], [-7, -1]], c), B, { base: 3, hi: 5, lo: 1 });
+    s.rect(-7, -2, 14, 2, N[7]); s.rect(-1, -9, 2, 7, N[7]); s.px(0, -7, N[1]); s.px(0, -4, N[1]);
+    // The scepter.
+    const h = -6 - staff;
+    s.rect(8, h - 8, 1, 15, N[6]); s.circle(8.5, h - 9, 2.6, N[0]); s.circle(8.5, h - 9, 1.8, B[7]);
+    s.beam(4, -8, 8, h, 3, B[2]); s.rect(7, h - 1, 3, 3, N[7]);
+    s.beam(-4, -8, -7, -4, 3, B[2]);
+    // The face.
+    form(s, (d, c) => d.ellipse(0, -13, 6, 5.4, c), N, { base: 6, hi: 7, lo: 5, soft: false });
+    if (happy) for (const w of [-3, 3]) { s.px(w - 1, -13, N[0]); s.px(w, -14, N[0]); s.px(w + 1, -13, N[0]); }
+    else for (const w of [-3, 2]) s.rect(w + look, -14, 2, oh ? 3 : 2, N[0]);
+    if (oh) s.rect(-1 + look, -10, 2, 2, N[0]); else s.rect(-2 + look, -10, 4, 1, N[0]);
+    // A crown that was made for somebody else.
+    const c = Math.round(-17 + slip);
+    form(s, (d, q2) => d.poly([[-8, c + 2], [-10, c - 8], [-5, c - 3], [0, c - 11], [5, c - 3], [10, c - 8], [8, c + 2]], q2), A, { base: 5, hi: 7, lo: 3, soft: false });
+    s.rect(-8, c, 16, 2, B[4]); s.rect(-1, c - 4, 2, 3, B[5]);
+    for (const [u, v] of [[-10, -9], [0, -12], [9, -9]]) s.rect(u - 0.5, c + v, 2, 2, N[7]);
+  }));
 }
-const ground = (p, w = 38) => form(p, (s, c) => s.rect(CX - w / 2, GROUND, w, 3, c), B, { base: 3, hi: 5, lo: 1, soft: false });
-const GAP = 5;
-const HALF = 1.4;
+/** How far up a thing is that shoots out of the ground at `t = 0`. */
+const pops = (t) => key(t, [0, 0], [0.1, 1.08, "out"], [0.17, 0.95], [0.24, 1]);
+const LONG = 4;
+/** They look round, see the next one, leap over, and thump three times. */
+const [CROUCH, LEAP, LANDS] = [0.65, 0.85, 1.35];
+const THUMPS = [LANDS, 2.1, 2.8];
 export const sign = {
-  area: "building", groups: ["City and empire"], long: { come: 0.65, stay: HALF * 2, go: 0.4 },
-  come({ p, g, t }) {
-    // The crane is pushed up out of the ground like an aerial, then its arm goes out.
-    halo(g, 0, 0, 34, A, 0.24);
-    const up = key(t, [0, 0.2], [0.2, 1.06, "out"], [0.27, 1]);
-    const out = key(t, [0.15, 0.08], [0.38, 1.04, "out"], [0.45, 1]);
-    pressed(p, -22, GROUND, 1, up, (q) => { crane(q, 11, -8, false); for (let i = 0; i < q.C.length; i += 1) { const [x, y] = [(i % q.w) - q.tx, Math.floor(i / q.w) - q.ty]; if (x > -16 && y < 0 && x > -16 + out * 50) q.C[i] = 0; } });
-    if (t > 0.3) { const y = key(t, [0.3, GROUND - 26], [0.42, GROUND, "in"]); floor(p, CX, y - HIGH, 0, { lit: t > 0.55 }); floor(p, CX, y, 1, { lit: t > 0.55 }); }
-    if (t > 0.18) ground(p, key(t, [0.15, 8], [0.3, 38, "out"]));
-    dust(p, CX, GROUND, t - 0.42, { wide: 22, r: 5, long: 0.25 });
+  area: "building", groups: ["City and empire"], shift: [0, 3], long: { come: 0.7, stay: LONG, go: 0.35 },
+  come({ p, g, k }) {
+    const t = Math.floor(k / 2) * 0.1 + 0.05;
+    halo(g, 0, CY - 4, 34, B, 0.26);
+    const s = key(t, [0, 0.15], [0.18, 1.12, "out"], [0.26, 1]);
+    const grown = (at0) => [2, pops(t - 0.34 - at0 * 0.02)];
+    pressed(p, 0, CY, s, s, (q) => planet(q, -TURN * 3, grown, { squash: ring(t - 0.32, 1, 30, 0.3) }));
+    if (t > 0.12) ruler(p, 0, key(t, [0.12, -24], [0.32, CY - R + 1, "in"], [0.4, CY - R + 1], [0.52, CY - R - 13, "out"], [0.62, CY - R - 11]), { slip: key(t, [0.3, 0], [0.36, 5, "out"], [0.6, 0]), staff: t < 0.3 ? 5 : 0, air: t < 0.32 });
+    if (t >= 0.3 && t < 0.4) rays(p, 0, CY - R, 12, 24, 10, N, { turn: Math.PI, sy: 0.5 });
   },
   stay({ p, g, t }) {
-    halo(g, 0, 0, 34, A, 0.24);
-    const n = Math.floor(t / HALF + 1e-6) % 2;
-    const e = t - n * HALF;
-    const SETS = 0.62;
-    // The house has two floors above the ground. When a third stands on it, all of it sinks by one.
-    const sink = key(e, [1.08, 0], [1.3, HIGH, "io"]);
-    const wobble = ring(e - SETS, 1.4, 34, 0.3);
-    for (const [q, kind] of [[0, n + 1], [1, n]]) {
-      const y = GROUND - q * HIGH + sink;
-      if (y - HIGH > GROUND) continue;
-      floor(p, CX + (q ? Math.round(wobble) : 0), y, kind, { lit: true });
+    halo(g, 0, CY - 4, 34, B, 0.26);
+    // The old planet stays behind and gets small, the new one comes from far away.
+    const old = 1 - seg(t, LEAP, LANDS + 0.35);
+    const near = key(t, [0.25, 0], [0.6, 0.2, "out"], [LEAP, 0.26], [LANDS - 0.02, 1, "in"]);
+    const full = () => [2, 1];
+    if (old > 0 && t < LANDS + 0.35) {
+      const u = 1 - old;
+      const s = 1 - 0.86 * Math.min(1, u * 1.25);
+      const [x, y] = [key(u, [0, 0], [0.55, -34, "out"], [1, -12, "in"]), key(u, [0, 0], [0.6, 0], [1, 4])];
+      pressed(p, 0, CY, s, s, (q) => planet(q, -TURN * 3, full, { squash: ring(t - LEAP, -1, 26, 0.3) }), { dx: x, dy: y });
     }
-    const top = GROUND - 2 * HIGH;
-    const isCrooked = n === 1;
-    const drop = key(e, [0, -10], [0.26, -10], [0.5, -4], [SETS, 0, "in"]);
-    const x = key(e, [0, 27], [0.28, CX, "out"]);
-    const sway = e < SETS ? Math.round(Math.sin(e * 11) * 3 * (1 - e / SETS)) : 0;
-    const TAP = 0.94;
-    const tilt = isCrooked ? key(e, [SETS, 0], [SETS + 0.06, 0.2, "out"], [TAP, 0.17], [TAP + 0.05, -0.05], [TAP + 0.1, 0]) : 0;
-    if (e < SETS) {
-      const show = e > 0.04;
-      if (show) { floor(p, x + sway, top + drop, n + 2, {}); }
-      crane(p, Math.min(26, x), top + drop - HIGH - GAP , show, x > 26 ? x - 26 + sway : sway);
-    } else {
-      floor(p, CX, top + sink, n + 2, { tilt, lit: e > 1.02 });
-      // Up it goes, comes back as a hammer, and is quite content.
-      const hook = isCrooked ? key(e, [SETS, -18], [0.74, -21, "out"], [0.84, -21], [TAP, -14, "in"], [1.04, -20, "out"], [HALF, -19]) : key(e, [SETS, -18], [0.76, -20, "out"], [HALF, -19]);
-      crane(p, isCrooked ? key(e, [SETS, CX], [0.8, CX - 6], [1.05, CX - 5], [HALF, 26]) : key(e, [0.8, CX], [HALF, 26]), hook, false);
-      if (isCrooked && e >= TAP && e < TAP + 0.12) rays(p, CX - 6, top - HIGH - 1, 4, e < TAP + 0.05 ? 9 : 12, 8, e < TAP + 0.05 ? N : A);
-      dust(p, CX, top, e - SETS, { wide: 20, r: 4, long: 0.32 });
-      if (e > 1.02 && e < 1.14) wink(p, CX + 12, top - HIGH - 1 + sink, 4, N[7], A[6]);
+    const crown = CY - R + 1;
+    if (near > 0) {
+      const [x, y] = [key(t, [0.25, 42], [LEAP, 36], [LANDS, 0, "io"]), key(t, [0.25, -30], [LEAP, -26], [LANDS, 0, "io"])];
+      const turn = -TURN * (seg(t, THUMPS[1] - 0.22, THUMPS[1]) + seg(t, THUMPS[2] - 0.22, THUMPS[2]) + seg(t, LANDS - 0.4, LANDS));
+      const grows = (k) => {
+        const age = THUMPS.findLastIndex((at0) => t >= at0 + 0.02 + ((k * 4) % 9) * 0.012);
+        return age < 0 ? [0, 0] : [age, pops(t - THUMPS[age] - 0.02 - ((k * 4) % 9) * 0.012)];
+      };
+      const hit = THUMPS.reduce((sum, at0) => sum + ring(t - at0, 1.4, 28, 0.35), 0);
+      pressed(p, 0, CY, near, near, (q) => planet(q, turn, grows, { squash: near < 1 ? 0 : hit }), { dx: Math.round(x), dy: Math.round(y) });
+      if (t < 0.55 && t > 0.3) wink(p, 41, -26, [2, 5, 3, 2, 1][Math.floor((t - 0.3) / 0.05)] ?? 1, N[7], A[6]);
     }
-    // The ground hides what has sunk.
-    for (let y = GROUND; y < 43; y += 1) for (let q = -6; q < 32; q += 1) { const i = (y + p.ty) * p.w + q + p.tx; if (p.C[i]) p.C[i] = 0; }
-    ground(p);
+    const high = crown - 12;
+    if (t < LEAP) {
+      // On top of the highest tower, and it is getting tight.
+      const sees = t > 0.3;
+      const deep = seg(t, CROUCH, CROUCH + 0.1);
+      return ruler(p, 0, high, { look: sees ? 1 : t < 0.2 ? -1 : 0, oh: sees && t < 0.6, slip: 0, staff: sees && t < CROUCH ? 4 : 0, wide: 1 + deep * 0.16, tall: 1 - deep * 0.24 });
+    }
+    if (t < LANDS) {
+      const u = seg(t, LEAP, LANDS);
+      return ruler(p, Math.sin(u * Math.PI) * 9, high + (crown - high) * u - Math.sin(u * Math.PI) * (1 + 3 * u), { slip: -3 * Math.sin(u * Math.PI) - 1, staff: 7, happy: true, air: true, tall: 1.06, wide: 0.95 });
+    }
+    const last = THUMPS.findLastIndex((at0) => t >= at0);
+    const e = t - THUMPS[last];
+    const next = THUMPS[last + 1];
+    const hop = next && t > next - 0.24 ? seg(t, next - 0.24, next) : -1;
+    const lift = last === 2 ? key(e, [0.36, 0], [0.5, -14, "out"], [0.58, -11], [0.66, -12]) : 0;
+    const wind = next ? seg(t, next - 0.36, next - 0.26) * (hop < 0 ? 1 : 0) : 0;
+    ruler(p, 0, crown + lift - (hop >= 0 ? Math.sin(hop * Math.PI) * 11 : 0), {
+      slip: hop >= 0 ? -2 : key(e, [0, 2], [0.06, 6, "out"], [0.22, 6], [0.3, -1, "out"], [0.36, 0]), staff: hop >= 0 ? 7 : e < 0.1 ? -1 : wind * 4,
+      happy: last < 2 && e > 0.24 && hop < 0, oh: last === 2 && e > 0.34 && e < 0.7, look: last === 2 && e > 0.7 && e < 0.95 ? 1 : last === 2 && e >= 0.95 ? -1 : 0, air: hop >= 0,
+      wide: 1 + wind * 0.12 + ring(e, 0.16, 26, 0.25), tall: 1 - wind * 0.18 - ring(e, 0.18, 26, 0.25),
+    });
+    if (e < 0.1) rays(p, 0, crown, 11, e < 0.05 ? 19 : 25, 10, N, { turn: Math.PI, sy: 0.5 });
+    dust(p, 0, crown + 1, e, { wide: 17, r: 3, long: 0.3, many: 2 });
+    if (last === 2) bits(p, 0, crown - 4, e - 0.36, [[-50, -60, 2, 6], [44, -70, 2, 5], [66, -30, 1, 7], [-70, -20, 1, 7]], N, { long: 0.35 });
   },
   go({ p, g, k }) {
-    // Taken apart, and quicker than it was built.
-    halo(g, 0, 0, 34, A, 0.24 * Math.max(0, 1 - k / 7));
-    const e = k / 20;
-    if (k < 5) ground(p, [38, 38, 30, 18, 6][k]);
-    if (k < 5) pressed(p, -22, GROUND, 1, [1, 1.04, 0.8, 0.45, 0.16][k], (s) => crane(s, 24 - k * 5, -18, false));
-    for (const [q, kind] of [[0, 1], [1, 0]]) if (k < 2) floor(p, CX + (k ? (q ? 2 : -1) : 0), GROUND - q * HIGH, kind, { lit: k === 0 });
-    if (k >= 2) for (const [q, [x, y, vx, vy]] of [[-9, 24, -50, -60], [0, 24, 20, -90], [9, 24, 66, -50], [-8, 11, -76, -80], [1, 11, 6, -120], [10, 11, 84, -84]].entries()) { const v = (k - 2) / 20; const s = [9, 8, 7, 5, 3, 2][k - 2]; const [px, py] = [CX + x + vx * v, y + vy * v + 230 * v * v]; if (s > 1) { p.rect(px - s / 2, py - s / 2, s, s, (q % 2 ? A : B)[4]); p.rect(px - s / 2, py - s / 2, s, 1, (q % 2 ? A : B)[6]); } }
-    if (k > 1) dust(p, CX, GROUND, e - 0.08, { wide: 28, r: 5, long: 0.3 });
+    // The whole empire moves on.
+    halo(g, 0, CY - 4, [34, 32, 22, 0, 0, 0, 0][k], B, 0.26);
+    if (k < 3) { const s = [1.08, 0.8, 0.4][k]; return pressed(p, 0, CY, s, s * [0.86, 1.1, 1][k], (q) => { planet(q, -TURN * (3 + k * 0.4), () => [2, clamp(1 - k * 0.3)]); if (k < 2) ruler(q, 0, CY - R - 11 + k * 5, { slip: 3 }); }); }
+    gone(p, 0, CY, 34, -30, k - 3, A);
   },
 };

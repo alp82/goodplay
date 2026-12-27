@@ -1,76 +1,120 @@
-import { A, at, B, clamp, dust, form, gone, halo, key, N, pressed, rays, ring, seg, wink } from "./_lib.js";
+import { A, at, B, ball, bits, form, gone, halo, key, M, N, pressed, rays, seg } from "./_lib.js";
 
-// An hourglass runs out. Only the last grain will not let go of the neck: it holds out, looks down, and is shaken off.
-const R = 19; // how wide a bulb is
-const L = 27; // how high
-/** The glass's half width at height v, from -1 (top) to 1 (bottom). */
-const width = (v) => { const u = Math.abs(v); return u < 0.1 ? 3 : u < 0.62 ? 3 + (R - 3) * Math.sin(((u - 0.1) / 0.52) * 1.57) ** 1.1 : R; };
-/** `sand` is how much is still above, from 0 to 1. `falls` draws the stream. `mid` is the one grain. */
-function glass(p, sand, { falls = false, beat = 0, a = 0, grain = null, x = 0, y = 0, lies = 0 } = {}) {
-  at(p, x, y, a, (s) => {
-    const row = (v, w, c) => s.rect(-w, v, w * 2, 1, c);
-    // Full, a bulb holds as much as fits below its rounding.
-    for (let v = -L; v < L; v += 1) {
-      const w = Math.round(width(v / L));
-      row(v, w + 2, N[6]); row(v, w + 1, N[3]); row(v, w, N[1]);
-      const top = -L * 0.72 * sand - 1;
-      if (v < 0 && v >= top && sand > 0) { const dip = Math.round((v - top) < 4 && falls ? 5 - (v - top) : 0); row(v, w, B[v < top + 1.5 ? 6 : 4]); if (dip > 0) row(v, Math.min(w, dip), N[1]); s.rect(w - 2, v, 2, 1, B[2]); }
-      if (v > 0) {
-        // Below it is a heap: higher in the middle than at its sides.
-        const high = (1 - sand) * L * 0.74 + (1 - sand > 0.02 ? 3 : 0);
-        for (let q = -w; q < w; q += 1) { const h = high - Math.abs(q + 0.5) * 0.36 * (1 - lies); if (L - v <= h) s.rect(q, v, 1, 1, B[L - v > h - 1.5 ? 6 : q > w - 3 ? 2 : 4]); }
-      }
-    }
-    if (falls) for (let v = -2; v < L - (1 - sand) * L * 0.74 - 4; v += 1) if ((v + beat * 2) % 5) s.rect(-1, v, 2, 1, B[6]);
-    // Light on the glass, and the wood that holds it.
-    for (const w of [-1, 1]) { s.line(-R + 4, w * L * 0.78 , -R + 4, w * L * 0.55, N[7]); s.line(-R + 5, w * L * 0.55, -R + 8, w * L * 0.4, N[7]); }
-    for (const w of [-1, 1]) form(s, (q, c) => q.rect(w * 25 - 2, -L, 4, L * 2, c), A, { base: 4, hi: 6, lo: 2, soft: false });
-    for (const w of [-1, 1]) { form(s, (q, c) => { q.rect(-29, w < 0 ? -L - 6 : L, 58, 6, c); }, A, { base: 5, hi: 7, lo: 2, soft: false }); s.rect(-26, w < 0 ? -L - 4 : L + 3, 52, 1, B[4]); }
-    if (grain) { const [gx, gy, how] = grain; s.circle(gx, gy, 7, N[0]); s.circle(gx, gy, 6, B[5]); s.rect(gx - 4, gy - 5, 3, 1, B[7]); for (const q of [-4, 1]) { if (how.shut) { s.rect(gx + q, gy, 3, 1, N[0]); continue; } s.rect(gx + q, gy - 2, 3, 4, N[7]); s.rect(gx + q + 1, gy - 1 + (how.up ?? 0), 2, 2, N[0]); } }
+// "Five more minutes." Sun and moon take turns, quicker and quicker, the beard grows, and a bird builds its nest. Then somebody looks up from the game, and rolls the beard up like a blind. Five more minutes.
+const FLOOR = 36;
+/** Red, gray, white: the tones of the hair as it gets older. */
+const HAIR = [[B, 4, 6, 2], [N, 4, 6, 2], [N, 7, 7, 4]];
+const hairOf = (age) => HAIR[Math.min(2, Math.floor(age * 2.99))];
+/** Sun or moon on their way over the sky: `u` goes from 0 at the left to 1 at the right. */
+function lights(p, u, isMoon) {
+  const a = Math.PI * (1 - u);
+  const [x, y] = [Math.cos(a) * 38, 14 - Math.sin(a) * 46];
+  if (y > 24) return;
+  if (isMoon) { const f = [x - 3, y - 2]; p.circle(x, y, 8, (d, b) => { const [q, v] = [x + Math.cos(b) * d * 8, y + Math.sin(b) * d * 8]; return Math.hypot(q - f[0] + 1, v - f[1]) < 6 ? 0 : N[d > 0.8 && b < -0.3 ? 7 : 6]; }); return; }
+  rays(p, x, y, 10, 13, 8, B, { turn: u * 3, w: 2, heat: 5 });
+  ball(p, x, y, 7.5, 7.5, B, { base: 5 });
+}
+/** The beard: it hangs from the chin at y = 2, and lies on the floor when it is longer than that. `long` is from 0 to 1.4, `age` gives its color. */
+function beard(p, long, age, wave) {
+  if (long < 0.04) return;
+  const [C, base, hi, lo] = hairOf(age);
+  const low = 3 + Math.min(1, long) * (FLOOR - 5);
+  const wide = 7 + Math.min(1, long) * 5;
+  const over = Math.max(0, long - 0.72) * 46;
+  form(p, (s, c) => {
+    s.poly([[-10, -7], [-7, -2], [7, -2], [10, -7], [wide + 1, low * 0.5], [wide - 2, low - 3], [3 + wave, low + 2], [0, low - 1], [-4 + wave, low + 2], [-wide + 2, low - 3], [-wide - 1, low * 0.5]], c);
+    if (over > 0) s.poly([[-wide, FLOOR - 7], [wide, FLOOR - 7], [wide + over, FLOOR - 3], [wide + over + 3 + wave, FLOOR + 1], [-wide - over, FLOOR + 1], [-wide - over - 3 + wave, FLOOR - 3]], c);
+  }, C, { base, hi, lo, soft: false });
+  for (const [x, y, l] of [[-4, 4, 6], [3, 8, 7], [-1, 15, 7], [5, 18, 5], [-6, 20, 6]]) if (y + l < low) p.rect(x, y, 1, l, C[base - 2]);
+}
+/** The player, on a cushion with crossed legs. */
+function body(p) {
+  form(p, (s, c) => s.ellipse(0, FLOOR - 1, 27, 4, c), N, { base: 4, hi: 6, lo: 2, soft: false });
+  form(p, (s, c) => { s.poly([[-9, 3], [9, 3], [14, 14], [12, 28], [-12, 28], [-14, 14]], c); }, N, { base: 2, hi: 4, lo: 1, soft: false });
+  for (const way of [-1, 1]) { form(p, (s, c) => { s.beam(way * 8, 28, way * 20, 31, 8, c); s.beam(way * 20, 31, way * 4, 33, 6, c); }, B, { base: 3, hi: 5, lo: 1, soft: false }); p.rect(way * 7 - 3, 32, 7, 4, N[7]); }
+}
+function hands(p, k, { up = 0, isStill = false } = {}) {
+  const tap = isStill ? 0 : Math.floor(k / 2) % 2;
+  const y = 20 - up;
+  for (const way of [-1, 1]) { p.beam(way * 12, 10, way * 17, 18 - up * 0.5, 7, N[0]); p.beam(way * 17, 18 - up * 0.5, way * 9, y + 1, 6, N[0]); p.beam(way * 12, 10, way * 17, 18 - up * 0.5, 5, N[3]); p.beam(way * 17, 18 - up * 0.5, way * 9, y + 1, 4, N[4]); }
+  form(p, (s, c) => { s.rect(-9, y - 4, 18, 7, c); s.circle(-8, y + 1, 4, c); s.circle(8, y + 1, 4, c); }, B, { base: 4, hi: 6, lo: 2, soft: false });
+  p.rect(-7, y - 2, 1, 3, N[7]); p.rect(-8, y - 1, 3, 1, N[7]); p.rect(4 + tap, y - 2 + tap, 2, 2, N[7]);
+  for (const way of [-1, 1]) p.circle(way * 10, y + (way > 0 ? tap : 1 - tap), 2.6, M[5]);
+}
+function head(p, { face = "", look = 0, hair = 0, age = 0, blink = false, down = 0 } = {}) {
+  const [C, base, hi, lo] = hairOf(age);
+  // Hair that nobody cuts.
+  const h = 6 + hair * 6;
+  form(p, (s, c) => { s.ellipse(0, -13, 13 + hair * 3, h + 7, c); if (hair > 0.3) for (const way of [-1, 1]) s.poly([[way * 8, -14], [way * (14 + hair * 4), -13], [way * (14 + hair * 5), -10 + hair * 16], [way * 9, -4]], c); }, C, { base, hi, lo, soft: false });
+  form(p, (s, c) => s.ellipse(0, -8, 11, 10, c), M, { base: 4, hi: 6, lo: 3, soft: false });
+  p.poly([[-10, -13], [-8, -17], [0, -15], [8, -17], [10, -13], [4, -14], [-3, -13]], C[base - 1]);
+  for (const way of [-1, 1]) {
+    const x = way * 5;
+    if (blink) p.rect(x - 2, -8, 4, 1, N[0]);
+    else if (face === "happy") { p.line(x - 2, -8, x, -10, N[0]); p.line(x, -10, x + 2, -8, N[0]); }
+    else { const big = face === "oh" ? 4.2 : 3.4; p.circle(x, -8, big + 0.8, N[0]); p.circle(x, -8, big, N[7]); p.rect(x - 1 + look, face === "oh" ? -8 + down : -7, 2, 2, N[0]); }
+  }
+  if (face === "oh") p.rect(-2, -2, 4, 4, N[0]); else if (face === "happy") p.rect(-3, -2, 6, 2, N[0]); else p.rect(-2, -1, 4, 1, N[0]);
+}
+function nest(p, y, u, k, { flies = 0 } = {}) {
+  if (u > 0.3) form(p, (s, c) => { s.ellipse(0, y, 9 * Math.min(1, u), 4, c); }, M, { base: 3, hi: 5, lo: 1, soft: false });
+  // The bird: it comes with a twig, and sits down.
+  const [bx, by] = flies ? [10 + flies * 40, y - 6 - flies * 5] : [key(u, [0, -40], [0.3, 0, "out"]), key(u, [0, y - 9], [0.3, y - 5])];
+  if (bx > 43) return;
+  const w = flies || u < 0.3 ? (k % 4 < 2 ? -5 : 3) : 0;
+  form(p, (s, c) => { s.ellipse(bx, by, 6, 4.4, c); s.circle(bx + 5, by - 4, 3.6, c); s.poly([[bx - 4, by - 1], [bx - 11, by - 4], [bx - 10, by + 1]], c); }, A, { base: 6, hi: 7, lo: 3, soft: false });
+  if (w) p.poly([[bx - 3, by - 1], [bx + 3, by - 1], [bx - 2, by - 2 + w * 1.5]], A[4]); else p.rect(bx - 3, by - 1, 5, 1, A[3]);
+  p.rect(bx + 6, by - 5, 1, 2, N[0]); p.rect(bx + 9, by - 4, 3, 2, B[5]);
+}
+const LONG = 4.4;
+/** They see it, pull, and it rolls up. Then it all begins anew: each day is shorter than the one before. */
+const [SEES, PULLS, ROLLS, CLEAN] = [0.6, 1.05, 1.15, 1.65];
+const DAYS = [1.7, 2.4, 2.8, 3.15, 3.4, 3.65, 3.9, 4.15, 4.4];
+const FULL = 1.4;
+function scene(p, t, k) {
+  const day = DAYS.findIndex((d) => t < d);
+  const from = DAYS[day - 1] ?? 0.9;
+  // The moon stands still while somebody has to understand it.
+  const u = t < SEES + 0.2 ? 0.75 : t < DAYS[0] ? 0.75 + seg(t, SEES + 0.2, DAYS[0]) * 0.35 : day === DAYS.length - 1 ? seg(t, from, LONG) * 0.75 : (t - from) / (DAYS[day] - from);
+  lights(p, u, day % 2 === 0);
+  const grows = seg(t, CLEAN + 0.4, LONG - 0.1);
+  const long = t < PULLS ? FULL : t < CLEAN ? key(t, [PULLS, FULL], [PULLS + 0.1, FULL * 1.05], [ROLLS, FULL], [CLEAN, 0, "in"]) : grows ** 1.3 * FULL;
+  const age = t < CLEAN ? 1 : grows;
+  const hair = t < CLEAN ? 1 : t < CLEAN + 0.2 ? 0 : grows;
+  const isOff = t > SEES && t < CLEAN + 0.35;
+  const nod = isOff ? 0 : [0, 0, 1, 1][Math.floor(k / 2) % 4];
+  body(p);
+  at(p, 0, nod, 0, (s) => {
+    head(s, {
+      hair, age, down: t < SEES + 0.25 ? 2 : 0, blink: (t > SEES - 0.1 && t < SEES) || (t > SEES + 0.3 && t < SEES + 0.4) || (t > 2.5 && t < 2.6), look: isOff ? 0 : Math.floor(k / 6) % 2 ? 1 : -1,
+      face: t >= SEES && t < CLEAN - 0.1 ? "oh" : t >= CLEAN - 0.1 && t < CLEAN + 0.35 ? "happy" : "",
+    });
+    if (t < ROLLS || t > 2.6) nest(s, -27 - hair * 5, t < ROLLS ? 1 : seg(t, 2.6, 3.4), k); else if (t < ROLLS + 0.5) nest(s, -30, 0, k, { flies: (t - ROLLS) / 0.5 });
   });
+  hands(p, k, { up: key(t, [SEES, 0], [SEES + 0.15, -5], [PULLS, -5], [ROLLS, 0]), isStill: isOff });
+  beard(p, long, age, isOff ? 0 : (Math.floor(k / 4) % 2));
+  if (t < SEES || t > CLEAN + 0.4) hands(p, k);
+  // Rolled up tightly, like a blind.
+  if (t >= ROLLS && t < CLEAN) { const y = 5 + Math.min(1, long) * (FLOOR - 9); const r = 6 - Math.min(1, long) * 3; form(p, (s, c) => { s.rect(-13, y - r, 26, r * 2, c); }, N, { base: 6, hi: 7, lo: 3 }); p.ring(-13, y, r, 1, N[2]); p.ring(13, y, r, 1, N[2]); }
+  if (t >= SEES && t < SEES + 0.2) for (const [x, y] of [[-6, -33], [0, -36], [6, -33]]) p.rect(x, y - 6, 2, 4, N[7]);
+  if (t >= CLEAN && t < CLEAN + 0.1) rays(p, 0, 2, 12, t < CLEAN + 0.05 ? 18 : 24, 12, N);
+  bits(p, 0, -28, t - ROLLS - 0.05, [[-60, -40, 3, 4], [40, -60, 2, 5], [-20, -80, 2, 4], [70, -20, 3, 3]], M, { long: 0.4, g: 380 });
 }
 export const sign = {
-  area: "good", groups: ["How long"], long: { come: 0.55, stay: 3.6, go: 0.35 },
-  come({ p, g, t }) {
-    // It comes spinning, and stands with all its sand above.
-    halo(g, 0, 0, 34, B, 0.24);
-    const a = key(t, [0, -4.7], [0.3, 0.14, "out"], [0.4, -0.05], [0.48, 0]);
-    const s = key(t, [0, 0.35], [0.25, 1.04, "out"], [0.35, 1]);
-    pressed(p, 0, 0, s, s, (q) => glass(q, 0.86, { a, lies: 1, falls: t > 0.4, beat: Math.floor(t * 20) }));
-    dust(p, 0, 33, t - 0.3, { wide: 28, r: 4, long: 0.22 });
+  area: "good", groups: ["How long"], shift: [0, 3], long: { come: 0.65, stay: LONG, go: 0.35 },
+  come({ p, g, k }) {
+    const t = Math.floor(k / 2) * 0.1 + 0.05;
+    // Down on the cushion, one day like a flash, and the beard rolls out.
+    halo(g, 0, 2, 28, B, 0.26);
+    const s = key(t, [0, 0.2], [0.12, 1.14, "out"], [0.2, 0.92], [0.28, 1]);
+    const grown = seg(t, 0.32, 0.6);
+    if (t > 0.2) lights(p, t < 0.42 ? seg(t, 0.2, 0.42) : seg(t, 0.42, 0.64) * 0.75, t >= 0.42);
+    pressed(p, 0, FLOOR, 1, s, (q) => { body(q); head(q, { hair: grown, age: grown, look: -1 }); hands(q, k); beard(q, grown * FULL, grown, 0); if (grown > 0.5) nest(q, -32, 1, k); hands(q, k); });
   },
-  stay({ p, g, t, k }) {
-    const OUT = 1.35;
-    const DROP = 2.5;
-    const TURN = 2.85;
-    const beat = Math.floor(k / 2);
-    halo(g, 0, 0, 34, B, 0.24);
-    if (t < OUT) { const own = Math.floor(t * 5 + 0.01) / 5; return glass(p, clamp(0.86 - (own / OUT) * 0.86), { falls: true, beat: own * 5 }); }
-    if (t < TURN) {
-      // One is left. It sits in the neck, looks at us, looks down.
-      const isShaken = t > 1.95 && t < 2.4;
-      const x = isShaken ? (beat % 2 ? 2 : -2) : 0;
-      const a = isShaken ? (beat % 2 ? 0.07 : -0.07) : 0;
-      const gy = key(t, [OUT, -7], [DROP, -7], [2.68, 6, "in"]);
-      const isDown = t > 2.68;
-      glass(p, 0, { x, a, grain: [0, isDown ? 6 - ring(t - 2.68, 2, 26, 0.15) : gy, isShaken ? { shut: true } : { up: t > 1.6 && t < 1.95 ? 1 : t > DROP && !isDown ? -1 : 0 }] });
-      if (t > OUT + 0.02 && t < OUT + 0.14) wink(p, 9, -9, 4, N[7], B[6]);
-      if (isShaken) for (const w of [-1, 1]) for (const y of [-20, 0, 20]) p.line(w * 34, y, w * 39, y - 1, N[7]);
-      if (isDown && t < 2.78) rays(p, 0, 9, 6, 11, 8, N, { turn: Math.PI, sy: 0.6 });
-      return;
-    }
-    // Over it goes, all by itself, and starts again.
-    const u = key(t, [TURN, 0], [TURN + 0.1, -0.12], [TURN + 0.38, 1.06, "out"], [TURN + 0.48, 1]);
-    const isOver = t > TURN + 0.42;
-    const y = -Math.sin(seg(t, TURN + 0.08, TURN + 0.4) * Math.PI) * 1;
-    if (!isOver) glass(p, 0, { a: u * Math.PI, y, lies: seg(t, TURN + 0.1, TURN + 0.35) });
-    else glass(p, key(t, [TURN + 0.42, 1], [3.6, 0.86, "line"]), { a: (u - 1) * Math.PI, falls: true, beat, lies: 0 });
-    dust(p, 0, 33, t - TURN - 0.38, { wide: 30, r: 4, long: 0.28 });
-  },
+  stay({ p, g, t, k }) { halo(g, 0, 2, 28, B, 0.26); scene(p, t, k); },
   go({ p, g, k }) {
-    // Time is up: it spins away, thinner with every turn.
-    halo(g, 0, 0, [34, 30, 20, 0, 0, 0, 0][k], B, 0.22);
-    if (k < 3) pressed(p, 0, 0, [1, 0.7, 0.35][k], [1, 0.7, 0.35][k], (s) => glass(s, 0.5, { a: k * 0.9, lies: 1 }));
-    gone(p, 0, 4, 28, -26, k - 3, B);
+    halo(g, 0, 2, [28, 26, 18, 0, 0, 0, 0][k], B, 0.26);
+    if (k < 3) return pressed(p, 0, FLOOR, [1.05, 0.8, 0.4][k], [0.86, 0.5, 0.16][k], (s) => scene(s, 0, 0));
+    gone(p, 0, 22, 26, -34, k - 3, B);
   },
 };
