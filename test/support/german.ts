@@ -1,8 +1,8 @@
 import { germanNames } from "./german-names.ts";
 
-const { words, said, groups } = germanNames();
-/** What by feel is about and is called the same in both languages, such as "Roguelikes". */
-const FEELS = new Set([...words, ...said, ...groups].filter(({ en, text }) => en.toLowerCase() === text.toLowerCase()).map(({ text }) => text.toLowerCase()));
+const { words, said, groups, rare } = germanNames();
+/** What by feel is about and is called the same in both languages, such as "Roguelikes". What has no place on the planet has only its German name here, and "Puzzles" is one. */
+const FEELS = new Set([...words, ...said, ...groups].filter(({ en, text }) => en.toLowerCase() === text.toLowerCase()).map(({ text }) => text.toLowerCase()).concat(rare.map(([, text]) => text.toLowerCase())));
 /** People who play say these in German too, and the rest are names. */
 const SAME = new Set([
   "Deutsch", "English", "GoodPlay", "Steam", "Wikipedia", "Wikidata", "IGDB.com", "GoodWatch", "alperortac", "Fandom", "PCGamingWiki", "StrategyWiki", "Humble Store", "GamesRadar+", "IGN", "Google", "Discord",

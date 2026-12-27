@@ -272,6 +272,12 @@
     padding-block: 0.6em;
   }
 }
+@media (max-width: 420px) {
+  .feel .without .pill:lang(de) {
+    white-space: normal;
+    text-align: left;
+  }
+}
 @media (max-width: 359px) {
   .feel .without .pill {
     padding-block: 6px;
