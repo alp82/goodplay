@@ -11,8 +11,9 @@ const MOST_ORIGINS = 8;
 interface Kept {
   settings: AccountSettings | null;
   post: Post | null;
-  byOrigin: Map<string, Accounts>;
 }
+/** Each language has its own, because they write the mails. What they keep and count is in the database, and what they send with is for both. */
+const byOrigin = new Map<string, Accounts>();
 
 // The development server loads this module again after every change, and mails may still be waiting.
 const kept = globalThis as { goodplayAccounts?: Kept };
@@ -21,7 +22,7 @@ function setUp(): Kept {
   const settings = readAccountSettings();
   if (settings) setInterval(() => void clearApps(sql).catch(() => {}), 10 * 60_000).unref();
   if (!settings) logLine("There are no accounts, because GOODPLAY_SECRET is not set. See .env.example.");
-  return { settings, post: settings?.mail ? new Post(sendWith(settings.mail)) : null, byOrigin: new Map() };
+  return { settings, post: settings?.mail ? new Post(sendWith(settings.mail)) : null };
 }
 
 /** Without accounts only this process can recognise a trip. Never reuse a session signature. */
@@ -33,7 +34,7 @@ export function steamTripSecret() {
 
 /** Everything about accounts at the address that this request came to, or null when nobody can have one there. */
 export function accountsFor(request: Request): Accounts | null {
-  const { settings, post, byOrigin } = (kept.goodplayAccounts ??= setUp());
+  const { settings, post } = (kept.goodplayAccounts ??= setUp());
   const origin = settings && originFor(settings, request.headers.get("host") ?? new URL(request.url).host);
   if (!settings || !origin) return null;
   const known = byOrigin.get(origin);

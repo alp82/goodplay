@@ -1,6 +1,7 @@
 import type { GamePage } from "../../core/catalog/game.ts";
 import { Icon } from "./icons";
 import { MadeUp } from "./score";
+import * as say from "../texts/game.ts";
 
 /** So many fill three rows beside the cover and stay below one screen of a phone. */
 const FIRST = 12;
@@ -11,21 +12,21 @@ export function Critics({ critics: { said, from } }: { critics: GamePage["critic
   return (
     <section aria-labelledby="critics-heading" className="magazines" data-later="">
       <h3 id="critics-heading">
-        Critics one by one
+        {say.criticsEach}
         <MadeUp />
       </h3>
       <List critics={said.slice(0, FIRST)} />
       {said.length > FIRST && (
         <details>
-          <summary>{said.length - FIRST} more</summary>
+          <summary>{say.more(said.length - FIRST)}</summary>
           <List critics={said.slice(FIRST)} />
         </details>
       )}
       <p className="source-credit">
-        From{" "}
+        {say.from}{" "}
         {from.map(({ name, url }, index) => (
           <span key={name}>
-            {index > 0 && " and "}
+            {index > 0 && say.and}
             <a href={url}>{name}</a>
           </span>
         ))}

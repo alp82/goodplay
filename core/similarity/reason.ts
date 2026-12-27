@@ -1,5 +1,6 @@
 import type { Reason, TraitKind } from "./similar.ts";
 import { meaningOf } from "./vocabulary.ts";
+import { both } from "../language.ts";
 
 /** The kind under which a trait's name is stored in `terms`. */
 export const TERM_KIND: Record<TraitKind | "platform", string> = {
@@ -23,18 +24,18 @@ export function describeReasons(reasons: Reason[], nameOf: (kind: string, id: nu
     if (!name) continue;
     const isRelated = reason.kind === "series" || reason.kind === "franchise" || reason.kind === "developer";
     if (inCommon.length > 0 && !isRelated) continue;
-    if (reason.kind === "platform") parts.push(`also on ${name}${reason.year === null ? "" : `, ${reason.year}`}`);
-    else if (reason.kind === "series" || reason.kind === "franchise") parts.push(`same series (${name})`);
-    else if (reason.kind === "developer") parts.push(`same developer (${name})`);
+    if (reason.kind === "platform") parts.push(`${both("also on", "auch auf")} ${name}${reason.year === null ? "" : `, ${reason.year}`}`);
+    else if (reason.kind === "series" || reason.kind === "franchise") parts.push(`${both("same series", "gleiche Reihe")} (${name})`);
+    else if (reason.kind === "developer") parts.push(`${both("same developer", "gleiches Studio")} (${name})`);
     else shared.push(meaningOf(reason.kind, name)?.label ?? name);
   }
-  if (shared.length > 0) parts.push(`shares ${listNames([...new Set(shared)])}`);
+  if (shared.length > 0) parts.push(`${both("shares", "teilt")} ${listNames([...new Set(shared)])}`);
   // Labels can have a comma of their own, such as "one idea, taken far".
-  if (inCommon.length > 0) parts.push(`in common: ${inCommon.map((label) => label.charAt(0).toLowerCase() + label.slice(1)).join(" · ")}`);
+  if (inCommon.length > 0) parts.push(`${both("in common", "gemeinsam")}: ${inCommon.map((label) => label.charAt(0).toLowerCase() + label.slice(1)).join(" · ")}`);
   const line = parts.join(", ");
   return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
 function listNames(names: string[]): string {
-  return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} ${both("and", "und")} ${names.at(-1)}`;
 }

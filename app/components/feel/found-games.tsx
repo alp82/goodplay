@@ -12,6 +12,9 @@ import { Wall } from "../wall";
 import type { useVeil } from "../../word-planet/seen.ts";
 import { staysHere } from "./press.ts";
 import { Unveil } from "./veil";
+import * as say from "../../texts/feel.ts";
+import { moreGames, onlyGhost, withoutThis } from "../../texts/lists.ts";
+import { tryAgain } from "../../texts/frame.tsx";
 
 interface Props {
   ref: Ref<HTMLDivElement>;
@@ -44,25 +47,17 @@ export function FoundGames({ ref, mix, games: found, total, selection, searched,
     [found, free, side, forBoth],
   );
   return (
-    <section aria-label="Games" aria-busy={isBusy} className="results feel-wall" data-waits={own === "comes" || undefined} ref={ref}>
+    <section aria-label={say.games} aria-busy={isBusy} className="results feel-wall" data-waits={own === "comes" || undefined} ref={ref}>
       <OwnWallMissing isMissing={own === "failed"} />
       {games.length > 0 ? (
         <Wall games={games} forBoth={forBoth} noteLines={3} note={(game) => noteFor(game, mix, labels, platforms)} isShut={veil ? ({ id }) => veil.isShut(id) : undefined} sign={veil ? ({ id }) => <Unveil isShut={veil.isShut(id)} onLift={() => veil.lift(id)} /> : undefined} />
       ) : (
         <NothingFits mix={mix} side={side} from={like} labels={labels} onChange={onChange} />
       )}
-      {more && <p className="more"><Link to={more} className="button">More games<Icon name="next" /></Link></p>}
-      {games.length > 0 && <p className="searched">{selection ?? howMany({ fit: free ? null : total, shown: games.length, searched })}</p>}
+      {more && <p className="more"><Link to={more} className="button">{moreGames}<Icon name="next" /></Link></p>}
+      {games.length > 0 && <p className="searched">{selection ?? say.howMany(free ? null : total, total < games.length, searched)}</p>}
     </section>
   );
-}
-
-/** With hardly any that fit, the wall also has those that come closest, and nobody should take them for more. */
-function howMany({ fit, shown, searched }: { fit: number | null; shown: number; searched: number }): string {
-  const all = `${searched.toLocaleString("en")} games`;
-  if (fit === null) return all;
-  if (fit === 0) return `None of ${all} has all of it. These come closest.`;
-  return `${fit.toLocaleString("en")} of ${all} ${fit === 1 ? "fits" : "fit"}.${fit < shown ? " The others come closest." : ""}`;
 }
 
 /** The wall for somebody didn't come, and the one for everybody hangs in its place. */
@@ -71,9 +66,9 @@ function OwnWallMissing({ isMissing }: { isMissing: boolean }) {
   if (!isMissing) return null;
   return (
     <p className="taste-failed" role="alert">
-      Your games didn’t arrive.{" "}
+      {say.ownMissing}{" "}
       <button type="button" className="link" onClick={() => void revalidate()}>
-        Try again
+        {tryAgain}
       </button>
     </p>
   );
@@ -93,13 +88,13 @@ function NothingFits({ mix, side, from: games, labels, onChange }: { mix: Mix; s
   ];
   return (
     <EmptySpot>
-      <h2>Nobody here but a ghost</h2>
+      <h2>{onlyGhost}</h2>
       <ul className="without">
         {asked.map(({ key, text, without }) => (
           <li key={key}>
             <button type="button" className="pill" onClick={() => onChange(without)} data-stop="">
               <Icon name="close" />
-              <span className="visually-hidden">Without </span>
+              <span className="visually-hidden">{withoutThis}</span>
               {text}
             </button>
           </li>
@@ -117,7 +112,7 @@ function NothingFits({ mix, side, from: games, labels, onChange }: { mix: Mix; s
             }}
             data-stop=""
           >
-            Among all games
+            {say.amongAll}
           </Link>
         </p>
       )}
@@ -134,12 +129,12 @@ function noteFor({ reasons, lacks, unsure, outside, releaseYear }: FeelResult, {
     .join(", ");
   const [lack] = lacks;
   const missing = [
-    ...outside.map((filter) => (filter === "years" ? `from ${releaseYear}` : `not for ${platforms.find(({ slug }) => slug === among.platform)?.name ?? "it"}`)),
+    ...outside.map((filter) => (filter === "years" ? say.fromYear(releaseYear) : say.notFor(platforms.find(({ slug }) => slug === among.platform)?.name))),
     ...(lack ? [wishText({ key: lack.address, amount: allowed(lack.address, "less") }, false, { [lack.address]: word(lack) })] : []),
   ].join(", ");
-  const but = missing && (has && ", but ") + missing;
+  const but = missing && (has && say.butMissing) + missing;
   const unwanted = unsure.find(({ address }) => wishes.some(({ key, amount }) => key === address && amount === "never"));
-  const maybe = unwanted ? `${has || but ? ", " : ""}maybe ${word(unwanted)}` : "";
+  const maybe = unwanted ? `${has || but ? ", " : ""}${say.maybe(word(unwanted))}` : "";
   const all = has + but + maybe;
   return all ? all[0]!.toUpperCase() + all.slice(1) : null;
 }

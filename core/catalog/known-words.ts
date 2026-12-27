@@ -1,3 +1,4 @@
+import { inCommon } from "../in-common.ts";
 import type { Database } from "../db/client.ts";
 import { normalizeName } from "./names.ts";
 
@@ -137,12 +138,12 @@ interface Kept {
 }
 
 /** One copy for each database, because tests and commands work with several. */
-let kept = new WeakMap<Database, Kept>();
+const kept = inCommon("words of games", () => ({ of: new WeakMap<Database, Kept>() }));
 
 /** When they get old, whoever asks still gets them at once, and new ones are read in the background. */
 export async function knownWords(sql: Database): Promise<KnownWords> {
-  const own = kept.get(sql) ?? { known: new KnownWords([]), stamp: "", lookedAt: -Infinity, looking: null };
-  kept.set(sql, own);
+  const own = kept.of.get(sql) ?? { known: new KnownWords([]), stamp: "", lookedAt: -Infinity, looking: null };
+  kept.of.set(sql, own);
   const isFirst = own.stamp === "";
   if (!own.looking && (isFirst || performance.now() - own.lookedAt > LOOK_AGAIN_AFTER)) {
     own.lookedAt = performance.now();
@@ -156,7 +157,7 @@ export async function knownWords(sql: Database): Promise<KnownWords> {
 
 /** After a rebuild in the same process, which only tests and commands do. */
 export function forgetWords(): void {
-  kept = new WeakMap();
+  kept.of = new WeakMap();
 }
 
 async function look(sql: Database, own: Kept): Promise<void> {

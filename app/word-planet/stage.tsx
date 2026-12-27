@@ -26,6 +26,10 @@ import { CornersRoom } from "../corners/room";
 import { keepSpot, readSpot } from "./spot.ts";
 import type { Offer, Opened, standAt as StandAt, WordPlanet } from "./start.ts";
 import "../planet.css";
+import * as say from "../texts/planet.ts";
+import { allWords } from "../texts/feel.ts";
+import { showSpoilers } from "../texts/spoilers.ts";
+import { withoutRoot } from "../../core/language.ts";
 
 const bringStart = () => import("./start.ts");
 // They are on their way before the page answers to anybody, because that takes a slow phone seconds. Whoever has no planet doesn't need them.
@@ -116,7 +120,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
   // Before the first picture of this page, so that the cover from the page before finds its place.
   useLayoutEffect(() => {
     const spot = comesBack() ? readSpot() : null;
-    if (spot?.opened && spot.search === location.pathname + location.search) hang(ghost.current!, spot.opened);
+    if (spot?.opened && spot.search === withoutRoot(location.pathname) + location.search) hang(ghost.current!, spot.opened);
   }, []);
 
   useEffect(() => {
@@ -144,7 +148,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
       handle.current = null;
       if (!own) return;
       // Whoever opened a game has said already where they were.
-      if (isByFeel(location.pathname) || !readSpot()?.opened) keep(own);
+      if (isByFeel(withoutRoot(location.pathname)) || !readSpot()?.opened) keep(own);
       // What is open isn't taken back, or the address would lead out of the word before the next planet opens it.
       offers([]);
       own.leave();
@@ -184,7 +188,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
   return (
     // Whoever is on it turns the planet with the arrows, as an application does. The rule knows no role for that.
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-    <div className="planet word-planet" ref={stage} tabIndex={0} role="application" aria-label="All words">
+    <div className="planet word-planet" ref={stage} tabIndex={0} role="application" aria-label={allWords}>
       {/* A painter keeps its canvas for good, so another planet needs another one. */}
       <canvas key={`${turned} ${ground.map}`} ref={setCanvas} aria-hidden="true" />
       <img className="planet-ghost" ref={ghost} alt="" onError={({ currentTarget }) => (currentTarget.style.visibility = "hidden")} />
@@ -193,9 +197,9 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
         {shown && <LookedAt key={shown.id} game={shown} side={side} />}
       </div>
       {/* The planet says when it is there, where, and what it says. */}
-      <button type="button" className="spoiler-eye" aria-label="Show spoilers" ref={eye} hidden />
-      <button type="button" className="wall-arrow" aria-label="Games to the left" ref={left} hidden />
-      <button type="button" className="wall-arrow" aria-label="Games to the right" ref={right} hidden />
+      <button type="button" className="spoiler-eye" aria-label={showSpoilers} ref={eye} hidden />
+      <button type="button" className="wall-arrow" aria-label={say.toLeft} ref={left} hidden />
+      <button type="button" className="wall-arrow" aria-label={say.toRight} ref={right} hidden />
       <output className="visually-hidden">{told}</output>
     </div>
   );

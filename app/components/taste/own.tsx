@@ -27,6 +27,10 @@ import { Failed } from "./failed";
 import { FirstOnes } from "./first-ones";
 import { LovedOnes, OwnPortrait } from "./portrait";
 import { useHung, YourGames } from "./your-games";
+import * as say from "../../texts/taste.tsx";
+import * as frameSay from "../../texts/frame.tsx";
+import * as steamSay from "../../texts/steam.tsx";
+import { amongAll } from "../../texts/feel.ts";
 
 /** So many covers hang at first, and so many more come at a time. */
 const [AT_FIRST, MORE] = [48, 48];
@@ -57,20 +61,20 @@ function GamesForYou({ games, hungFor, waiting, missing, onRate, onWiden }: Game
       <EmptySpot>
         {missing > 0 ? (
           <>
-            <h2>{moreLovedText(missing)}, and GoodPlay finds games for you</h2>
+            <h2>{say.findsForYou(moreLovedText(missing))}</h2>
             <p>
               <button type="button" className="button" onClick={onRate}>
-                Pick games
+                {say.pickGames}
               </button>
             </p>
           </>
         ) : (
           <>
-            <h2>Nothing here for you</h2>
+            <h2>{say.nothingHere}</h2>
             {onWiden && (
               <p>
                 <button type="button" className="button" onClick={onWiden}>
-                  Among all games
+                  {amongAll}
                 </button>
               </p>
             )}
@@ -82,12 +86,12 @@ function GamesForYou({ games, hungFor, waiting, missing, onRate, onWiden }: Game
   return (
     <>
       <SaveThemOnce />
-      <section className="results own-wall" aria-label="Games for you" aria-busy={waiting}>
+      <section className="results own-wall" aria-label={frameSay.gamesForYou} aria-busy={waiting}>
         {shown.length > 0 && <OwnWall games={shown} name="for-you" hungFor={hungFor} first />}
         {sure.length > shown.length && (
           <p className="more">
             <button type="button" className="button" onClick={() => setMost((count) => count + MORE)} data-stop="">
-              More games
+              {steamSay.moreGames}
             </button>
           </p>
         )}
@@ -125,7 +129,7 @@ function OwnWall({ games, name, hungFor, first }: { games: OwnGame[]; name: stri
         game.longShot && (
           <span className="long-shot">
             <Icon name="wild" />
-            Surprise
+            {say.surprise}
           </span>
         )
       }
@@ -194,18 +198,18 @@ export default function Own({ bring, form, place, platforms, onRate, asked, path
           {data ? <OwnPortrait bring={bring} portrait={data.portrait} kind={kind !== null && data.portrait.kinds.length > Math.max(1, kind) ? kind : null} onKind={(to) => go({ kind: to })} onRate={onRate}>{lovedOnes}</OwnPortrait> : !answer.failed && <PortraitToCome>{lovedOnes}</PortraitToCome>}
         </>
       )}
-      <Failed answer={answer}>Your games</Failed>
+      <Failed answer={answer}>{say.yourGames}</Failed>
       {view === "games" && data && (
         <GamesForYou key={search} games={data.games} hungFor={answer.asked ?? ""} waiting={answer.waiting} missing={ENOUGH_LOVED - data.portrait.loved} onRate={onRate} onWiden={search ? () => go({ among: ANY_GAME, kind: null }) : undefined} />
       )}
-      {view === "want" && wanted.length === 0 ? <EmptySpot><h2>Nothing saved yet</h2></EmptySpot> : view !== "games" && (
+      {view === "want" && wanted.length === 0 ? <EmptySpot><h2>{say.nothingSaved}</h2></EmptySpot> : view !== "games" && (
         <YourGames bring={bring} form={said} wanted={view === "want" ? wanted : undefined} portrait={data?.portrait} onRate={onRate} />
       )}
       <FirstOnes beside={view} from={data} form={said} to={pathOf({ view: "games", among, kind: null }, side)} />
       <div className="hang-anew" data-shown={(view === "games" && changed) || undefined} inert={!(view === "games" && changed)}>
         <button type="button" className="button" onClick={hangAnew} data-stop="">
           <Icon name="again" />
-          Show new games
+          {say.showNew}
         </button>
       </div>
     </div>

@@ -1,19 +1,4 @@
 import { index, route, type RouteConfig } from "@react-router/dev/routes";
-import { LANGUAGE } from "../core/language.ts";
-
-/** What only programs ask for has no language. The English site answers it for both. */
-const forPrograms = [
-  route("robots.txt", "routes/robots.ts"),
-  route("sitemap.xml", "routes/sitemap.ts"),
-  route("sitemaps/:file", "routes/sitemap.ts", { id: "sitemap-part" }),
-  ...["mcp", "oauth/authorize", "oauth/register", "oauth/token", "oauth/answer", ".well-known/oauth-authorization-server", ".well-known/oauth-protected-resource", ".well-known/oauth-protected-resource/mcp"].map((path) => route(path, "routes/mcp.ts", { id: path })),
-  route("health", "routes/health.ts"),
-  route("ready", "routes/ready.ts"),
-  route("pictures/:size/:file", "routes/picture.ts"),
-  route("planet/covers", "routes/planet-covers.ts"),
-  route("planet/words/:what/:of?", "routes/planet-words.ts"),
-  route("planet/*", "routes/planet.ts"),
-];
 
 export default [
   // One file for both, or the planet would be taken down and built again on the way from one to the other.
@@ -45,7 +30,16 @@ export default [
   route("account/list", "routes/account-list.ts"),
   route("account/leave", "routes/account-leave.ts"),
   route("privacy", "routes/privacy.tsx"),
-  ...(LANGUAGE === "en" ? forPrograms : []),
+  route("robots.txt", "routes/robots.ts"),
+  route("sitemap.xml", "routes/sitemap.ts"),
+  route("sitemaps/:file", "routes/sitemap.ts", { id: "sitemap-part" }),
+  ...["mcp", "oauth/authorize", "oauth/register", "oauth/token", "oauth/answer", ".well-known/oauth-authorization-server", ".well-known/oauth-protected-resource", ".well-known/oauth-protected-resource/mcp"].map((path) => route(path, "routes/mcp.ts", { id: path })),
+  route("health", "routes/health.ts"),
+  route("ready", "routes/ready.ts"),
+  route("pictures/:size/:file", "routes/picture.ts"),
+  route("planet/covers", "routes/planet-covers.ts"),
+  route("planet/words/:what/:of?", "routes/planet-words.ts"),
+  route("planet/*", "routes/planet.ts"),
   // Every other address. As a page of its own it has all that the root knows, such as whether somebody is signed in.
   route("*", "routes/nowhere.tsx"),
 ] satisfies RouteConfig;

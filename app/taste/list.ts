@@ -3,11 +3,12 @@ import { addChanges, applyChanges, type Changes, changesBetween, changesOf, cloc
 import { EMPTY_FORM, idsIn, opinionsIn, type PlayState, say, sayState, type TasteForm, type Verdict, withStates } from "../../core/taste/verdicts.ts";
 import { type Keeper, type Kept, KEYS, keepIn, type Link, readKept } from "./storage.ts";
 import { SAYS } from "./words.ts";
+import * as texts from "../texts/step.ts";
 
 /** So many steps can be taken back. */
 const MOST_STEPS = 50;
 
-export const STEAM_NOT_JOINED = { says: "Your Steam games didn’t come along, but you can import them again.", undone: true };
+export const STEAM_NOT_JOINED = { says: texts.steamNotJoined, undone: true };
 
 export type { Keeper, Link } from "./storage.ts";
 
@@ -43,7 +44,6 @@ export interface ListState {
 }
 
 type Says = Pick<Step, "says"> & Partial<Omit<Step, "number">>;
-const countGames = (count: number) => `${count.toLocaleString("en")} ${count === 1 ? "game" : "games"}`;
 export const NOTHING: ListState = { steam: NO_STEAM, form: EMPTY_FORM, verdicts: new Map(), states: new Map(), step: null, canUndo: false, lost: false, link: null };
 
 /**
@@ -86,7 +86,7 @@ export class OwnList {
     if (verdict === "want" || (verdict === null && before === "want")) return this.sayState(game, verdict);
     const next = before === verdict ? null : verdict;
     if (next === null && before === undefined) return;
-    return this.step((form, at) => ({ form: say(form, game, next, at), says: { game: game.id, says: next ? SAYS[next].text : "Taken back", about: game.name, verdict: next } }));
+    return this.step((form, at) => ({ form: say(form, game, next, at), says: { game: game.id, says: next ? SAYS[next].text : texts.takenBack, about: game.name, verdict: next } }));
   }
 
   /** Says where somebody is with a game. Their opinion stays. The same word again takes it back. */
@@ -96,7 +96,7 @@ export class OwnList {
     if (next === null && before === undefined) return;
     return this.step((form, at) => ({
       form: sayState(form, game, next, at),
-      says: { game: game.id, says: next ? SAYS[next].text : "Taken back", about: game.name, verdict: next === "want" ? next : null, state: next },
+      says: { game: game.id, says: next ? SAYS[next].text : texts.takenBack, about: game.name, verdict: next === "want" ? next : null, state: next },
     }));
   }
 
@@ -116,7 +116,7 @@ export class OwnList {
     const now = this.#now();
     for (let word = this.#taken.pop(); word; word = this.#taken.pop()) {
       const form = takeBack(now.form, word);
-      if (form) return this.#keep({ ...now, form, link: this.#noted(now, form) }, { says: "Taken back", about, undone: true });
+      if (form) return this.#keep({ ...now, form, link: this.#noted(now, form) }, { says: texts.takenBack, about, undone: true });
     }
     // Nothing of it is left to take back, and the button goes.
     this.#set({ ...this.state, step: null, canUndo: false });
@@ -214,10 +214,10 @@ export class OwnList {
     if (added === 0 && step.traits.length === 0) return this.#keep({ form: joined, link, steam });
     if (hadNone) {
       // There was nothing to join it with, so there is nothing to take back.
-      return this.#keep({ form: joined, link, steam }, { says: added === 1 ? "Your game is in your account now" : `Your ${countGames(added)} are in your account now`, undone: true });
+      return this.#keep({ form: joined, link, steam }, { says: texts.nowInAccount(added), undone: true });
     }
     this.#take(step);
-    this.#keep({ form: joined, link, steam }, { says: added > 0 ? `Added ${countGames(added)} from this browser` : "Added what you said in this browser" });
+    this.#keep({ form: joined, link, steam }, { says: texts.addedHere(added) });
   }
 
   /**
@@ -239,7 +239,7 @@ export class OwnList {
     }
     if (link?.is !== "in") return;
     this.#taken = [];
-    this.#keep({ form: EMPTY_FORM, link: { ...link, is: "ended" } }, { says: signedOut(hasChanges(link.waiting)), undone: true, signIn: true });
+    this.#keep({ form: EMPTY_FORM, link: { ...link, is: "ended" } }, { says: texts.signedOut(hasChanges(link.waiting)), undone: true, signIn: true });
   }
 
   /**
@@ -251,7 +251,7 @@ export class OwnList {
     const { link } = this.#now();
     const waits = how === "out" && link && link.is !== "joining" && hasChanges(link.waiting);
     this.#taken = [];
-    const says = how === "delete" ? "Your account is deleted, and everything in it." : signedOut(!!waits);
+    const says = how === "delete" ? texts.accountDeleted : texts.signedOut(!!waits);
     this.#keep({ form: EMPTY_FORM, link: waits ? { ...link, is: "ended" } : null }, { says, undone: true });
   }
 
@@ -347,7 +347,6 @@ export class OwnList {
 const sameVisit = (asked: Link | null, link: Link | null) =>
   link?.is === asked?.is && link?.visit === asked?.visit && (asked?.is !== "in" || (link?.is === "in" && link.account === asked.account));
 
-const signedOut = (waits: boolean) => waits ? "You’re signed out. Your last changes follow when you’re back." : "You’re signed out. Your games are in your account.";
 
 const newerLibrary = (here = NO_STEAM, there?: SteamList) => there && there.revision > here.revision ? there : here;
 

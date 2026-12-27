@@ -86,7 +86,7 @@ export function serveSite(build: ServerBuild, { assets, german = null, inFront =
   app.use((request, response, next) => {
     request.headers[NETWORK_HEADER] = whoAsks(request, inFront);
     // The same address shows another page to somebody who is signed in, and always the same picture.
-    if (!isPicture(request)) response.vary("Cookie");
+    if (!isPicture(request)) response.vary(german ? "Cookie, Accept-Language" : "Cookie");
     const { method } = request;
     if (method === "GET" || method === "HEAD") return next();
     if (method === "OPTIONS" && !request.headers["transfer-encoding"] && !request.headers["content-length"] && ["/health", "/robots.txt"].includes(request.path)) return next();

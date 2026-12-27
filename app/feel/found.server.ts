@@ -9,6 +9,9 @@ import { gamesThatFeel, hasMoreThatFeel } from "../wished.server.ts";
 import { gamesWith } from "../word-planet.server.ts";
 import { wordAt } from "../word-planet/words.ts";
 import { amongParams, isEmptyMix, type Mix, mixPart } from "./query.ts";
+import * as say from "../texts/feel.ts";
+import { gamesLeft } from "../texts/lists.ts";
+import { inDigits } from "../../core/language.ts";
 
 /** A sentence that only names words of the planet says the same as choosing those words, and nobody should get other games for it. */
 function wordsIn({ like, wishes }: Mix): string[] | null {
@@ -58,11 +61,10 @@ export async function wordDetails(query: CatalogQuery, visitor: Visitor, left: L
   const allowed = new Set(await passing(sql, query, shown.map(({ id }) => id)));
   const matches = shown.filter(({ id }) => allowed.has(id));
   const names = hidden ? [] : matches.slice(0, 3).map(({ name }) => name);
-  const number = left.count.toLocaleString("en") + (left.isMore ? "+" : "");
-  const all = `${number} ${left.count === 1 ? "game" : "games"}`;
-  const selection = matches.length < left.count || left.isMore ? `Showing ${matches.length} of ${all}.` : `${all}.`;
+  const all = `${inDigits(left.count)}${left.isMore ? "+" : ""} ${gamesLeft(left.count, false)}`;
+  const selection = matches.length < left.count || left.isMore ? say.found.showing(matches.length, all) : `${all}.`;
   return {
-    description: `${all}${names.length ? `, including ${names.join(", ")}` : ""}.`,
-    selection: selection + (matches.length === games.length ? "" : matches.length ? " The others come closest." : " These come closest."),
+    description: say.found.including(all, names),
+    selection: selection + (matches.length === games.length ? "" : matches.length ? say.found.othersClose : say.found.theseClose),
   };
 }

@@ -3,6 +3,8 @@ import { firstOf, hasChanges, type ListAnswer, type ListQuestion, MOST_AT_ONCE, 
 import { MOST_GAMES, MOST_TRAITS } from "../../core/taste/verdicts.ts";
 import type { Imported, SteamList } from "../../core/taste/imported.ts";
 import { type Link, type OwnList, STEAM_NOT_JOINED } from "../taste/list.ts";
+import * as say from "../texts/step.ts";
+import { ROOT } from "../../core/language.ts";
 
 /** What the server says to a question, or null when it can't be reached or is too busy. */
 export type Reply = ListAnswer | "signed out" | "another account" | null;
@@ -72,7 +74,7 @@ export class Sync {
         next = answer;
       }
       const back = () => this.steam(steam.games, "undo", { link, steam: next });
-      const note = how === "remove" ? { says: "Removed Steam games", back } : how === "undo" ? { says: "Taken back", undone: true } : undefined;
+      const note = how === "remove" ? { says: say.removedSteam, back } : how === "undo" ? { says: say.takenBack, undone: true } : undefined;
       list.library(next, note);
       return true;
     });
@@ -142,15 +144,15 @@ function failure(how: SteamAction, problem?: string) {
   // The import button shows its own answer so it stays within reach.
   if (how === "import") return;
   if (how === "join") return STEAM_NOT_JOINED;
-  const says = problem === "changed" ? "Your Steam games have changed." :
-    how === "remove" ? "We couldn’t confirm the removal. Try again." : "Couldn’t save your Steam games.";
+  const says = problem === "changed" ? say.steamChanged :
+    how === "remove" ? say.notRemoved : say.notSaved;
   return { says, undone: true };
 }
 
 /** Asks in the body of a request, so that what somebody says stands in no address, no log and no history. */
 export const askServer: Ask = async (question, isLast) => {
   try {
-    const response = await fetch("/account/list", {
+    const response = await fetch(`${ROOT}/account/list`, {
       method: "POST", headers: { "content-type": "application/json", "x-goodplay-catalog": catalog, ...(question.steam?.games && { "x-goodplay-library": "1" }) }, body: JSON.stringify(question), cache: "no-store", keepalive: isLast,
     });
     if (response.ok) return (await response.json()) as ListAnswer;

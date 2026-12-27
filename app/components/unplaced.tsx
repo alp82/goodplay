@@ -8,6 +8,9 @@ import { Icon } from "./icons";
 import { Name } from "./name";
 import { Score } from "./score";
 import { useSide } from "./side";
+import * as say from "../texts/planet.ts";
+import { allGames } from "../texts/frame.tsx";
+import { withoutThis } from "../texts/lists.ts";
 
 const MOST = 5;
 
@@ -48,15 +51,15 @@ export function Nothing({ text, without = null }: { text: string; without?: { te
   const side = useSide();
   return (
     <div className="unplaced nothing">
-      <p>{text ? "We know no game like that" : "No game is all of that"}</p>
+      <p>{text ? say.noSuchGame : say.nothingIsAll}</p>
       {without && (
         <button type="button" className="pill" onClick={without.go}>
           <Icon name="close" />
-          <span className="visually-hidden">Without </span>
+          <span className="visually-hidden">{withoutThis}</span>
           {without.text}
         </button>
       )}
-      <Link to={withSide("/games", side)} className="button">All games</Link>
+      <Link to={withSide("/games", side)} className="button">{allGames}</Link>
     </div>
   );
 }

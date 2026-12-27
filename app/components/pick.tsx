@@ -12,6 +12,8 @@ import { Pixels } from "./pixels";
 import { Score, Sides } from "./score";
 import { useSide } from "./side";
 import { createTilt, type Tilt } from "./tilt";
+import * as say from "../texts/lists.ts";
+import { saidDate } from "../texts/date.ts";
 
 /** When each card flies off, in milliseconds after the one before. The last ones go slowly enough to hope for each. */
 const PAUSES = [320, 70, 80, 100, 130, 170, 230];
@@ -114,12 +116,12 @@ export function PickOne({ games }: { games: GameCard[] }) {
   return (
     <>
       <button ref={opener} type="button" className="button pick-button" onClick={start}>
-        Pick one for me
+        {say.pickOne}
       </button>
       <dialog
         ref={dialog}
         className="pick"
-        aria-label="A game for you"
+        aria-label={say.forYou}
         onPointerMove={follow}
         onClose={() => {
           waits.current.forEach(clearTimeout);
@@ -171,26 +173,26 @@ export function PickOne({ games }: { games: GameCard[] }) {
                   <p>
                     <Sides game={pick} side={side} />
                   </p>
-                  {pick.releaseLabel && <p className="pick-date">{pick.releaseLabel}</p>}
+                  {pick.releaseLabel && <p className="pick-date">{saidDate(pick.releaseLabel)}</p>}
                 </div>
               )}
             </div>
             <div className="pick-actions">
               {stays ? (
                 <GameLink ref={see} game={pick} list="wall" hangs={() => document.querySelector<HTMLElement>(`.page:not([data-lies]) .wall [data-game="${pick.id}"] .tile`)} flies={top} className="button">
-                  See this game
+                  {say.seeIt}
                 </GameLink>
               ) : (
                 <button ref={stop} type="button" className="button" onClick={stay}>
-                  Stop
+                  {say.stop}
                 </button>
               )}
               <button type="button" className="button quiet" onClick={() => next()} disabled={!stays}>
                 <Icon name="again" />
-                Something else
+                {say.somethingElse}
               </button>
             </div>
-            <button type="button" className="close" aria-label="Close" onClick={() => dialog.current!.close()}>
+            <button type="button" className="close" aria-label={say.close} onClick={() => dialog.current!.close()}>
               <Icon name="close" />
             </button>
           </div>

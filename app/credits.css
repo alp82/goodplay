@@ -30,7 +30,7 @@
   color: #fff;
 }
 /* Whose data it is, what is about us, and what else is ours. */
-.credits :is([href="/about"], .ours) {
+.credits :is([href$="/about"], .ours) {
   margin-left: 1.75em;
 }
 .credits i {
@@ -91,7 +91,7 @@
   .credits .long {
     display: none;
   }
-  .credits :is([href="/about"], .ours) {
+  .credits :is([href$="/about"], .ours) {
     margin: 0;
   }
   .credits .ours a {

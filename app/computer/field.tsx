@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { fields, groupsFor, withPart, type Choice } from "./parts.ts";
 import { follow, reveal } from "./placement.ts";
 import { choose } from "./store.ts";
+import { noMatch } from "../texts/computer.ts";
 
 interface Menu {
   groups: Map<string, string[]>;
@@ -85,7 +86,7 @@ export function Field({ pc, field }: { pc: Choice; field: number }) {
     {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role */}
     <div popover="manual" className="pc-options" ref={list} id={id + "-list"} role="listbox" aria-label={fields[field]}>
       {expanded && <Options {...{ groups, id, current, pick }} active={names[at]} />}
-      {expanded && !names.length && <output>No match</output>}
+      {expanded && !names.length && <output>{noMatch}</output>}
     </div>
   </div>;
 }

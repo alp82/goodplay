@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { YearBest } from "../../../core/catalog/charts.ts";
 import { usePlayedOf } from "../../taste/played.ts";
 import { SmallCover } from "../cover";
+import * as say from "../../texts/lists.ts";
 
 interface Props {
   years: YearBest[];
@@ -36,8 +37,8 @@ export function Years({ years, at, isAll, isShut, pc, to }: Props) {
   }, [at, pc]);
   if (years.length === 0) return null;
   return (
-    <nav ref={own} className="years" aria-label="Years">
-      <Link to={to(null)} data-year="" aria-current={isAll || undefined} preventScrollReset className="years-all" data-stop="">All time</Link>
+    <nav ref={own} className="years" aria-label={say.years}>
+      <Link to={to(null)} data-year="" aria-current={isAll || undefined} preventScrollReset className="years-all" data-stop="">{say.allTime}</Link>
       {years.map(({ year, id, coverImageId }) => (
         <Link key={year} to={to(year)} data-year={year} aria-current={year === at || undefined} data-lit={played.has(id) || undefined} preventScrollReset data-stop="">
           {coverImageId === null || isShut(id) ? <i /> : <SmallCover key={id} imageId={coverImageId} width={66} height={88} loading="lazy" />}

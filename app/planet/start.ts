@@ -14,6 +14,7 @@ import { Names } from "./names.ts";
 import { Pilot } from "./pilot.ts";
 import { type Hanging, readSpot } from "./spot.ts";
 import type { PlanetData, PlanetGround } from "./stage";
+import { planetOfAll } from "../texts/planet.ts";
 
 /** How high above the ground one sees a game among its neighbours, for whoever comes from its page. */
 const AROUND = 0.44;
@@ -182,7 +183,7 @@ function newCanvas(): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.tabIndex = 0;
   canvas.setAttribute("role", "application");
-  canvas.setAttribute("aria-label", "Planet of all games");
+  canvas.setAttribute("aria-label", planetOfAll);
   canvas.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight + - Enter Escape");
   return canvas;
 }

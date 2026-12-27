@@ -8,6 +8,9 @@ import { askCatalog } from "./ask.ts";
 import type { Change } from "./use-wish.ts";
 import type { ChosenNow } from "./words-slot";
 import "../../words-panel.css";
+import * as say from "../../texts/lists.ts";
+import * as lineSay from "../../texts/line.ts";
+import { inDigits } from "../../../core/language.ts";
 
 interface Props {
   query: CatalogQuery;
@@ -122,7 +125,7 @@ function Words({ land, counts, has, isFull, onTry, onTurn }: WordsProps) {
   const isPointedAt = ({ pointerType }: PointerEvent) => pointerType === "mouse";
   // Which words are there is decided when the group opens and with each answer. Those that somebody has chosen never go.
   const words = ROUND_OF_WORDS.slice(land.from, land.to).filter((word) => counts === null || has.has(word.slug) || (counts[word.at] ?? 0) > 0);
-  if (counts !== null && words.length === 0) return <p className="words-none">No game here has any of these</p>;
+  if (counts !== null && words.length === 0) return <p className="words-none">{lineSay.noneOfThese}</p>;
   return (
     <ul className="words-list" data-waits={counts === null || undefined}>
       {words.map((word) => (
@@ -130,7 +133,7 @@ function Words({ land, counts, has, isFull, onTry, onTurn }: WordsProps) {
           <button type="button" aria-pressed={has.has(word.slug)} disabled={isFull && !has.has(word.slug)} onClick={() => onTurn(word)}
             onPointerEnter={(event) => isPointedAt(event) && onTry(word)} onFocus={({ currentTarget }) => currentTarget.matches(":focus-visible") && onTry(word)}>
             {word.text}{" "}
-            {!has.has(word.slug) && counts && <small>{(counts[word.at] ?? 0).toLocaleString("en")}</small>}
+            {!has.has(word.slug) && counts && <small>{inDigits(counts[word.at] ?? 0)}</small>}
           </button>
         </li>
       ))}
@@ -147,17 +150,17 @@ function Chosen({ chosen, own, counts, onChoose }: Pick<Props, "chosen" | "onCho
   const left = first && counts ? (counts[first.at] ?? 0) : null;
   return (
     <div className="words-chosen">
-      <ul aria-label="Chosen">
+      <ul aria-label={lineSay.chosen}>
         {chosen.map(({ slug, text }) => (
           <li key={slug ?? ""} style={colorOf(areaOf.get(slug ?? "") ?? "good")}>
-            <button type="button" aria-label={`Without ${text}`} onClick={() => onChoose(slug === null ? { feel: null } : ({ words }) => ({ words: withoutWord(words, slug) }))}>
+            <button type="button" aria-label={say.without(text)} onClick={() => onChoose(slug === null ? { feel: null } : ({ words }) => ({ words: withoutWord(words, slug) }))}>
               {text}
               <Icon name="close" />
             </button>
           </li>
         ))}
       </ul>
-      {left !== null && <output><b>{left.toLocaleString("en")}</b> {left === 1 ? "game" : "games"}</output>}
+      {left !== null && <output><b>{inDigits(left)}</b> {say.gamesLeft(left, false)}</output>}
     </div>
   );
 }

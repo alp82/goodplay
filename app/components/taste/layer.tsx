@@ -7,6 +7,7 @@ import { clearStep, ownerOf, ownList, undo, useTaste } from "../../taste/store.t
 import { SAYS } from "../../taste/words.ts";
 import { Icon } from "../icons";
 import { Name } from "../name";
+import * as say from "../../texts/step.ts";
 
 /** How long the note about the last step stays. */
 const NOTE_STAYS = 6000;
@@ -80,12 +81,12 @@ function Note() {
       {shown && !shown.undone && (canUndo || !step) && (
         <button type="button" onClick={() => ownList.undo(shown.number)}>
           <Icon name="undo" />
-          Undo
+          {say.undo}
         </button>
       )}
       {shown?.signIn && (
         <Link to="/sign-in" onClick={clearStep}>
-          Sign in
+          {say.signIn}
         </Link>
       )}
     </div>
@@ -117,7 +118,7 @@ function Says({ step: { says, about, verdict, state }, isLost }: { step: NonNull
             <Name>{about}</Name>
           </>
         )}
-        {isLost && <small>Gone when you close this page</small>}
+        {isLost && <small>{say.goneLater}</small>}
       </span>
     </span>
   );

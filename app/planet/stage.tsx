@@ -25,6 +25,8 @@ import { type Hanging, keepSpot, readSpot } from "./spot.ts";
 import type { Listener, Planet } from "./start.ts";
 import { CornersRoom } from "../corners/room";
 import "../planet.css";
+import * as say from "../texts/planet.ts";
+import { withoutRoot } from "../../core/language.ts";
 
 /** What the server says about a planet with certain games on it. */
 export interface PlanetGround {
@@ -136,7 +138,7 @@ export function Stage({ data: asked, waits, tried, line }: { data: PlanetData; w
       edge?.removeEventListener("toggle", measure, { capture: true });
       if (!own) return;
       // Whoever opened a game has said already where they were.
-      if (location.pathname === "/games" || !readSpot()?.opened) keep();
+      if (withoutRoot(location.pathname) === "/games" || !readSpot()?.opened) keep();
       planetNow.current = null;
       own.leave();
       own = null;
@@ -223,10 +225,10 @@ function LookedAt({ game, side }: { game: GameCard; side: Side }) {
 function Tools({ planet }: { planet: Planet | null }) {
   return (
     <div className="planet-tools" hidden={!planet}>
-      <button type="button" onClick={() => planet?.pilot.zoom(0.55)} aria-label="Closer">
+      <button type="button" onClick={() => planet?.pilot.zoom(0.55)} aria-label={say.closer}>
         <Icon name="plus" />
       </button>
-      <button type="button" onClick={() => planet?.pilot.zoom(1.8)} aria-label="Further away">
+      <button type="button" onClick={() => planet?.pilot.zoom(1.8)} aria-label={say.further}>
         <Icon name="minus" />
       </button>
     </div>

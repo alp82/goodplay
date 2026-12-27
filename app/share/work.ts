@@ -1,4 +1,4 @@
-import type { Subject } from "./subject.ts";
+import type { Spoken, Subject } from "./subject.ts";
 import sharp from "sharp";
 import { AREA } from "../feel/areas.ts";
 import { canSay, lettersOf, line, type Look } from "./letters.ts";
@@ -181,16 +181,16 @@ function shortly(name: string, most = 46): string {
   return `${words.join(" ")}…`;
 }
 /** What stands on a picture in letters where no cover says it: the page's own name first, then what was chosen on it. */
-export function saidOn(subject: Subject): Part[] {
-  const { kind, words, year, game } = subject;
+export function saidOn(subject: Spoken): Part[] {
+  const { kind, words, year, game, says } = subject;
   const white = (text: string): Part => ({ text, color: WHITE });
   if (kind === "word") return [white(words.map(({ text }) => text).join(" + "))];
   if (kind === "group") return [white(words[0]!.text)];
   if (kind === "top") {
     const tone = toned(words[0]?.area);
     const chosen = words.length > 0 ? words.map(({ text }) => text).join(" + ") : year ? String(year) : "";
-    return [white("Top games"), ...(chosen ? [{ text: chosen, color: tone ? blend(tone, WHITE, 0.45) : SOFT }] : [])];
+    return [white(says.top), ...(chosen ? [{ text: chosen, color: tone ? blend(tone, WHITE, 0.45) : SOFT }] : [])];
   }
-  if (kind === "game") return [white(game ? shortly(game.name) : "Veiled game")];
-  return [white(kind === "you" ? "For you" : "All games")];
+  if (kind === "game") return [white(game ? shortly(game.name) : says.veiled)];
+  return [white(kind === "you" ? says.you : says.all)];
 }

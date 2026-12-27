@@ -19,6 +19,10 @@ import { gameCount } from "../taste/imported.ts";
 import { useIsHere, useTaste } from "../taste/store.ts";
 import type { Route } from "./+types/sign-in";
 import "../account.css";
+import * as say from "../texts/account.tsx";
+import * as signSay from "../texts/sign-in.tsx";
+import * as fieldsSay from "../texts/fields.ts";
+import { withoutRoot } from "../../core/language.ts";
 
 /** One page for both, because Google, Steam, Discord and a link by mail don't care whether somebody is new. Only a password does. */
 export async function loader({ request }: Route.LoaderArgs) {
@@ -56,7 +60,7 @@ export async function action({ request, url }: Route.ActionArgs) {
       return left.is === "wait" ? answer(left) : redirect(left.address, { headers: own(left.headers) });
     }
     // The address of the page. The request's own one ends in ".data" when a script asks.
-    const isNew = url.pathname === "/sign-up";
+    const isNew = withoutRoot(url.pathname) === "/sign-up";
     if (wish === "password") {
       if (isNew && !isPassword(password)) return answer({ is: "no", why: "short", email });
       // Somebody who is new may turn out not to be, and then the password that they remember is enough.
@@ -96,7 +100,7 @@ export default function SignIn({ loaderData, actionData, matches }: Route.Compon
 
   return (
     <main id="content" className="sign-page">
-      <PageHead title={isNew ? "Sign up" : "Sign in"} path={null} />
+      <PageHead title={isNew ? signSay.signUp : fieldsSay.signIn} path={null} />
       <meta name="robots" content="noindex" />
       <OwnShelf steam={list.steam} form={form} others={loaderData.covers} />
       <div className="sign-desk">
@@ -104,8 +108,8 @@ export default function SignIn({ loaderData, actionData, matches }: Route.Compon
           <CheckMail email={answer.email} again={answer.what === "password" ? { do: "forgot" } : isNew && password ? { do: "password", password } : { do: "link" }} />
         ) : (
           <>
-            <h1>{count > 0 ? `Save your ${count === 1 ? "game" : games(count)}` : isNew ? "Sign up" : "Sign in"}</h1>
-            <p className="sign-why">{count > 0 ? `${isNew ? "Sign up" : "Sign in"}, and you have them on every device.` : "Your games, on every device."}</p>
+            <h1>{count > 0 ? signSay.saveYours(count, games(count)) : isNew ? signSay.signUp : fieldsSay.signIn}</h1>
+            <p className="sign-why">{count > 0 ? signSay.everyDevice(isNew) : signSay.yourGames}</p>
             <Ways {...loaderData} isNew={isNew} answer={answer} onPassword={setPassword} />
           </>
         )}
@@ -141,14 +145,14 @@ function Ways({ ways, answer, ...rest }: WaysProps) {
       {ways.outside.length > 0 && (
         <>
           <OutsideWays ways={ways.outside} doing={doing} />
-          <p className="sign-or">or</p>
+          <p className="sign-or">{signSay.or}</p>
         </>
       )}
       <ByMail hasMail={ways.mail} doing={doing} isWrong={answer?.is === "no" ? answer : null} {...rest} />
       <p className="sign-swap">
-        {rest.isNew ? "Been here before?" : "New here?"}{" "}
+        {rest.isNew ? signSay.beenHere : signSay.newHere}{" "}
         <Link to={`${rest.isNew ? "/sign-in" : "/sign-up"}${params.size > 0 ? `?${params}` : ""}`} replace viewTransition>
-          {rest.isNew ? "Sign in" : "Sign up"}
+          {rest.isNew ? fieldsSay.signIn : signSay.signUp}
         </Link>
       </p>
     </>
@@ -158,13 +162,13 @@ function Ways({ ways, answer, ...rest }: WaysProps) {
 /** What went wrong here. A wrong word in a field is said below that field. */
 function textOf(answer: Problem): string | null {
   if (answer.is === "wait") return toWait(answer);
-  return answer.is === "failed" ? "That didn’t work. Try it again." : null;
+  return answer.is === "failed" ? say.failed : null;
 }
 
 /** What went wrong at Google, Steam or Discord. */
 function problemIn(params: URLSearchParams): string | null {
   const way = OUTSIDE_WAYS.find((one) => one === params.get("way"));
-  return PROBLEMS.get(params.get("problem") ?? "")?.(way ? OUTSIDE_NAMES[way] : "that") ?? null;
+  return PROBLEMS.get(params.get("problem") ?? "")?.(way ? OUTSIDE_NAMES[way] : say.thatWay) ?? null;
 }
 
 function OutsideWays({ ways, doing }: { ways: OutsideWay[]; doing: string | null }) {
@@ -175,8 +179,8 @@ function OutsideWays({ ways, doing }: { ways: OutsideWay[]; doing: string | null
       {ways.map((one) => (
         <button key={one} type="submit" name="do" value={one} className="sign-way" data-doing={doing === one || undefined} data-stop="">
           <Logo way={one} />
-          <span>Continue with {OUTSIDE_NAMES[one]}</span>
-          {last === one && <small>Last time</small>}
+          <span>{signSay.continueWith(OUTSIDE_NAMES[one])}</span>
+          {last === one && <small>{signSay.lastTime}</small>}
         </button>
       ))}
     </Form>
@@ -196,7 +200,7 @@ interface ByMailProps extends Pick<WaysProps, "shortest" | "longest" | "isNew" |
 function ByMail({ hasMail, shortest, longest, isNew, doing, isWrong, onPassword }: ByMailProps) {
   const [params] = useSearchParams();
   const [withPassword, setWithPassword] = useState(false);
-  const wrongPassword = isWrong && isWrong.why !== "email" ? (isWrong.why === "short" ? `Use at least ${shortest} characters.` : "Email and password don’t go together.") : null;
+  const wrongPassword = isWrong && isWrong.why !== "email" ? (isWrong.why === "short" ? signSay.tooShort(shortest) : signSay.wrongPair) : null;
   // The page may have come back without any script, and what was wrong must still be there to correct.
   // "It wasn't me" in the mail about a changed password leads here, to a new one.
   const showsPassword = withPassword || params.has("forgot") || wrongPassword !== null;
@@ -210,7 +214,7 @@ function ByMail({ hasMail, shortest, longest, isNew, doing, isWrong, onPassword 
       }}
     >
       <Field
-        label="Email"
+        label={say.email}
         name="email"
         type="email"
         autoComplete={showsPassword ? "username" : "email"}
@@ -220,24 +224,24 @@ function ByMail({ hasMail, shortest, longest, isNew, doing, isWrong, onPassword 
         enterKeyHint={showsPassword ? "next" : "send"}
         required
         defaultValue={isWrong?.email}
-        problem={isWrong?.why === "email" ? "Is that right? We can’t send mail there." : null}
+        problem={isWrong?.why === "email" ? say.wrongEmail : null}
       />
       {/* The keys keep them apart. Without them the button "Use a password" would turn into the one that sends a link while it is being pressed, and send it. */}
       {showsPassword ? (
         <Fragment key="password">
           <PasswordField isNew={isNew} shortest={shortest} longest={longest} hasFocus={withPassword} problem={wrongPassword} />
           <button type="submit" name="do" value="password" className="button" data-doing={doing === "password" || undefined}>
-            {isNew ? "Sign up" : "Sign in"}
+            {isNew ? signSay.signUp : fieldsSay.signIn}
           </button>
           {hasMail && (
             <p className="sign-other">
               {/* Without a password there is nothing to check, so these leave that field alone. */}
               <button type="submit" name="do" value="link" formNoValidate className="link">
-                Email me a link instead
+                {signSay.linkInstead}
               </button>
               {!isNew && (
                 <button type="submit" name="do" value="forgot" formNoValidate className="link">
-                  New password
+                  {signSay.newPassword}
                 </button>
               )}
             </p>
@@ -248,12 +252,12 @@ function ByMail({ hasMail, shortest, longest, isNew, doing, isWrong, onPassword 
           {hasMail && (
             <button type="submit" name="do" value="link" className="button" data-doing={doing === "link" || undefined}>
               <Icon name="mail" />
-              Email me a link
+              {signSay.mailLink}
             </button>
           )}
           <p className="sign-other">
             <button type="button" className="link" onClick={() => setWithPassword(true)}>
-              {isNew ? "Choose a password" : "Use a password"}
+              {isNew ? fieldsSay.choosePassword : signSay.byPassword}
             </button>
           </p>
         </Fragment>
@@ -286,14 +290,14 @@ function CheckMail({ email, again }: { email: string; /** What to ask for once m
         <Icon name="mail" />
       </span>
       <h1 ref={head} tabIndex={-1}>
-        Check your mail
+        {say.checkMail}
       </h1>
       <p className="sign-why">
-        We’ve sent a link to <b>{email}</b>. Open it, and you’re in.
+        {signSay.sentLink((text) => <b>{text}</b>, email)}
       </p>
       {mailbox && (
         <a href={mailbox.address} className="button" target="_blank" rel="noreferrer">
-          Open {mailbox.name}
+          {say.open(mailbox.name)}
           <Icon name="out" />
         </a>
       )}
@@ -308,10 +312,10 @@ function CheckMail({ email, again }: { email: string; /** What to ask for once m
       >
         <input type="hidden" name="email" value={email} />
         <button type="submit" name="do" value="link" className="link" disabled={left > 0}>
-          {left > 0 ? `Send another in ${left} s` : "Send another"}
+          {signSay.sendAnother(left)}
         </button>
         <Link to={`${pathname}${search}`} replace>
-          Use another address
+          {signSay.otherAddress}
         </Link>
       </Form>
     </div>

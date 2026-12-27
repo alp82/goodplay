@@ -16,6 +16,8 @@ import { gameCount } from "../taste/imported.ts";
 import { useIsHere, useTaste } from "../taste/store.ts";
 import type { Route } from "./+types/account";
 import "../account.css";
+import * as say from "../texts/account.tsx";
+import * as fieldsSay from "../texts/fields.ts";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const accounts = accountsFor(request);
@@ -124,32 +126,32 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   const count = isHere ? gameCount(list) : loaderData.games;
   return (
     <main id="content" className="account" data-shelf={count > 0 || undefined}>
-      <PageHead title="Your account" path={null} />
+      <PageHead title={say.yourAccount} path={null} />
       <meta name="robots" content="noindex" />
       {count > 0 && <OwnShelf steam={list.steam} form={form} others={[]} />}
       <div className="account-desk">
-        <h1>Your account</h1>
+        <h1>{say.yourAccount}</h1>
         <p className="account-games">
           {count > 0 ? (
             <>
               <Icon name="check" />
               <span>
-                <Link to="/for-you?show=rated">{games(count)}</Link> saved
+                {say.saved(<Link to="/for-you?show=rated">{games(count)}</Link>)}
               </span>
             </>
           ) : (
             <span>
-              No games saved yet. <Link to="/for-you">Rate a few</Link>
+              {say.noneSaved} <Link to="/for-you">{say.rateFew}</Link>
             </span>
           )}
         </p>
         {problem && (
           <p className="sign-problem" role="alert">
-            {problem(way ? OUTSIDE_NAMES[way] : "that")}
+            {problem(way ? OUTSIDE_NAMES[way] : say.thatWay)}
           </p>
         )}
         <section>
-          <h2>Ways to sign in</h2>
+          <h2>{say.waysIn}</h2>
           <ul className="ways">
             <MailWay email={email} canMail={ways.mail} />
             {email !== null && ways.mail && <PasswordWay hasPassword={hasPassword} />}
@@ -159,11 +161,11 @@ export default function Account({ loaderData }: Route.ComponentProps) {
           </ul>
         </section>
         <section>
-          <h2>Connected apps</h2>
+          <h2>{say.apps}</h2>
           <ul className="ways">
             {loaderData.apps.map((app) => <Connected key={app.id} app={app} />)}
           </ul>
-          <p className="account-games"><Link to="/use-with-ai">Bring your games over with AI</Link></p>
+          <p className="account-games"><Link to="/use-with-ai">{say.withAi}</Link></p>
         </section>
         <Leave key={loaderData.id} account={loaderData.id} count={count} devices={devices} apps={loaderData.apps.length} />
       </div>
@@ -173,13 +175,13 @@ export default function Account({ loaderData }: Route.ComponentProps) {
 
 function Connected({ app }: { app: Route.ComponentProps["loaderData"]["apps"][number] }) {
   const { Form: Own, data: answer } = useFetcher<Answer>();
-  const access = app.scopes.map((s) => s === "list:read" ? "Read" : "Change").join(" and ");
+  const access = app.scopes.map((s) => s === "list:read" ? say.mayRead : say.mayChange).join(say.and);
   return (
     <Way sign={<Icon name="check" />} name={app.name} state={troubleText(answer) ?? <span className="app-name">{app.destination} · {access}</span>} isOn>
       <Own method="post">
         <Whose />
         <input type="hidden" name="grant" value={app.id} />
-        <button type="submit" className="button quiet" name="do" value="revoke">Disconnect</button>
+        <button type="submit" className="button quiet" name="do" value="revoke">{say.disconnect}</button>
       </Own>
     </Way>
   );
@@ -206,25 +208,25 @@ function MailWay({ email, canMail }: { email: string | null; canMail: boolean })
   const { Form: Own, data: answer, state } = useFetcher<Answer>();
   const [adds, setAdds] = useState(false);
   const sign = <span className="logo"><Icon name="mail" /></span>;
-  if (email !== null) return <Way sign={sign} name={email} state={canMail ? "Link by mail" : "Your address"} isOn />;
+  if (email !== null) return <Way sign={sign} name={email} state={canMail ? say.linkByMail : say.yourAddress} isOn />;
   if (!canMail) return null;
-  if (answer?.is === "sent") return <Way sign={sign} name="Check your mail" state={<SentTo email={answer.email} />} isOn={false} />;
+  if (answer?.is === "sent") return <Way sign={sign} name={say.checkMail} state={<SentTo email={answer.email} />} isOn={false} />;
   return (
-    <Way sign={sign} name="Email" state="Not added" isOn={false}>
+    <Way sign={sign} name={say.email} state={say.notAdded} isOn={false}>
       {adds ? (
         <Own method="post" className="way-more">
           <Whose />
           <Field
-            label="Email" name="email" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false} enterKeyHint="send" required hasFocus
-            problem={answer?.is === "no" ? "Is that right? We can’t send mail there." : troubleText(answer)}
+            label={say.email} name="email" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false} enterKeyHint="send" required hasFocus
+            problem={answer?.is === "no" ? say.wrongEmail : troubleText(answer)}
           />
           <button type="submit" name="do" value="address" className="button" data-doing={state !== "idle" || undefined}>
-            Send a link
+            {say.sendLink}
           </button>
         </Own>
       ) : (
         <button type="button" className="button quiet" onClick={() => setAdds(true)}>
-          Add
+          {say.add}
         </button>
       )}
     </Way>
@@ -234,13 +236,13 @@ function MailWay({ email, canMail }: { email: string | null; canMail: boolean })
 function PasswordWay({ hasPassword }: { hasPassword: boolean }) {
   const { Form: Own, data: answer, state } = useFetcher<Answer>();
   const sign = <span className="logo"><Icon name="key" /></span>;
-  if (answer?.is === "sent") return <Way sign={sign} name="Check your mail" state={<SentTo email={answer.email} />} isOn={hasPassword} />;
+  if (answer?.is === "sent") return <Way sign={sign} name={say.checkMail} state={<SentTo email={answer.email} />} isOn={hasPassword} />;
   return (
-    <Way sign={sign} name="Password" state={troubleText(answer) ?? (hasPassword ? "Set" : "None")} isOn={hasPassword}>
+    <Way sign={sign} name={fieldsSay.password} state={troubleText(answer) ?? (hasPassword ? say.isSet : say.none)} isOn={hasPassword}>
       <Own method="post">
         <Whose />
         <button type="submit" name="do" value="password" className="button quiet" data-doing={state !== "idle" || undefined}>
-          {hasPassword ? "Change" : "Choose one"}
+          {hasPassword ? say.change : say.chooseOne}
         </button>
       </Own>
     </Way>
@@ -250,13 +252,13 @@ function PasswordWay({ hasPassword }: { hasPassword: boolean }) {
 function OutsideOne({ way, isConnected, canConnect, isLast }: { way: OutsideWay; isConnected: boolean; canConnect: boolean; isLast: boolean }) {
   const { Form: Own, data: answer, state } = useFetcher<Answer>();
   return (
-    <Way sign={<Logo way={way} />} name={OUTSIDE_NAMES[way]} state={troubleText(answer) ?? (isConnected ? (isLast ? "Connected, and your only way in" : "Connected") : "Not connected")} isOn={isConnected}>
+    <Way sign={<Logo way={way} />} name={OUTSIDE_NAMES[way]} state={troubleText(answer) ?? (isConnected ? (isLast ? say.connectedOnly : say.connected) : say.notConnected)} isOn={isConnected}>
       {(isConnected ? !isLast : canConnect) && (
         <Own method="post">
           <Whose />
           <input type="hidden" name="way" value={way} />
-          <button type="submit" name="do" value={isConnected ? "disconnect" : "connect"} className="button quiet" data-doing={state !== "idle" || undefined} aria-label={`${isConnected ? "Remove" : "Connect"} ${OUTSIDE_NAMES[way]}`}>
-            {isConnected ? "Remove" : "Connect"}
+          <button type="submit" name="do" value={isConnected ? "disconnect" : "connect"} className="button quiet" data-doing={state !== "idle" || undefined} aria-label={say.doWith(OUTSIDE_NAMES[way], isConnected)}>
+            {isConnected ? say.remove : say.connect}
           </button>
         </Own>
       )}
@@ -268,10 +270,10 @@ function SentTo({ email }: { email: string }) {
   const mailbox = mailboxOf(email);
   return (
     <>
-      The link is on its way to {email}.{" "}
+      {say.onItsWay(email)}{" "}
       {mailbox && (
         <a href={mailbox.address} target="_blank" rel="noreferrer">
-          Open {mailbox.name}
+          {say.open(mailbox.name)}
         </a>
       )}
     </>
@@ -280,8 +282,8 @@ function SentTo({ email }: { email: string }) {
 
 function troubleText(answer: Answer | undefined): string | null {
   if (answer?.is === "wait") return toWait(answer);
-  if (answer?.is === "failed") return "That didn’t work. Try it again.";
-  return answer?.is === "last" ? "It’s your only way in." : null;
+  if (answer?.is === "failed") return say.failed;
+  return answer?.is === "last" ? say.onlyWay : null;
 }
 
 /** Leaving this browser, the others, or for good. */
@@ -304,32 +306,32 @@ function Leave({ account, count, devices, apps }: { account: string; count: numb
   return (
     <section className="account-leave">
       {isSure ? (
-        <fieldset aria-label="Delete your account?">
+        <fieldset aria-label={say.deleteYours}>
           <p>
-            <b>Delete your account{count > 0 && ` and your ${games(count)}`} for good?</b>
+            <b>{say.deleteForGood(count > 0 ? games(count) : null)}</b>
           </p>
           <button type="button" className="button danger" onClick={() => void leave("delete")} data-doing={doing === "delete" || undefined}>
-            Delete it all
+            {say.deleteAll}
           </button>
           <button type="button" className="button quiet" onClick={() => setIsSure(false)}>
-            Keep it
+            {say.keep}
           </button>
         </fieldset>
       ) : (
         <div>
           <button type="button" className="button" onClick={() => void leave("out")} data-doing={doing === "out" || undefined}>
-            Sign out
+            {say.signOut}
           </button>
           {(others > 0 || apps > 0) && (
             <elsewhere.Form method="post">
               <Whose />
               <button type="submit" name="do" value="elsewhere" className="button quiet" data-doing={elsewhere.state !== "idle" || undefined}>
-                Sign out {apps > 0 ? (others > 0 ? "other devices and apps" : "all apps") : others === 1 ? "the other device" : `${others.toLocaleString("en")} other devices`}
+                {say.signOutOthers(others, apps)}
               </button>
             </elsewhere.Form>
           )}
           <button type="button" className="link" onClick={() => setIsSure(true)}>
-            Delete account
+            {say.deleteAccount}
           </button>
         </div>
       )}

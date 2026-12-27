@@ -10,6 +10,9 @@ import { butText, LEVEL_WORDS, whyText } from "../../taste/words.ts";
 import type { Sayable } from "../../corners/held.ts";
 import { SignsOnPage } from "../../corners/on-page";
 import { useSide } from "../side";
+import * as say from "../../texts/frame.tsx";
+import * as fitsSay from "../../texts/fits.ts";
+import { tryAgain } from "../../texts/frame.tsx";
 
 /** How well a game fits whoever is looking at it. Before they have said anything there is nothing to ask. */
 export function useOwnMatch(id: number): Answered<OwnMatch | null> {
@@ -17,8 +20,6 @@ export function useOwnMatch(id: number): Answered<OwnMatch | null> {
   const { form } = useTaste();
   return useAnswer("match", isHere && form.games.length > 0 ? form : null, { id });
 }
-
-const SAID: Record<Exclude<Verdict, "want">, string> = { loved: "You loved it", fine: "You found it fine", no: "It wasn’t for you" };
 
 /**
  * What this game is to whoever is looking at it: what they said about it, or
@@ -28,7 +29,7 @@ const SAID: Record<Exclude<Verdict, "want">, string> = { loved: "You loved it", 
 export function OwnTake({ game, own }: { game: Sayable; own: Answered<OwnMatch | null> }) {
   const verdict = useVerdict(game.id);
   return (
-    <section className="own-take" aria-label="You and this game">
+    <section className="own-take" aria-label={fitsSay.youAndThis}>
       <SignsOnPage key={game.id} game={game} />
       <output className="take-words">
         <Words match={own.data ?? null} waiting={own.waiting} failed={own.failed} again={own.again} verdict={verdict} />
@@ -41,21 +42,21 @@ function Words({ match, waiting, failed, again, verdict }: { match: OwnMatch | n
   const side = useSide();
   const { pathname, search } = useLocation();
   const home = (text: string, state?: CameFrom) => <Link to={withSide("/for-you", side)} state={state}>{text}</Link>;
-  if (verdict && verdict !== "want") return <Take title={SAID[verdict]}>{home("Games for you")}</Take>;
+  if (verdict && verdict !== "want") return <Take title={fitsSay.takes[verdict]}>{home(say.gamesForYou)}</Take>;
   // While the answer is on its way the place is kept, so that nothing jumps.
   if (!match && waiting) return null;
   if (failed) {
     return (
-      <Take title="Is it for you?">
-        The answer didn’t arrive.{" "}
+      <Take title={fitsSay.forYou}>
+        {fitsSay.answerMissing}{" "}
         <button type="button" className="link" onClick={again}>
-          Try again
+          {tryAgain}
         </button>
       </Take>
     );
   }
-  if (!match || match.missing > 0) return <Take title="Is it for you?">{home(`Pick ${["", "one more game", "two more games"][match?.missing ?? 3] ?? "three games"} you loved`, { back: { to: `${pathname}${search}`, says: "Back to the game" } })}</Take>;
-  if (match.unknown || match.level === null) return <Take title={LEVEL_WORDS.unknown}>Nobody has described this game yet.</Take>;
+  if (!match || match.missing > 0) return <Take title={fitsSay.forYou}>{home(fitsSay.pickMore(match?.missing ?? 3), { back: { to: `${pathname}${search}`, says: fitsSay.backToGame } })}</Take>;
+  if (match.unknown || match.level === null) return <Take title={LEVEL_WORDS.unknown}>{fitsSay.gameNotDescribed}</Take>;
   const { like, shared, but } = match.why;
   const why = whyText({ like, shared, but: [] });
   return (
@@ -67,10 +68,10 @@ function Words({ match, waiting, failed, again, verdict }: { match: OwnMatch | n
       )}
       {but.length > 0 && (
         <span className="take-but">
-          {match.level === "hardly" ? "It has" : "But also"} <Lit text={butText(but)} words={but.map(({ word }) => word)} as="off" />.
+          {match.level === "hardly" ? fitsSay.itHas : fitsSay.butAlso} <Lit text={butText(but)} words={but.map(({ word }) => word)} as="off" />.
         </span>
       )}
-      {!why && but.length === 0 && "It has little to do with the games you know."}
+      {!why && but.length === 0 && fitsSay.littleToDo}
     </Take>
   );
 }

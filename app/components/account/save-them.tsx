@@ -6,6 +6,7 @@ import { games } from "../../account/words.ts";
 import type { loader } from "../../root";
 import { gameCount } from "../../taste/imported.ts";
 import { useTaste } from "../../taste/store.ts";
+import * as say from "../../texts/taste.tsx";
 
 /** So many games are a list that somebody would hate to lose, and so many are enough to say it once. */
 const [A_LIST, WORTH_A_LINE] = [10, 5];
@@ -21,12 +22,12 @@ export function SaveThem({ least = A_LIST, quiet = false }: { least?: number; qu
   const signedIn = useSignedIn(page);
   if (!page?.hasAccounts || signedIn || count < least) return null;
   return (
-    <aside className="save-them" aria-label="Save your games" data-quiet={quiet || undefined}>
+    <aside className="save-them" aria-label={say.saveGames} data-quiet={quiet || undefined}>
       <p>
-        Your <b>{games(count)}</b> are only in this browser.
+        {say.onlyHere(<b>{games(count)}</b>)}
       </p>
       <Link to={`/sign-up?${new URLSearchParams({ to: `${pathname}${search}` })}`} className={quiet ? undefined : "button"} data-stop="">
-        Save them
+        {say.saveThem}
       </Link>
     </aside>
   );

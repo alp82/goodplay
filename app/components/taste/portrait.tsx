@@ -6,6 +6,8 @@ import { turnWord } from "../../taste/turn-word.ts";
 import { tasteName, YOU_LOVED } from "../../taste/words.ts";
 import { SmallCover } from "../cover";
 import { Icon } from "../icons";
+import * as say from "../../texts/taste.tsx";
+import { inDigits } from "../../../core/language.ts";
 
 /** So many covers stand in a row on a tile, and so many rows a tile has at most: fewer when it shares the column with others. */
 const IN_A_ROW = 4;
@@ -25,7 +27,7 @@ export function LovedOnes({ loved, to }: LovedOnesProps) {
     <h2 className="you-loved">
       <Link to={to} preventScrollReset data-stop="">
         <Icon name="heart" />
-        {YOU_LOVED} <small>{loved.toLocaleString("en")}</small>
+        {YOU_LOVED} <small>{inDigits(loved)}</small>
         <Icon name="next" />
       </Link>
     </h2>
@@ -51,7 +53,7 @@ interface PortraitProps {
 export function OwnPortrait({ bring, portrait: { kinds, alone }, kind, onKind, onRate, children }: PortraitProps) {
   const several = kinds.length > 1;
   return (
-    <section className="portrait" aria-label="What you love" data-kinds={Math.min(3, kinds.length)}>
+    <section className="portrait" aria-label={say.whatYouLove} data-kinds={Math.min(3, kinds.length)}>
       {children}
       <ul style={{ "--tiles": Math.max(1, kinds.length) } as CSSProperties}>
         {kinds.map((one, index) => {
@@ -65,7 +67,7 @@ export function OwnPortrait({ bring, portrait: { kinds, alone }, kind, onKind, o
                 <li className="taste-words">
                   {several && (
                     <button type="button" className="pill" onClick={() => onKind(null)} data-stop="">
-                      Show all games
+                      {say.showAll}
                     </button>
                   )}
                   <Words words={one.words} of="loved" />
@@ -83,7 +85,7 @@ export function OwnPortrait({ bring, portrait: { kinds, alone }, kind, onKind, o
           <button type="button" className="pill" onClick={onRate} data-stop="">
             <Icon name="plus" />
             <span>
-              Rate more <span className="long">games</span>
+              {say.rateMoreShort((text) => <span className="long">{text}</span>)}
             </span>
           </button>
           {bring}

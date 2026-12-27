@@ -14,6 +14,7 @@ import { logFailure } from "../core/log.ts";
 import { TRY_AGAIN_AFTER } from "./crowd.server";
 import { Nonce, policyFor } from "./policy.ts";
 import { Counted, countsVisits, VISITS } from "./visits.tsx";
+import { slogan } from "./texts/pages.ts";
 
 /** Milliseconds for what a page sends after its first part. */
 export const streamTimeout = 5_000;
@@ -38,7 +39,7 @@ export default function handleRequest(request: Request, asked: number, headers: 
     <meta property="og:image" content={home + (picture?.path ?? share)} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={picture?.alt ?? "GoodPlay – find a game worth playing"} />
+    <meta property="og:image:alt" content={picture?.alt ?? slogan} />
     <meta name="twitter:card" content="summary_large_image" />
   </>;
   headers.set("Content-Type", "text/html; charset=utf-8");

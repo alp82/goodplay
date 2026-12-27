@@ -9,6 +9,7 @@ import { Icon } from "../icons";
 import { Name } from "../name";
 import { colorOf } from "./area";
 import { keepInSight, useClosing } from "./closing.ts";
+import * as say from "../../texts/feel.ts";
 
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, "+": 1, ArrowLeft: -1, ArrowDown: -1, "-": -1 };
 /** Keeps a menu on the screen, however far right its word stands, and lets the arrow keys go on from what is chosen. */
@@ -92,7 +93,7 @@ export function LineWord({ wish, compared, labels, onTurn, onSet, onDrop }: Line
             );
           })}
           <button type="button" role="menuitem" onClick={() => onDrop(key)}>
-            Remove
+            {say.remove}
             <Icon name="close" />
           </button>
         </span>
@@ -128,11 +129,11 @@ export function LineGame({ game, lead, after, onDrop }: LineGameProps) {
       {open && (
         <span ref={intoSight} role="menu" tabIndex={-1} className="line-menu" aria-label={game.name} onKeyDown={walk} data-closes="">
           <GameLink role="menuitem" game={game}>
-            Open its page
+            {say.openPage}
             <Icon name="next" />
           </GameLink>
           <button type="button" role="menuitem" onClick={onDrop}>
-            Remove
+            {say.remove}
             <Icon name="close" />
           </button>
         </span>

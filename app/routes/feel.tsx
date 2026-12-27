@@ -46,6 +46,10 @@ import "../feel-list.css";
 import "../line.css";
 import "../veil.css";
 import "../word-planet.css";
+import * as say from "../texts/feel.ts";
+import { whatToPlay } from "../texts/feel.ts";
+import { byFeel } from "../texts/frame.tsx";
+import { withoutRoot } from "../../core/language.ts";
 
 const FeelList = lazy(() => import("../components/feel/feel-list"));
 
@@ -57,12 +61,12 @@ export async function loader({ url, request, params }: Route.LoaderArgs) {
   const place = readPlace(params.first, params.second, params.third);
   if (!place) throw data(null, { status: 404 });
   const side = readSide(url.searchParams);
-  const isSearch = url.pathname === SEARCH;
-  const mix: Mix = url.pathname === HOME ? { ...EMPTY_MIX, among: readAmong(url.searchParams) } : readMix(url.searchParams);
+  const isSearch = withoutRoot(url.pathname) === SEARCH;
+  const mix: Mix = withoutRoot(url.pathname) === HOME ? { ...EMPTY_MIX, among: readAmong(url.searchParams) } : readMix(url.searchParams);
   const slugs = place.shows === "word" ? place.words.map(({ slug }) => slug) : [];
   const query = queryOf(mix, slugs, side);
   // Below the planet there was a list with many pages. All of its games are in "Top games".
-  if (url.pathname !== HOME && readCatalogQuery(url.searchParams).page > 1) throw redirect(CHARTS.write({ ...query, sort: query.words || query.feel ? "best" : "popular", page: 1 }), 301);
+  if (withoutRoot(url.pathname) !== HOME && readCatalogQuery(url.searchParams).page > 1) throw redirect(CHARTS.write({ ...query, sort: query.words || query.feel ? "best" : "popular", page: 1 }), 301);
   // Asking for no word is the start page, and that has one address.
   if (isSearch && isEmptyMix(mix)) throw redirect(mixPath(mix, { side }), 301);
   const shows = isSearch ? "games" : place.shows;
@@ -122,8 +126,8 @@ async function answerFor(shows: "games" | Place["shows"], place: Place, { mix, a
 export async function clientLoader({ url, request, params, serverLoader }: Route.ClientLoaderArgs) {
   const mix = readMix(url.searchParams);
   const form = formNow();
-  const isSearch = url.pathname === SEARCH;
-  const isKnown = url.pathname !== HOME && mix.me && form.games.filter(({ verdict }) => verdict === "loved").length >= ENOUGH_LOVED;
+  const isSearch = withoutRoot(url.pathname) === SEARCH;
+  const isKnown = withoutRoot(url.pathname) !== HOME && mix.me && form.games.filter(({ verdict }) => verdict === "loved").length >= ENOUGH_LOVED;
   const open = params.first === GROUP ? [] : [params.first, params.second, params.third].filter((slug) => slug !== undefined);
   const asks = isKnown ? askOnce("feel", form, { search: url.search, open }, request.signal).catch(() => "failed" as const) : null;
   // A word or a group that is open is the same for everybody. Only how many of its games are left isn't.
@@ -149,7 +153,7 @@ function stillThere(mix: Mix, side: Side, { like }: { like: { id: number }[] }) 
 /** Another side changes which scores one sees, and the browser knows that by itself. The highest scores of the start page are others then. */
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
   const [before, next] = [currentUrl, nextUrl].map((url) => withSide(url.pathname + url.search, "both"));
-  return before === next && currentUrl.search !== nextUrl.search && nextUrl.pathname !== HOME ? false : defaultShouldRevalidate;
+  return before === next && currentUrl.search !== nextUrl.search && withoutRoot(nextUrl.pathname) !== HOME ? false : defaultShouldRevalidate;
 }
 
 type Data = Route.ComponentProps["loaderData"];
@@ -235,16 +239,14 @@ function lastOf({ mix, labels, go }: ReturnType<typeof useChanges>, { like }: Da
   return game === undefined || name === undefined ? null : { text: name, go: () => go(withoutGame(mix, game)) };
 }
 
-const ASKS = "What do you feel like playing?";
-
 function titleOf({ shows, at, labels }: Data, says: string): string {
   if (shows === "word") return saysOf({ mix: { ...EMPTY_MIX, wishes: at.map((key) => ({ key, amount: "more" })) }, labels }, [], false);
-  return shows === "games" && says ? says : ASKS;
+  return shows === "games" && says ? says : whatToPlay;
 }
 
 /** The page's name for whoever comes back to it. Open words are called there as the planet calls them (`calledBy`). */
 function placeOf({ shows, group, at, labels }: Data, title: string): string {
-  if (shows === "start") return "By feel";
+  if (shows === "start") return byFeel;
   if (shows === "word") return at.map((key) => labels[key] ?? title).join(" + ");
   return group?.name ?? title;
 }
@@ -252,11 +254,11 @@ function placeOf({ shows, group, at, labels }: Data, title: string): string {
 /** Every sentence is another page, and there is no end of them, nor of two words together. Search engines know each word, each group, and the page without any. */
 function Head({ of, says }: { of: Data; says: string }) {
   const { shows, path, group, at, games, details } = of;
-  if (group) return <PageHead title={`${group.name}: games by feel`} description={`Games by what is in them and how they feel: ${group.words.slice(0, 12).map(({ text }) => text).join(", ")}${group.words.length > 12 ? " and more" : ""}.`} path={path} />;
+  if (group) return <PageHead title={say.wordByFeel(group.name)} description={say.groupIs(group.words.slice(0, 12).map(({ text }) => text), group.words.length > 12)} path={path} />;
   if (shows === "word") {
     const word = titleOf(of, "");
-    return <PageHead title={`${word}: games by feel`} description={details ? `${word}: ${details.description}` : undefined} path={at.length === 1 && mixPart(of.mix) === "" && games.length > 0 ? path : null} />;
+    return <PageHead title={say.wordByFeel(word)} description={details ? `${word}: ${details.description}` : undefined} path={at.length === 1 && mixPart(of.mix) === "" && games.length > 0 ? path : null} />;
   }
-  if (shows === "start") return <PageHead title="GoodPlay: find a game worth playing" description="Search video games of all kinds, with one score from critics and players and where it comes from." path={HOME} />;
-  return <PageHead title={says || "Games by feel"} path={null} />;
+  if (shows === "start") return <PageHead title={say.start.title} description={say.start.is} path={HOME} />;
+  return <PageHead title={says || say.gamesByFeel} path={null} />;
 }

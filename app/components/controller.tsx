@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import { isByFeel } from "../feel/path.ts";
 import type { Direction } from "../wall/move.ts";
 import { move, moveOnPage, STOPS } from "../wall/navigate.ts";
+import { LEGEND } from "../texts/lists.ts";
 
 /** The buttons of the standard layout that every browser maps controllers to. */
 const BUTTON = {
@@ -10,10 +11,6 @@ const BUTTON = {
 } as const;
 type Press = keyof typeof BUTTON;
 const STICK = 0.55;
-const LEGEND = {
-  wall: [["A", "Open"], ["B", "Back"], ["Y", "Pick one for me"]],
-  feel: [["A", "Open"], ["B", "Back"], ["LB RB", "Ideas"], ["LT RT", "Less, more"], ["X", "Remove"]],
-} as const;
 /** Holding a direction repeats it, after a moment that lets a single press be single. */
 const [FIRST_REPEAT, NEXT_REPEAT] = [380, 150];
 

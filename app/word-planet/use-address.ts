@@ -9,6 +9,7 @@ import { wordPath } from "./groups.ts";
 import { Led, STAYS } from "./led.ts";
 import { type Router, useRouter } from "./use-router.ts";
 import { isWord, stepsHere } from "./use-steps.ts";
+import { withoutRoot } from "../../core/language.ts";
 
 /** Marks an entry of the history that the planet made, so that going out again takes it back, and says what lies before it. */
 interface FromPlanet {
@@ -21,7 +22,7 @@ function goesFrom(key: string, { state: { location, navigation: { location: next
   return to === undefined ? undefined : placeOf(to);
 }
 /** A sentence stands beside the whole planet, and leads nowhere else. */
-const placeOf = (pathname: string): string => (pathname === SEARCH ? HOME : pathname);
+const placeOf = (pathname: string): string => (withoutRoot(pathname) === SEARCH ? HOME : withoutRoot(pathname));
 
 /**
  * The address follows what is open on the planet, so that a link leads there.
@@ -57,7 +58,7 @@ export function useAddress(path: string, mix: Mix) {
     if (isClosed && state?.led && !next) return void navigate(-1 - stepsHere());
     const isFirst = !isClosed && !isWord(placeOf(location.pathname));
     const part = mixPart(mix);
-    void navigate(to === HOME ? mixPath(mix, { side }) : withSide(part ? `${to}?${part}` : to, side), { replace: !isFirst, preventScrollReset: true, state: isFirst ? ({ led: true, from: location.pathname } satisfies FromPlanet) : state });
+    void navigate(to === HOME ? mixPath(mix, { side }) : withSide(part ? `${to}?${part}` : to, side), { replace: !isFirst, preventScrollReset: true, state: isFirst ? ({ led: true, from: withoutRoot(location.pathname) } satisfies FromPlanet) : state });
   });
   useEffect(() => {
     if (!open || isAsleep) return;

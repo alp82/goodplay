@@ -4,6 +4,7 @@ import { ENOUGH_LOVED } from "../../../core/taste/verdicts.ts";
 import { useTaste } from "../../taste/store.ts";
 import type { CameFrom } from "../../taste/way-back.ts";
 import { Icon } from "../icons";
+import * as say from "../../texts/sentence.ts";
 
 interface ForMeProps {
   on: boolean;
@@ -24,12 +25,12 @@ export function ForMe({ on, isStranger, side, wish, onChange }: ForMeProps) {
   const label = (
     <>
       <Icon name="person" />
-      Your taste
+      {say.yourTaste}
     </>
   );
   if (isStranger || form.games.filter(({ verdict }) => verdict === "loved").length < ENOUGH_LOVED) {
     return (
-      <Link to={withSide("/for-you", side)} state={{ back: { to: wish, says: "Back to your search" } } satisfies CameFrom} className="pill for-me" data-stop="">
+      <Link to={withSide("/for-you", side)} state={{ back: { to: wish, says: say.backToSearch } } satisfies CameFrom} className="pill for-me" data-stop="">
         {label}
       </Link>
     );

@@ -24,8 +24,8 @@ export const Counted = createContext(typeof document !== "undefined" && document
 function guard(counter: string, siteId: string): void {
   const send = window.fetch;
   const withoutSearch = (address: unknown) => String(address ?? "").split(/[?#]/)[0]!;
-  const isBelowFeel = (path: string) => /^\/+feel\/+[^/]/i.test(path);
-  const withoutWords = (path: string) => (isBelowFeel(path) ? "/feel" : path);
+  const isBelowFeel = (path: string) => /^(?:\/+de)?\/+feel\/+[^/]/i.test(path);
+  const withoutWords = (path: string) => (isBelowFeel(path) ? `${/^\/+de\//i.test(path) ? "/de" : ""}/feel` : path);
   /** Where somebody comes from can be a page of ours as well. */
   const cameFrom = (address: string) => (address.startsWith(location.origin) ? location.origin + withoutWords(address.slice(location.origin.length)) : address);
   let last: string | undefined;

@@ -1,11 +1,11 @@
 import { ringed, PLACES } from "./rings.ts";
 import { Canvas } from "./paint.ts";
-import type { Subject } from "./subject.ts";
+import type { Spoken } from "./subject.ts";
 import { hang, mix, NIGHT, type Rgb, smooth } from "./work.ts";
 import { AIR, cut, layLeft, leftOf } from "./side.ts";
 
 
-export async function depth(subject: Subject): Promise<Buffer> {
+export async function depth(subject: Spoken): Promise<Buffer> {
   const canvas = new Canvas();
   const all = subject.around;
   const left = await leftOf(subject, PLACES.map(({ start }) => start - AIR - 46));

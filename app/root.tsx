@@ -23,6 +23,7 @@ import { Arrival } from "./components/arrival";
 import { EmptySpot } from "./components/empty-spot";
 import { ANEW } from "./components/anew.ts";
 import { useLate } from "./components/late.ts";
+import { LanguageOffer } from "./components/languages";
 import { HomeLink } from "./components/home-link";
 import { useMadeUp } from "./components/made-up.ts";
 import { Icon, Mark } from "./components/icons";
@@ -32,6 +33,7 @@ import { SearchForm } from "./components/search-form";
 import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
 import { WaitForController } from "./components/wait-for-controller";
+import { languagesFor } from "./languages.server.ts";
 import { limitFor, tooLarge } from "./body.ts";
 import { inTurn } from "./crowd.server";
 import { isMadeUp, pageCatalog } from "./database.server";
@@ -42,6 +44,8 @@ import mark from "./mark.svg?no-inline";
 import font from "./fonts/mona-sans-latin.woff2?url";
 import { catalog as initialCatalog, reloadOnce } from "./taste/catalog.ts";
 import { listenFirst } from "./own-steps.ts";
+import { LANGUAGE, ROOT, withoutRoot } from "../core/language.ts";
+import * as say from "./texts/frame.tsx";
 import "./app.css";
 import "./back/pages.css";
 import "./taste.css";
@@ -55,12 +59,16 @@ export const links: Route.LinksFunction = () => [
   { rel: "preload", as: "font", type: "font/woff2", href: font, crossOrigin: "anonymous" },
 ];
 
+/** What only programs and pictures are asked for has no language. The English site answers it for both. */
+const HAS_NO_LANGUAGE = /^(robots\.txt|sitemap\.xml|mcp|health|ready|(sitemaps|oauth|\.well-known|pictures|planet)\/.*)$/;
+
 export const middleware: Route.MiddlewareFunction[] = [({ request, pattern }, next) => {
   // The matched pattern also covers .data requests and alternate spellings of a path.
   const route = pattern.replace(/^\//, "");
+  if (LANGUAGE !== "en" && HAS_NO_LANGUAGE.test(route)) return new Response(null, { status: 404 });
   if (request.method === "OPTIONS" && (route === "health" || route === "robots.txt")) return inTurn(request, next);
   if (request.method === "GET" || request.method === "HEAD") {
-    return new URL(request.url).pathname.startsWith("/share/") ? pictureFor(request) : inTurn(request, next);
+    return withoutRoot(new URL(request.url).pathname).startsWith("/share/") ? pictureFor(request) : inTurn(request, next);
   }
   const most = limitFor(route, request.headers);
   if (most === undefined) return new Response(null, { status: 405 });
@@ -81,12 +89,12 @@ export async function loader({ request, pattern }: Route.LoaderArgs) {
     throw new Response(null, { status: 503 });
   }
   const hasAccounts = accountsFor(request) !== null;
-  return { madeUp: origin === null ? null : origin === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request), home: homeAddress(), hasOwner: readOwner() !== null, catalog };
+  return { madeUp: origin === null ? null : origin === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request), home: homeAddress(), hasOwner: readOwner() !== null, catalog, ...languagesFor(request) };
 }
 
 /** The planet asks for another address with each word that somebody opens, and none of this is another one there. */
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
-  return isByFeel(currentUrl.pathname) && isByFeel(nextUrl.pathname) ? false : defaultShouldRevalidate;
+  return isByFeel(withoutRoot(currentUrl.pathname)) && isByFeel(withoutRoot(nextUrl.pathname)) ? false : defaultShouldRevalidate;
 }
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -96,13 +104,14 @@ export function Layout({ children }: { children: ReactNode }) {
   const loading = useNavigation().state !== "idle";
   return (
     // Marks a title that can hold nothing that somebody typed. visits.tsx sends no other.
-    <html lang="en" data-catalog={page?.catalog ?? "unavailable"} data-plain={search === "" ? "" : undefined} suppressHydrationWarning>
+    <html lang={LANGUAGE} data-catalog={page?.catalog ?? "unavailable"} data-plain={search === "" ? "" : undefined} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#17111f" />
         <meta property="og:site_name" content="GoodPlay" />
         <meta property="og:type" content="website" />
+        {LANGUAGE === "de" && <meta property="og:locale" content="de_DE" />}
         {/* The server adds our composition for a shared link. Covers on their own stay on this site. */}
         {import.meta.env.SSR && <PictureTags />}
         <Visits />
@@ -111,11 +120,9 @@ export function Layout({ children }: { children: ReactNode }) {
       </head>
       <body data-loading={loading || undefined}>
         <a href="#content" className="skip">
-          Skip to the content
+          {say.skip}
         </a>
-        {madeUp && (
-          <aside className="made-up-notice">Made-up data for testing. None of these games or scores are real.</aside>
-        )}
+        <Above madeUp={madeUp} />
         <Header pathname={pathname} />
         {children}
         <PageEnd hasOwner={page?.hasOwner ?? false} />
@@ -129,6 +136,14 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 }
 
+/** What stands above the header: that all of it is invented, and the offer to read it in German. */
+const Above = ({ madeUp }: { madeUp: boolean }) => (
+  <>
+    {madeUp && <aside className="made-up-notice">{say.allMadeUp}</aside>}
+    <LanguageOffer />
+  </>
+);
+
 /** The way to one game, the three places with many, and then what is about the person. It is the same on every page, to the pixel. */
 function Header({ pathname }: { pathname: string }) {
   const side = useSide();
@@ -141,13 +156,13 @@ function Header({ pathname }: { pathname: string }) {
         GoodPlay
       </HomeLink>
       <SearchForm />
-      <nav aria-label="Main">
-        <HomeLink aria-current={isHere ? (pathname === HOME ? "page" : "true") : undefined}>By feel</HomeLink>
-        <NavLink to={withSide("/games", side)} state={ANEW}>All games</NavLink>
-        <NavLink to={withSide(CHARTS.base, side)}>Top games</NavLink>
-        <NavLink to={withSide("/for-you", side)} className="nav-you" aria-label="For you">
+      <nav aria-label={say.mainMenu}>
+        <HomeLink aria-current={isHere ? (pathname === HOME ? "page" : "true") : undefined}>{say.byFeel}</HomeLink>
+        <NavLink to={withSide("/games", side)} state={ANEW}>{say.allGames}</NavLink>
+        <NavLink to={withSide(CHARTS.base, side)}>{say.topGames}</NavLink>
+        <NavLink to={withSide("/for-you", side)} className="nav-you" aria-label={say.forYou}>
           <Icon name="heart" />
-          <span>For you</span>
+          <span>{say.forYou}</span>
         </NavLink>
       </nav>
       <Door />
@@ -164,7 +179,7 @@ function Door() {
   if (page && !page.hasAccounts) return null;
   if (signedIn) {
     return (
-      <NavLink to="/account" className="door door-own" aria-label="Your account" title="Your account">
+      <NavLink to="/account" className="door door-own" aria-label={say.yourAccount} title={say.yourAccount}>
         <Icon name="person" />
       </NavLink>
     );
@@ -172,7 +187,7 @@ function Door() {
   // Whoever signs in goes on where they were.
   const to = pathname.startsWith("/sign-") ? search : pathname === "/" ? "" : `?${new URLSearchParams({ to: `${pathname}${search}` })}`;
   return (
-    <NavLink to={`/sign-in${to}`} className="door" aria-label="Sign in" title="Sign in">
+    <NavLink to={`/sign-in${to}`} className="door" aria-label={say.signIn} title={say.signIn}>
       <Icon name="person" />
     </NavLink>
   );
@@ -192,7 +207,7 @@ const savedHere = () => import("./components/taste/saved-here");
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const missing = isRouteErrorResponse(error) && error.status === 404;
-  const busy = isRouteErrorResponse(error) && [429, 503].includes(error.status);
+  const what = missing ? "missing" : isRouteErrorResponse(error) && [429, 503].includes(error.status) ? "busy" : "failed";
   const { pathname, search } = useLocation();
   const { Part: SavedHere, bring } = useLate(savedHere);
   useEffect(() => {
@@ -200,23 +215,21 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   }, [missing, pathname, bring]);
   return (
     <main id="content">
-      <title>{missing ? "Not found - GoodPlay" : busy ? "Too busy right now - GoodPlay" : "Something went wrong - GoodPlay"}</title>
+      <title>{say.wrongTitles[what]}</title>
       <EmptySpot>
-        <h1>{missing ? "We don't know this page" : busy ? "GoodPlay is too busy right now" : "Something went wrong"}</h1>
+        <h1>{say.wrong[what]}</h1>
         <p>
-          {missing
-            ? "The game may have been removed, or the address has a typo."
-            : "The page could not be loaded. Try again in a moment."}
+          {missing ? say.missingWhy : say.failedWhy}
         </p>
         <p>
           {missing ? (
             <Link to="/games" className="button">
-              Search all games
+              {say.searchAll}
             </Link>
           ) : (
             // A plain link loads everything anew, also when the scripts are what failed.
-            <a href={pathname + search} className="button">
-              Try again
+            <a href={ROOT + pathname + search} className="button">
+              {say.tryAgain}
             </a>
           )}
         </p>

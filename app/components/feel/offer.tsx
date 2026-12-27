@@ -1,6 +1,7 @@
 import { type CSSProperties, useLayoutEffect, useRef } from "react";
 import { Icon } from "../icons";
 import { wantsStillness } from "./flow";
+import * as say from "../../texts/feel.ts";
 
 /** A word that somebody has open on the planet, or keeps in its sky. */
 export interface Offered {
@@ -21,7 +22,7 @@ export function Offer({ words, onTake }: { words: Offered[]; onTake: () => void 
   const long = words.reduce((sum, { text }) => sum + text.length + 1, 0);
   return (
     <li className="line-offered" style={{ "--long": long } as CSSProperties}>
-      <button type="button" className="line-grip" aria-label={`Add ${words.map(({ text }) => text).join(" and ")}`} onClick={onTake} data-stop="" style={{ "--area": words[0]!.color } as CSSProperties}>
+      <button type="button" className="line-grip" aria-label={say.add(words.map(({ text }) => text))} onClick={onTake} data-stop="" style={{ "--area": words[0]!.color } as CSSProperties}>
         <Icon name="plus" />
         {words.map((word, at) => <Coming key={word.key} word={word} wait={at * APART} />)}
       </button>

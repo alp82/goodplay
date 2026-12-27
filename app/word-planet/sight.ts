@@ -8,6 +8,7 @@ import { coreOf } from "./moons/shape.ts";
 import type { Parts } from "./parts.ts";
 import type { Round } from "./round.ts";
 import { HEAD } from "./sizes.ts";
+import { byFeel } from "../texts/frame.tsx";
 
 /** What only whoever draws the picture knows. */
 export type Drawn = Pick<Sight, "now" | "since" | "covers" | "meant" | "labels" | "isHeld">;
@@ -63,14 +64,12 @@ function areaOf(round: Round): Place | null {
   return areas.find(({ from, to }) => at >= from && at < to)?.what ?? null;
 }
 
-/** As the header says it. */
-const ALL = "By feel";
 /** The words that are open, the group that one stands before, or the name of the whole planet. */
 export function calledBy({ round, approach: { zoom }, sky: { opened } }: Parts, isOpen: boolean): string {
   if (opened.isIn) return opened.list.map(({ word }) => word.text).join(" + ");
-  if (isOpen) return round.words[round.goal]?.text ?? ALL;
+  if (isOpen) return round.words[round.goal]?.text ?? byFeel;
   const block = zoom.to < 1 ? undefined : round.blocks[round.landAt[round.center] ?? -1];
-  return block?.land.name ?? ALL;
+  return block?.land.name ?? byFeel;
 }
 
 /** On a phone the wall of a moon counts as this level, which is that of an open word. */

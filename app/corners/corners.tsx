@@ -8,6 +8,7 @@ import { type Held, hold, knows, type Sayable, useHeld, useOver } from "./held.t
 import { useHasPlayed } from "./has-played.ts";
 import { BY_KEY, type Corner, cornerOf, orderIn, saidIn, wordsIn } from "./order.ts";
 import { Sign } from "./sign";
+import * as say from "../texts/corners.ts";
 
 const wordsOf = ({ state, opinion }: OwnWords) => [state, opinion].flatMap((word) => (word ? SAYS[word].text : [])).join(", ");
 
@@ -47,7 +48,7 @@ export function Corners({ game }: { game: Sayable }) {
             className="corners-more"
             data-quiet={said ? undefined : ""}
             aria-expanded={false}
-            aria-label={said ? `You said: ${said}. Change it for ${game.name}` : `Say something about ${game.name}`}
+            aria-label={said ? say.changeIt(said, game.name) : say.saySomething(game.name)}
             onClick={() => opens(box.current!)}
           >
             {!said && <span><Icon name="heart" /></span>}
@@ -73,10 +74,10 @@ function Open({ held: { game, by }, own }: { held: Held; own: OwnWords }) {
   const isBoth = by !== "mouse" || asks;
   const room = useRoom(by === "finger");
   const open = { left: isBoth || (over !== null && cornerOf(over) === "left"), right: isBoth || (over !== null && cornerOf(over) === "right") };
-  const says = asks && (over === null || over === "finished") && !own.opinion ? "How was it?" : over && SAYS[over].text;
+  const says = asks && (over === null || over === "finished") && !own.opinion ? say.howWasIt : over && SAYS[over].text;
   const rows = { game, own, over, by, isBoth, hasPlayed };
   return (
-    <fieldset ref={room} className="corners-open" data-by={by} data-both={isBoth || undefined} data-five={hasPlayed || undefined} data-open={openOf(open)} aria-label={`You and ${game.name}`}>
+    <fieldset ref={room} className="corners-open" data-by={by} data-both={isBoth || undefined} data-five={hasPlayed || undefined} data-open={openOf(open)} aria-label={say.youAnd(game.name)}>
       <Row {...rows} key={hasPlayed ? "five" : "four"} corner="left" isOpen={open.left} onSaid={(word) => setAsks(by === "mouse" && word === "finished" && own.state !== "finished" && !own.opinion)} />
       <Row {...rows} key={isBoth ? "row" : "column"} corner="right" isOpen={open.right} />
       {by === "mouse" && says && <span className="corners-word" data-at={open.left ? "left" : "right"} aria-hidden="true">{says}</span>}

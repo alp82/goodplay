@@ -11,6 +11,8 @@ import { Icon } from "./icons";
 import { Name } from "./name";
 import { Score } from "./score";
 import "../games-named.css";
+import * as say from "../texts/lists.ts";
+import * as frameSay from "../texts/frame.tsx";
 
 /** So long somebody has to stop typing before the server is asked, in milliseconds. A search costs it as much as five pages. */
 const PAUSE = 160;
@@ -57,9 +59,9 @@ export default function GamesNamed({ input, side }: { input: RefObject<HTMLInput
   }, [input, typed, hurry, enter]);
   return (
     <>
-      <output className="visually-hidden">{games.length > 0 && `${games.length} ${games.length === 1 ? "game" : "games"} below`}</output>
+      <output className="visually-hidden">{games.length > 0 && say.gamesBelow(games.length)}</output>
       {games.length > 0 && (
-        <ul className="found" aria-label="Games with this name">
+        <ul className="found" aria-label={frameSay.withThisName}>
           {games.map((game) => (
             <li key={game.id}>
               <GameLink game={game} onMouseDown={keepFocus} onClick={(event) => staysHere(event) && leave(input.current)}>
@@ -76,7 +78,7 @@ export default function GamesNamed({ input, side }: { input: RefObject<HTMLInput
           {total > games.length && (
             <li>
               <button type="submit" className="found-all" onMouseDown={keepFocus}>
-                {more ? "More games" : `All ${total.toLocaleString("en")} games`}
+                {more ? say.moreGames : say.allGames(total)}
                 <Icon name="next" />
               </button>
             </li>

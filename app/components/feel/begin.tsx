@@ -10,6 +10,7 @@ import { ForMe } from "../taste/for-me";
 import { colorOf } from "./area";
 import { flyFrom } from "./flow";
 import type { useChanges } from "./use-changes.ts";
+import * as say from "../../texts/feel.ts";
 
 const SIGN = { lots: "plus", more: "plus", less: "minus", never: "never" } as const;
 /** So many ideas are easy to look through. */
@@ -37,8 +38,8 @@ export function Begin({ changes: { mix, labels, latest, go }, rows, guesses, tas
   if (ideas.length === 0 && isNew) return null;
   return (
     <div className="begin" ref={leavesFocus}>
-      {isNew && <h2>What do you feel like playing?</h2>}
-      <ul aria-label="Ideas">
+      {isNew && <h2>{say.whatToPlay}</h2>}
+      <ul aria-label={say.ideas}>
         {ideas.map(({ key, amount }) => (
           <li key={key} style={colorOf(areaOf(key)) as CSSProperties}>
             <button type="button" data-stop="" aria-label={wishText({ key, amount }, mix.like.length > 0, labels)} onClick={(event) => {
@@ -54,7 +55,7 @@ export function Begin({ changes: { mix, labels, latest, go }, rows, guesses, tas
       {isNew ? guesses && (
         <Link to={guessPath(side)} className="begin-more" data-stop="">
           <Icon name="cards" />
-          Guess the game
+          {say.guessIt}
         </Link>
       ) : (
         <ForMe on={suits} isStranger={isStranger} side={side} wish={mixPath(forMe(mix, true), { side })} onChange={(on) => go(forMe(latest.current, on))} />

@@ -5,6 +5,7 @@ import { Cover } from "./cover";
 import { Name } from "./name";
 import { Score, Sides } from "./score";
 import { useSide } from "./side";
+import { both } from "../../core/language.ts";
 
 interface StripProps<Game extends GameCard> {
   games: Game[];
@@ -29,7 +30,7 @@ export function Strip<Game extends GameCard>({ games, name, note, large = false 
                 <Name>{game.name}</Name>
               </span>
               <small>
-                {game.releaseYear ?? "No date yet"}
+                {game.releaseYear ?? both("No date yet", "Noch kein Termin")}
                 {note?.(game)}
               </small>
               {large ? <Sides game={game} side={side} /> : <Score game={game} />}

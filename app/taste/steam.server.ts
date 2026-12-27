@@ -8,6 +8,7 @@ import { type Library, matchLibrary, steamCatalog } from "../../core/steam/libra
 import { createCookie } from "react-router";
 import { steamTripSecret } from "../account/accounts.server.ts";
 import { pageCatalog, sql } from "../database.server";
+import { ROOT } from "../../core/language.ts";
 
 export function canBringSteam() {
   try {
@@ -33,7 +34,7 @@ export async function bringSteam(id: string, network: string): Promise<Library> 
 
 const random = () => randomBytes(24).toString("hex");
 const isTrip = (state: string) => /^[a-f0-9]{48}$/.test(state);
-const address = (origin: string, state: string) => `${origin}/steam-games?state=${state}`;
+const address = (origin: string, state: string) => `${origin}${ROOT}/steam-games?state=${state}`;
 const HANDOFF = 30_000;
 const CALLS_PER_NETWORK = 8;
 const HOUR = 3_600_000;

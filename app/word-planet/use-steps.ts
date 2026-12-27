@@ -6,6 +6,7 @@ import { HOME, isByFeel } from "../feel/path.ts";
 import { groupPath } from "./groups.ts";
 import type { WordPlanet } from "./start.ts";
 import { type Router, useRouter } from "./use-router.ts";
+import { ROOT, withoutRoot } from "../../core/language.ts";
 
 /** Whether a word is open at an address of the planet: all of it and a group have none. */
 export const isWord = (path: string): boolean => path !== HOME && !path.startsWith(groupPath(""));
@@ -51,7 +52,7 @@ class Steps {
   /** The router is at another address already, or on its way to where this planet isn't. The page hears of that a moment later, and on a slow computer a long one. */
   get #isLeft(): boolean {
     const { location, navigation: { location: next } } = this.#router.state;
-    return location.key !== this.#key || (next !== undefined && !isByFeel(next.pathname));
+    return location.key !== this.#key || (next !== undefined && !isByFeel(withoutRoot(next.pathname)));
   }
   /** The page has come back below the hand, and the router hears of it only once the server has answered. */
   #isBack = false;
@@ -63,7 +64,7 @@ class Steps {
     [this.#isWord, this.#isBack] = [isWord(path), false];
     // Another word in place of the one before: the steps below it are still there.
     if (kept().idx === this.#index && this.#steps > 0) history.replaceState({ ...kept(), planetLevel: this.#steps }, "");
-    [this.#index, this.#here, this.#key, this.#steps] = [kept().idx, createPath(at), at.key, stepsHere()];
+    [this.#index, this.#here, this.#key, this.#steps] = [kept().idx, ROOT + createPath(at), at.key, stepsHere()];
     this.#isAway = false;
     this.#from = this.#isWord ? BEFORE_WORD : 0;
     this.#follow();

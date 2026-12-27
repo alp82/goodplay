@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { AREA, AREAS } from "../../feel/areas.ts";
 import type { OwnWord } from "../../feel/own-areas.server.ts";
 import { colorOf, Sign } from "./area";
+import * as say from "../../texts/riddle.ts";
 
 interface PlayCardProps {
   /** What is on it, once it lies face up. */
@@ -21,7 +22,7 @@ export function PlayCard({ word, place, after = 0, still, onTurn }: PlayCardProp
   return (
     <li className="play-card" style={{ ...colorOf(word?.area ?? null), "--index": place, "--after": after } as CSSProperties}>
       {/* It stays a button when it lies face up, so that the keyboard doesn't lose its place. */}
-      <button type="button" onClick={onTurn} aria-disabled={word !== null || undefined} aria-label={word ? text : "Turn over a card"} data-stop="">
+      <button type="button" onClick={onTurn} aria-disabled={word !== null || undefined} aria-label={word ? text : say.turnCard} data-stop="">
         <span className="play-body" key={word?.key} data-up={word !== null || undefined} data-still={still || undefined} aria-hidden="true">
           <span className="play-back">
             <span className="play-ring">

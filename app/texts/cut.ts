@@ -9,29 +9,38 @@ interface Node {
 }
 const isNode = (value: unknown): value is Node => typeof value === "object" && value !== null && typeof (value as Node).type === "string";
 
+/** Whether a file has texts in both languages. Something else can be called "both" as well. */
+export const saysBoth = (code: string): boolean => code.includes("both(") && code.includes("language.ts");
+
 /** Every `both(…)` in a file, with its two texts. */
-export function bothIn(code: string): { call: Node; texts: [en: Node, de: Node] }[] {
+export function bothIn(code: string, file = "a.tsx"): { call: Node; texts: [en: Node, de: Node] }[] {
   const found: { call: Node; texts: [en: Node, de: Node] }[] = [];
+  let isInside = false;
   const look = (node: Node): void => {
     if (node.type === "CallExpression" && (node.callee as Node).type === "Identifier" && (node.callee as Node).name === "both") {
       const texts = node.arguments as Node[];
-      if (texts.length !== 2) throw new Error("both() takes the English text and the German one");
+      if (texts.length !== 2) throw new Error(`both() takes the English text and the German one, in ${file}`);
+      if (isInside) throw new Error(`A both() stands inside of another one, in ${file}. Only the outer one is cut, so take the inner one out`);
       found.push({ call: node, texts: [texts[0]!, texts[1]!] });
+      isInside = true;
+      texts.forEach(look);
+      isInside = false;
       return;
     }
     for (const value of Object.values(node)) for (const child of Array.isArray(value) ? value : [value]) if (isNode(child)) look(child);
   };
-  look(parseAst(code, { lang: "tsx" }) as unknown as Node);
+  look(parseAst(code, { lang: file.endsWith("x") ? "tsx" : "ts" }) as unknown as Node);
   return found;
 }
 
 /** Keeps one language of a file. The lines stay where they are, so that an error names the right one. */
-export function cut(code: string, language: Language): string {
+export function cut(code: string, language: Language, file?: string): string {
   let [out, at] = ["", 0];
-  for (const { call, texts } of bothIn(code).toSorted((a, b) => a.call.start - b.call.start)) {
+  for (const { call, texts } of bothIn(code, file).toSorted((a, b) => a.call.start - b.call.start)) {
     const text = texts[language === "en" ? 0 : 1];
     const lines = (from: number, to: number) => code.slice(from, to).replace(/[^\n]/g, "");
-    out += `${code.slice(at, call.start)}${lines(call.start, text.start)}(${code.slice(text.start, text.end)})${lines(text.end, call.end)}`;
+    // The lines stay inside of the brackets. Outside of them a "return" before the call, or an "as" behind it, would stand alone.
+    out += `${code.slice(at, call.start)}(${lines(call.start, text.start)}${code.slice(text.start, text.end)}${lines(text.end, call.end)})`;
     at = call.end;
   }
   return out + code.slice(at);
@@ -45,6 +54,6 @@ export const oneLanguage = (language: Language): Plugin => ({
     const file = id.split("?")[0]!;
     if (!/\.tsx?$/.test(file) || file.includes("/node_modules/")) return null;
     if (file.endsWith("/core/language.ts")) return { code: code.replace("process.env.GOODPLAY_LANGUAGE", JSON.stringify(language)), map: null };
-    return code.includes("both(") && code.includes("language.ts") ? { code: cut(code, language), map: null } : null;
+    return saysBoth(code) ? { code: cut(code, language, file), map: null } : null;
   },
 });

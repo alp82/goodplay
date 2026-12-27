@@ -12,15 +12,25 @@ import { remember } from "../remember.server";
 import { type CoverSize, coverSize, GROWS_AT } from "../wall/cover-size.ts";
 import type { Route } from "./+types/about";
 import "../about.css";
+import * as say from "../texts/about.tsx";
+import { scoreWorks } from "../texts/frame.tsx";
+import { inDigits } from "../../core/language.ts";
 
 /** Every size, with the points it stands for. */
 const [FIRST, SECOND, THIRD] = GROWS_AT.both;
 const SIZES = [
-  { size: 1, from: 1, points: `Below ${FIRST}` },
-  { size: 2, from: FIRST, points: `${FIRST} to ${SECOND - 1}` },
-  { size: 3, from: SECOND, points: `${SECOND} to ${THIRD - 1}` },
-  { size: 4, from: THIRD, points: `${THIRD} and up` },
+  { size: 1, from: 1, points: say.below(FIRST) },
+  { size: 2, from: FIRST, points: say.between(FIRST, SECOND - 1) },
+  { size: 3, from: SECOND, points: say.between(SECOND, THIRD - 1) },
+  { size: 4, from: THIRD, points: say.andUp(THIRD) },
 ] satisfies { size: CoverSize; from: number; points: string }[];
+
+const LINKS = {
+  igdb: <a href="https://www.igdb.com/">IGDB.com</a>,
+  wikipedia: <a href="https://en.wikipedia.org/">Wikipedia</a>,
+  wikidata: <a href="https://www.wikidata.org/">Wikidata</a>,
+  steam: <a href="https://store.steampowered.com/">Steam</a>,
+};
 
 const TEN_MINUTES = 600_000;
 
@@ -40,50 +50,45 @@ export const loader = async () => ({ examples: await examples() });
 export default function About({ loaderData }: Route.ComponentProps) {
   return (
     <main id="content" className="about">
-      <PageHead title="How the score works" description="How GoodPlay makes one score out of critics and players, which sources it takes, and when there is none." path="/about" />
-      <h1>How the score works</h1>
+      <PageHead title={scoreWorks} description={say.about} path="/about" />
+      <h1>{scoreWorks}</h1>
       <section>
-        <h2>One score from two sides</h2>
+        <h2>{say.twoSides}</h2>
         <figure className="about-ring">
           <Ring critics={94} players={78}>
             <span className="score-value">86</span>
           </Ring>
           <figcaption>
-            <small>For example</small>
-            <span className="critics">Critics on the left: 94</span>
-            <span className="players">Players on the right: 78</span>
-            <span>The score is the middle: 86</span>
+            <small>{say.forExample}</small>
+            <span className="critics">{say.onLeft(94)}</span>
+            <span className="players">{say.onRight(78)}</span>
+            <span>{say.middle(86)}</span>
           </figcaption>
         </figure>
-        <p>
-          A few votes say little. So every source starts with some votes at the average of all games, and a game has to win them over.
-        </p>
+        <p>{say.fewVotes}</p>
         <table>
-          <caption>Votes each source needs</caption>
+          <caption>{say.votesNeeded}</caption>
           <thead>
             <tr>
-              <th scope="col">Source</th>
-              <th scope="col">Votes to count at all</th>
-              <th scope="col">Votes at the average to start with</th>
+              <th scope="col">{say.columns.source}</th>
+              <th scope="col">{say.columns.least}</th>
+              <th scope="col">{say.columns.start}</th>
             </tr>
           </thead>
           <tbody>
             {RULES.map(({ key, source, audience, minimumVotes, averageVotes }) => (
               <tr key={key}>
-                <th scope="row">{`${SOURCES[source].title} ${audience}`}</th>
+                <th scope="row">{say.sourceOf(SOURCES[source].title, audience)}</th>
                 <td>{minimumVotes}</td>
-                <td>{averageVotes.toLocaleString("en")}</td>
+                <td>{inDigits(averageVotes)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p>
-          On Steam a review is positive or negative, and most are positive. So 95 percent there don't count as a rating of 95, but as one
-          that as many games reach.
-        </p>
+        <p>{say.onSteam}</p>
       </section>
       <section id="sizes">
-        <h2>Why some covers are bigger</h2>
+        <h2>{say.biggerCovers}</h2>
         <ol className="about-sizes">
           {SIZES.map(({ size, points }, index) => (
             <li key={size} data-size={size}>
@@ -91,43 +96,17 @@ export default function About({ loaderData }: Route.ComponentProps) {
             </li>
           ))}
         </ol>
-        <p>
-          With only critics or only players a cover is one size smaller. Without a score it is the smallest, and that says nothing about the game.
-        </p>
-        <p>
-          Players give very high scores more often. For them alone covers grow at {GROWS_AT.players.slice(0, 2).join(", ")} and {GROWS_AT.players[2]} points.
-        </p>
+        <p>{say.oneSide}</p>
+        <p>{say.playersGrow(GROWS_AT.players.slice(0, 2), GROWS_AT.players[2]!)}</p>
       </section>
       <section id="no-score">
-        <h2>When there is no score</h2>
-        <p>Most games have too few votes for one. If only critics or only players have spoken, we show their number and say whose it is.</p>
-        <p>
-          Among the highest scores such a game stands where it would if the other side mostly agreed. Few votes put it a little further back.
-        </p>
+        <h2>{say.noScore}</h2>
+        <p>{say.tooFew}</p>
+        <p>{say.among}</p>
       </section>
       <section id="sources">
-        <h2>Our sources</h2>
-        <p>
-          Games, covers, critic averages and player ratings come from <a href="https://www.igdb.com/">IGDB.com</a>. Critics of a port that came
-          more than a year after the game don't count.
-        </p>
-        <p>
-          What single magazines and sites gave a game comes from <a href="https://en.wikipedia.org/">Wikipedia</a> and{" "}
-          <a href="https://www.wikidata.org/">Wikidata</a>. Our score takes their critics or IGDB's, whichever are more.
-        </p>
-        <p>
-          Review totals come from the Steam Web API by Valve: all languages and editions, without the periods
-          that <a href="https://store.steampowered.com/">Steam</a> marks as off-topic, and also from people who didn't buy the game there. We never store a
-          review or who wrote it.
-        </p>
-        <p>
-          Awards, and names, years and links that IGDB doesn't have, come from <a href="https://www.wikidata.org/">Wikidata</a>.
-        </p>
-        <p>
-          Steam data is provided as is and as available, with all faults and without warranties of any kind, and Valve is not
-          liable for any damages from its use. Steam and the Steam logo are trademarks of Valve Corporation. GoodPlay is not
-          affiliated with or endorsed by Valve, IGDB or any other of these sources.
-        </p>
+        <h2>{say.sources}</h2>
+        {say.fromSources(LINKS).map((text, at) => <p key={at}>{text}</p>)}
       </section>
     </main>
   );

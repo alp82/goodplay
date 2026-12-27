@@ -1,3 +1,6 @@
+import { said } from "../catalog/said.ts";
+import { both, LANGUAGE } from "../language.ts";
+
 /** A site a game's page may link to, with where Wikidata keeps the game's id there. */
 interface LinkKind {
   /** Stored in `wikidata_links.kind`. */
@@ -86,7 +89,7 @@ export function linksToAdd(
   if (wikipedia && !hosts.some((host) => /(^|\.)wikipedia\.org$/.test(host))) {
     const language = wikipedia.kind.slice("wikipedia-".length);
     links.push({
-      name: language === "en" ? "Wikipedia" : `Wikipedia in ${LANGUAGE_NAMES.of(language)}`,
+      name: language === "en" ? "Wikipedia" : both(`Wikipedia in ${LANGUAGE_NAMES.of(language)}`, `Wikipedia auf ${LANGUAGE_NAMES.of(language)}`),
       url: wikipedia.url,
     });
   }
@@ -94,9 +97,9 @@ export function linksToAdd(
   for (const { kind, name, site } of kinds.values()) {
     const link = found.find((candidate) => candidate.kind === kind);
     if (!link || (kind === "official" ? hasOfficial : hosts.some((host) => site!.test(host)))) continue;
-    links.push({ name, url: link.url });
+    links.push({ name: said("link", name), url: link.url });
   }
   return links;
 }
 
-const LANGUAGE_NAMES = new Intl.DisplayNames("en", { type: "language" });
+const LANGUAGE_NAMES = new Intl.DisplayNames(LANGUAGE, { type: "language" });

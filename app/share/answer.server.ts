@@ -9,7 +9,8 @@ import { readAddress, version } from "./address.server.ts";
 import { Kept } from "./kept.server.ts";
 import { Line } from "./line.server.ts";
 import { listRevision, prepare } from "./prepare.server.ts";
-import type { Subject } from "./subject.ts";
+import { pictureNames, veiledGame } from "../texts/pages.ts";
+import type { Spoken, Subject } from "./subject.ts";
 
 const file = import.meta.env?.PROD ? new URL("./drawing.js", import.meta.url) : resolve("app/share/worker.ts");
 const fallback = new Uint8Array(readFileSync("app/share.png"));
@@ -58,7 +59,7 @@ async function draw(subject: Subject, signal: AbortSignal) {
     child.once("exit", failed);
     child.once("error", failed);
     signal.addEventListener("abort", stop, { once: true });
-    child.send(subject);
+    child.send({ ...subject, says: { ...pictureNames, veiled: veiledGame } } satisfies Spoken);
   });
 }
 

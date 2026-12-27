@@ -9,6 +9,7 @@ import { many, Without } from "./found-count";
 import { Pages } from "./pages";
 import { SideSwitch } from "./side";
 import { Wall } from "./wall";
+import * as say from "../texts/lists.ts";
 
 type Data = Route.ComponentProps["loaderData"];
 
@@ -19,15 +20,15 @@ export default function GamesList({ data: { result, options, feels }, query, ord
   return (
     <>
       <p className="planet-count">
-        <output>{result.without ? "Nothing is all of that." : countText(result)}</output>{" "}
+        <output>{result.without ? say.nothingIsAll : countText(result)}</output>{" "}
         {result.without && <Without found={{ ...result, without: result.without }} query={query} options={options} feels={feels} address={GAMES} />}
       </p>
-      <section aria-label="Results" className="results">
+      <section aria-label={say.results} className="results">
         {games.length > 0 ? (
           <>
             <div className="list-tools">
               <SideSwitch />
-              <nav aria-label="Order" className="orders">
+              <nav aria-label={say.order} className="orders">
                 {ordersFor(query).map(([sort, name]) => <Link key={sort} to={CHARTS.write({ ...query, sort, page: 1 })} aria-current={sort === order || undefined}>{name}</Link>)}
               </nav>
             </div>
@@ -35,9 +36,9 @@ export default function GamesList({ data: { result, options, feels }, query, ord
           </>
         ) : (
           <EmptySpot>
-            <h2>Nobody here but a ghost</h2>
+            <h2>{say.onlyGhost}</h2>
             <WithoutFilters query={query} options={options} feels={feels} address={GAMES} />
-            <p><Link to={withSide(GAMES.base, query.side)} className="button">Show all games</Link></p>
+            <p><Link to={withSide(GAMES.base, query.side)} className="button">{say.showAll}</Link></p>
           </EmptySpot>
         )}
         <Pages page={query.page} count={result.pageCount} more={result.hasMoreThanTotal} to={(page) => (page === 1 ? GAMES : CHARTS).write({ ...query, page })} />
@@ -57,10 +58,10 @@ function foundAs({ name, matchedName }: { name: string; matchedName: string | nu
   if (!matchedName || obvious) return null;
   const at = matchedName.toLowerCase().indexOf(own);
   const rest = at < 0 ? "" : matchedName.slice(at + own.length).replace(/^[\s:,–—-]+/, "");
-  return rest ? `Found as … ${rest}` : `Found as ${matchedName}`;
+  return rest ? say.foundAsRest(rest) : say.foundAs(matchedName);
 }
 
 function countText({ total, hasMoreThanTotal, listed }: Data["result"]): string {
-  if (total === 0) return "No game matches.";
-  return `${many(listed ?? total, listed === null && hasMoreThanTotal)} ${total === 1 ? "game" : "games"}`;
+  if (total === 0) return say.nothingMatches;
+  return `${many(listed ?? total, listed === null && hasMoreThanTotal)} ${say.gamesLeft(total, false)}`;
 }

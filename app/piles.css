@@ -626,6 +626,9 @@ body:has(.page:not([data-lies]) .taste-start) .taste-note:not([data-whole]) butt
     border-radius: 16px;
     font-size: 0.75rem;
     line-height: 1.1;
+    &:lang(de) {
+      font-stretch: 88%;
+    }
   }
   /* The row is pushed sideways. A part of the fourth cover shows that there are more, and at its end lie other games. */
   .table {

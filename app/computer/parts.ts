@@ -1,8 +1,9 @@
 import { findPart, graphicsCards, processors, presets, type Computer, type Part } from "../../core/computer/index.ts";
 import { kinds } from "./kinds.ts";
+import { builtIn, fields } from "../texts/computer.ts";
 
 export const memory = [2, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128].map((n) => n + " GB");
-export const fields = ["Graphics card", "Processor", "Memory"];
+export { fields };
 /** Stands behind the presets, and is for whoever has other parts. */
 export const MINE = presets.length;
 /** `own` are the parts of "My computer", which a preset doesn't make anybody lose. */
@@ -57,14 +58,14 @@ export function family(name: string): string {
   if (name.includes("GeForce")) return "GeForce";
   const rx = name.match(/Radeon RX (\d)(\d{2,3})/);
   if (rx) return "Radeon RX " + rx[1] + "0".repeat(rx[2]!.length);
-  if (name.includes("Radeon")) return "AMD built-in";
+  if (name.includes("Radeon")) return builtIn("AMD");
   // First generation has three digits. Mobile parts like 1135G7 have four.
   const intel = name.match(/Core i\d-(\d+)/)?.[1];
   if (intel) return "Intel Core · Gen " + (intel.length === 3 ? "1" : intel.startsWith("1") ? intel.slice(0, 2) : intel[0]);
   if (/Intel Core Ultra/.test(name)) return "Intel Core Ultra";
   if (/Intel Core 2/.test(name)) return "Intel Core 2";
   if (/Intel Arc [AB]\d/.test(name)) return "Intel Arc";
-  if (/Intel/.test(name)) return "Intel built-in";
+  if (/Intel/.test(name)) return builtIn("Intel");
   const ryzen = name.match(/Ryzen \d (\d)\d{3}/);
   if (ryzen) return "AMD Ryzen " + ryzen[1] + "000";
   return name.includes("Ryzen AI") ? "AMD Ryzen AI" : "AMD";

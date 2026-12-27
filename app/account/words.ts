@@ -1,24 +1,17 @@
 import type { OutsideWay } from "../../core/accounts/ways.ts";
+import * as say from "../texts/fields.ts";
 
 export const OUTSIDE_NAMES: Record<OutsideWay, string> = { google: "Google", steam: "Steam", discord: "Discord" };
 
-export const games = (count: number) => `${count.toLocaleString("en")} ${count === 1 ? "game" : "games"}`;
+export { games } from "../texts/frame.tsx";
 
 /** What to say when somebody comes back from Google, Steam or Discord and isn't in. */
-export const PROBLEMS = new Map(Object.entries({
-  failed: (name: string) => `That didn’t work with ${name}. Try it again, or another way.`,
-  full: () => "Too many Steam games to join these accounts. Both lists are unchanged.",
-  taken: (name: string) => `That ${name} account already belongs to another GoodPlay account.`,
-}));
+export const PROBLEMS = new Map(Object.entries(say.problems));
 
-export function inMinutes(seconds: number): string {
-  const minutes = Math.ceil(seconds / 60);
-  return minutes <= 1 ? "in a minute" : `in ${minutes} minutes`;
-}
+export const inMinutes = (seconds: number): string => say.inMinutes(Math.ceil(seconds / 60));
 
 /** For somebody who can go on only later. When the site can't send any more mails, they have done nothing wrong. */
-export const toWait = ({ wait, isFull }: { wait: number; isFull?: boolean }) =>
-  isFull ? `Too many mails are going out right now. Try again ${inMinutes(wait)}.` : `That was a lot of tries. Go on ${inMinutes(wait)}.`;
+export const toWait = ({ wait, isFull }: { wait: number; isFull?: boolean }) => (isFull ? say.tooManyMails : say.tooManyTries)(inMinutes(wait));
 
 /** Where people with these addresses read their mail. */
 const MAILBOXES = [

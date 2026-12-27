@@ -1,12 +1,13 @@
 import { data } from "react-router";
 import { networkOf } from "../core/accounts/index.ts";
 import { inCommon } from "../core/in-common.ts";
-import { withoutRoot } from "../core/language.ts";
+import { LANGUAGE, withoutRoot } from "../core/language.ts";
 import { PICTURES } from "../core/pictures/address.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
 import { MOST_BYTES, receive } from "./body.ts";
 import { standInFor } from "./stand-in.server.ts";
 import { tally } from "./tally.server.ts";
+import { tryAgain, wrong, wrongTitles } from "./texts/frame.tsx";
 
 /** A page that isn't there by then is hardly coming, and trying again is quicker. */
 const LONGEST = 8_000;
@@ -58,13 +59,13 @@ const isNoPlace = (error: unknown): error is NoPlace => error instanceof Error &
 
 /** Always the same few letters, because making a whole page for each of thousands is what they would need to bring the site down. */
 const FULL = `<!doctype html>
-<html lang="en">
+<html lang="${LANGUAGE}">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Too busy right now - GoodPlay</title>
+<title>${wrongTitles.busy}</title>
 <style>body{display:grid;place-content:center;justify-items:center;min-height:90vh;background:#17111f;color:#f4eefb;font:1.125rem/1.5 system-ui,sans-serif;text-align:center}a{padding:.75rem 1.5rem;border-radius:.5rem;background:#f4eefb;color:#17111f;font-weight:700;text-decoration:none}</style>
-<h1>GoodPlay is too busy right now</h1>
-<a href="">Try again</a>
+<h1>${wrong.busy}</h1>
+<a href="">${tryAgain}</a>
 `;
 const FULL_HEADERS = { ...LATER, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" };
 

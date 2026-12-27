@@ -4,7 +4,8 @@ import { gamePath } from "../../core/catalog/names.ts";
 import { getFilterOptions } from "../../core/catalog/overview.ts";
 import { PAGE_SIZE } from "../../core/catalog/query.ts";
 import { countPlays } from "../../core/catalog/ways.ts";
-import { homeAddress, readOwner } from "../../core/config.ts";
+import { hasGerman, homeAddress, readOwner } from "../../core/config.ts";
+import { LANGUAGES, pathIn } from "../../core/language.ts";
 import { keep } from "../calculating/kept.ts";
 import { sql } from "../database.server";
 import { canGuess } from "../feel/riddle.server.ts";
@@ -26,7 +27,8 @@ const readMap = keep(async () => {
   const lists = Object.entries({ play: company, genre: options.genres, theme: options.themes, platform: options.platforms })
     .flatMap(([kind, all]) => all.filter(({ slug, games: count }) => count >= PAGE_SIZE && slug !== EMPTY_THEME).map(({ slug }) => `/top-games?${kind}=${slug}`));
   const paths = [...PAGES, ...(hasRiddles ? ["/which-game"] : []), ...(readOwner() ? ["/privacy"] : []), ...lists, ...placesWith(PAGE_SIZE)];
-  return sitemaps(home, paths, games.map(gamePath));
+  const inAll = (list: string[]) => (hasGerman() ? LANGUAGES : ["en" as const]).flatMap((language) => list.map((path) => pathIn(language, path)));
+  return sitemaps(home, inAll(paths), inAll(games.map(gamePath)));
 }, GOOD_FOR);
 
 /** The pages that search engines should know. Only a public site has one. */

@@ -1,3 +1,5 @@
+import { both } from "../language.ts";
+
 export const PAGE_SIZE = 24;
 /** Results beyond this many are not counted or paged through. A filter gets there faster. */
 export const COUNT_LIMIT = 10_000;
@@ -7,17 +9,17 @@ const MAX_TEXT = 100;
 export const MOST_WORDS = 6;
 
 export const SORTS = {
-  relevance: "Best match",
-  popular: "Most popular",
-  best: "Highest score",
-  newest: "Newest releases",
+  relevance: both("Best match", "Passt am besten"),
+  popular: both("Most popular", "Beliebteste"),
+  best: both("Highest score", "Höchste Wertung"),
+  newest: both("Newest releases", "Neueste"),
   name: "Name",
 } as const;
 
 export type Sort = keyof typeof SORTS;
 
 /** Whose scores decide how big a cover is, what "highest" means and which games reach a lowest score. */
-export const SIDES = { critics: "Critics", both: "Both", players: "Players" } as const;
+export const SIDES = { critics: both("Critics", "Presse"), both: both("Both", "Beide"), players: both("Players", "Spieler") } as const;
 
 export type Side = keyof typeof SIDES;
 
@@ -27,26 +29,26 @@ export type Side = keyof typeof SIDES;
  * a row with others on a phone. The second name the list.
  */
 export const PLAY_MENU = {
-  alone: ["Alone", "To play alone"],
-  "two-on-one-screen": ["Two on one screen", "For two on one screen"],
-  "four-on-one-screen": ["Four on one screen", "For four on one screen"],
-  "two-online": ["Two online", "For two online"],
-  "four-online": ["Four online", "For four online"],
-  "many-online": ["Many others online", "With many others online"],
-} as const;
+  alone: both(["Alone", "To play alone"], ["Allein", "Für dich allein"]),
+  "two-on-one-screen": both(["Two on one screen", "For two on one screen"], ["Zu zweit an einem Bildschirm", "Für zwei an einem Bildschirm"]),
+  "four-on-one-screen": both(["Four on one screen", "For four on one screen"], ["Zu viert an einem Bildschirm", "Für vier an einem Bildschirm"]),
+  "two-online": both(["Two online", "For two online"], ["Zu zweit online", "Für zwei online"]),
+  "four-online": both(["Four online", "For four online"], ["Zu viert online", "Für vier online"]),
+  "many-online": both(["Many others online", "With many others online"], ["Online mit vielen", "Online mit vielen anderen"]),
+} satisfies Record<string, [menu: string, list: string]>;
 
 /** Precise group sizes from a sentence also survive a link, without filling the menu. */
 export const PLAYS = {
   ...PLAY_MENU,
-  "5-online": ["5 online", "For 5 online"],
-  "6-online": ["6 online", "For 6 online"],
-  "7-online": ["7 online", "For 7 online"],
-  "8-online": ["8 online", "For 8 online"],
-  "5-on-one-screen": ["5 on one screen", "For 5 on one screen"],
-  "6-on-one-screen": ["6 on one screen", "For 6 on one screen"],
-  "7-on-one-screen": ["7 on one screen", "For 7 on one screen"],
-  "8-on-one-screen": ["8 on one screen", "For 8 on one screen"],
-} as const;
+  "5-online": both(["5 online", "For 5 online"], ["Zu fünft online", "Für 5 online"]),
+  "6-online": both(["6 online", "For 6 online"], ["Zu sechst online", "Für 6 online"]),
+  "7-online": both(["7 online", "For 7 online"], ["Zu siebt online", "Für 7 online"]),
+  "8-online": both(["8 online", "For 8 online"], ["Zu acht online", "Für 8 online"]),
+  "5-on-one-screen": both(["5 on one screen", "For 5 on one screen"], ["Zu fünft an einem Bildschirm", "Für 5 an einem Bildschirm"]),
+  "6-on-one-screen": both(["6 on one screen", "For 6 on one screen"], ["Zu sechst an einem Bildschirm", "Für 6 an einem Bildschirm"]),
+  "7-on-one-screen": both(["7 on one screen", "For 7 on one screen"], ["Zu siebt an einem Bildschirm", "Für 7 an einem Bildschirm"]),
+  "8-on-one-screen": both(["8 on one screen", "For 8 on one screen"], ["Zu acht an einem Bildschirm", "Für 8 an einem Bildschirm"]),
+} satisfies Record<string, [menu: string, list: string]>;
 
 export type Play = keyof typeof PLAYS;
 

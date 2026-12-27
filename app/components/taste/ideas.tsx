@@ -5,6 +5,7 @@ import type { Table } from "../../taste/table.ts";
 import { Cover } from "../cover";
 import { Icon, Mark } from "../icons";
 import { Brick } from "./brick";
+import * as say from "../../texts/frame.tsx";
 
 /** The covers of the next few games are loaded before they are dealt. */
 const WAITING = 3;
@@ -37,13 +38,13 @@ export function Ideas({ list, row: { places, deck }, seats, loved, confirmed, on
     <section className="ideas" data-ready={isReady || undefined}>
       <header>
         <Mark />
-        <h2>Games for you</h2>
+        <h2>{say.gamesForYou}</h2>
         <button type="button" className="onward" disabled={!isReady || !confirmed} onClick={onDone} data-stop="">
           {onward}
           <Icon name="next" />
         </button>
       </header>
-      <ul ref={list} className="dealt" aria-label="Games for you" onPointerLeave={(event) => event.pointerType === "mouse" && onFree()}>
+      <ul ref={list} className="dealt" aria-label={say.gamesForYou} onPointerLeave={(event) => event.pointerType === "mouse" && onFree()}>
         {Array.from({ length: seats }, (_, at) => {
           const game = places[at];
           return game ? <Brick key={game.id} game={game} pile="dealt" sizes={LARGE[at]} at={at} came={wereThere.includes(game.id) ? "already" : loved === ENOUGH_LOVED && step?.verdict === "loved" ? "first" : "later"} /> : <li key={`free ${at}`} className="back" aria-hidden="true" />;

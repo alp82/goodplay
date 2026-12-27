@@ -3,13 +3,14 @@ import { useEffect, useState } from "react";
 import type { TasteForm } from "../../core/taste/verdicts.ts";
 import type { Answers } from "../routes/taste";
 import { remembered } from "./remembered.ts";
+import { ROOT } from "../../core/language.ts";
 
 /**
  * Sends the form along with a question. It goes in the body, so it is in no
  * address, no log and no history.
  */
 async function ask<What extends keyof Answers>(what: What, question: string, signal: AbortSignal): Promise<Answers[What]> {
-  const response = await fetch(`/taste/${what}`, { method: "POST", headers: { "content-type": "application/json", "x-goodplay-catalog": catalog }, body: question, cache: "no-store", signal });
+  const response = await fetch(`${ROOT}/taste/${what}`, { method: "POST", headers: { "content-type": "application/json", "x-goodplay-catalog": catalog }, body: question, cache: "no-store", signal });
   if (!response.ok) throw new Error(`The server answered with ${response.status}`);
   return (await response.json()) as Answers[What];
 }
