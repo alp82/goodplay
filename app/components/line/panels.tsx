@@ -1,6 +1,6 @@
 import { Fragment, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import type { FilterOption, FilterOptions } from "../../../core/catalog/overview.ts";
-import { type CatalogQuery, PLAY_MENU } from "../../../core/catalog/query.ts";
+import { AGES, ageText, type CatalogQuery, PLAY_MENU } from "../../../core/catalog/query.ts";
 import { yearsText } from "../chosen.ts";
 import { glideAside } from "./glide.ts";
 import type { Kind } from "./slot";
@@ -70,6 +70,15 @@ const KINDS: Record<Kind, (props: Props) => ReactNode> = {
       {(Object.keys(PLAY_MENU) as (keyof typeof PLAY_MENU)[]).map((play) => (
         <Choice key={play} change={{ play: play === query.play ? null : play }} isOn={play === query.play} games={plays?.[play]} onTry={onTry} onChoose={onChoose}>
           {PLAY_MENU[play][0]}
+        </Choice>
+      ))}
+    </div>
+  ),
+  age: ({ query, onTry, onChoose }) => (
+    <div className="line-choices">
+      {AGES.map((age) => (
+        <Choice key={age} change={{ age: age === query.age ? null : age }} isOn={age === query.age} onTry={onTry} onChoose={onChoose}>
+          {ageText(age)}
         </Choice>
       ))}
     </div>

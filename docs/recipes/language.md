@@ -18,7 +18,7 @@ The site is built once for each language, and [`cut.ts`](../../app/texts/cut.ts)
 3. **Plurals and gender belong to the language.** Each side decides for itself with `count === 1`.
 4. **Numbers, dates, lists and order** take `inDigits`, `inQuotes`, or `new Intl.ListFormat(LANGUAGE)`, all with [`core/language.ts`](../../core/language.ts). The browser's own language is another one, and the server's too.
 5. **A link** is `<Link>`, `<Form>`, `navigate` or `redirect` with the address as it is in English. They add `/de` themselves. A plain `<a>`, `<form>` or `fetch` needs `ROOT` in front. `useLocation()` gives a path without `/de`. `request.url`, `location`, `router.state` and `shouldRevalidate` give one with it, so ask `withoutRoot` first.
-6. **What comes from a source and has no German** gets `lang="en"`, as `langOf` in [`summary.ts`](../../app/components/summary.ts) does it. What a game is about comes through `summaryOf` there, and only there.
+6. **What comes from a source and has no German** gets `lang="en"`, as `langOf` in [`summary.ts`](../../app/components/summary.ts) does it. What a game is about comes through `summaryOf` there, and only there: Steam's German text, or else the English one.
 7. **Look at it at 390 pixels.** German words are longer. Take a shorter word first. If there is none, `:lang(de)` with a narrower `font-stretch`, before a smaller type. *Done when* `npm run test:browser -- german` passes.
 
 To see it: `GOODPLAY_LANGUAGE=de npm run dev -- --port 15480`, and open `/de`. `npm run build` always makes both.
@@ -37,9 +37,10 @@ To see it: `GOODPLAY_LANGUAGE=de npm run dev -- --port 15480`, and open `/de`. `
 | Want to play, Playing, Finished, Stopped, Played | Will ich spielen, Spiele ich, Durchgespielt, Weggelegt, Gespielt |
 | review, vote, rating | Kritik (by the press) or Rezension (on Steam), Stimme, Bewertung |
 | sign in, account | anmelden, Konto |
+| age, age rating, for 6-year-olds | Alter, Altersfreigabe, für 6-Jährige |
 | made up | erfunden |
 
-- **Names stay:** games, platforms, studios, prizes, GoodPlay.
+- **Names stay:** platforms, studios, prizes, GoodPlay, and a game that has no title of its own in Germany. Where it has one, a German page shows that ([`german-titles.ts`](../../core/catalog/german-titles.ts)). The search compares games by their own names, so an answer goes through `inOwnTitles` ([`titles.server.ts`](../../app/titles.server.ts)) last, right before it leaves the server.
 - What programs and logs say is English only: `core/log.ts`, the tools of `/mcp`, errors that nobody sees.
 
 ## The words of the search by feel
@@ -48,6 +49,7 @@ To see it: `GOODPLAY_LANGUAGE=de npm run dev -- --port 15480`, and open `/de`. `
 - **Write it as players say it**, short, with a small letter where it is no noun, and with no article in front. Read its whole group once more, because related words are chosen together. *Done when* `npx vitest run test/german-words.test.ts` passes: no doubles, not too long, every letter drawn. For a new letter run `node app/word-planet/letters.mjs`, which leaves the English ones where they are.
 - **A trait without a place on the planet** gets its German name in [`rare-names.server.ts`](../../app/feel/rare-names.server.ts).
 - **No sentence may need another ending for a word.** Behind "Spiele" only stands what begins with "mit", "in" or the like. Everything else comes behind a colon: "Die besten Spiele mit Drohnen: Gemütlichkeit und Bauen". Before a word stand "mehr", "weniger", "kaum", "jede Menge", and "ohne" through `behind` in [`sentence.ts`](../../app/texts/sentence.ts).
+- **What somebody types is read in English.** [`german.ts`](../../core/feel/german.ts) says a German sentence in English first, with the words of [`german-words.ts`](../../core/feel/german-words.ts), and `understand` and `readText` read that. An English sentence goes the same way as on the English site. For a wish that isn't understood, add a word to the line with its meaning. *Done when* `npx vitest run test/german-search.test.ts` passes.
 - **The workers answer both sites and say the English names.** [`own-words.server.ts`](../../app/calculating/own-words.server.ts) puts the German ones in afterwards.
 
 ## Check

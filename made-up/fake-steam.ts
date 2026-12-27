@@ -13,6 +13,15 @@ export interface MadeUpTotals extends MadeUpReviews {
   deck?: MadeUpReviews;
 }
 
+/** What the shop in Germany shows of an app. One without an entry is hidden there. */
+export interface MadeUpShopItem {
+  age?: string;
+  /** In place of the short description, which is in German. */
+  description?: string;
+}
+
+type Send = (status: number, body: unknown, headers?: Record<string, string>) => void;
+
 /** Steam can leave out a count of zero. */
 const nonzero = (votes: number) => votes || undefined;
 
@@ -22,19 +31,27 @@ export interface FakeSteam {
   asked: string[];
   /** The same for a part of the reviews: "recent 220" or "deck 220". */
   askedParts: string[];
-  /** Called before each answer. A returned status is sent instead. */
+  /** The app ids in each question to the shop. */
+  askedShop: string[][];
+  /** Called before each answer, with "shop" for the shop's. A returned status is sent instead. */
   interfere: ((appId: string) => { status: number; headers?: Record<string, string> } | undefined) | null;
   close(): Promise<void>;
 }
 
 /**
- * Answers like Steam's GetAppReviews. The shape is copied from real answers,
+ * Answers like Steam's GetAppReviews and GetItems. The shape is copied from real answers,
  * including the review with its author that comes with the totals. All values
  * are made up.
  */
-export async function startFakeSteam(totals: Map<string, MadeUpTotals>): Promise<FakeSteam> {
+export async function startFakeSteam(totals: Map<string, MadeUpTotals>, shop = new Map<string, MadeUpShopItem>()): Promise<FakeSteam> {
   const server = createServer((request, response) => {
     const url = new URL(request.url!, "http://localhost");
+    const send: Send = (status, body, headers = {}) =>
+      response.writeHead(status, { "content-type": "application/json", ...headers }).end(JSON.stringify(body));
+    if (url.pathname.startsWith("/IStoreBrowseService/GetItems/")) return answerForShop(url, send);
+    answerAboutReviews(url, send);
+  });
+  function answerAboutReviews(url: URL, send: Send): void {
     const input = JSON.parse(url.searchParams.get("input_json") ?? "{}") as {
       appid: number; languages?: string[]; purchase_type?: number;
       date_range_start?: number; date_range_end?: number; primarily_steam_deck?: boolean;
@@ -44,8 +61,6 @@ export async function startFakeSteam(totals: Map<string, MadeUpTotals>): Promise
     const part = input.primarily_steam_deck ? "deck" : input.date_range_start && input.date_range_end ? "recent" : null;
     if (part) fake.askedParts.push(`${part} ${appId}`);
     else fake.asked.push(appId);
-    const send = (status: number, body: unknown, headers: Record<string, string> = {}) =>
-      response.writeHead(status, { "content-type": "application/json", ...headers }).end(JSON.stringify(body));
     const interference = fake.interfere?.(appId);
     if (interference) return send(interference.status, {}, interference.headers);
     const every = totals.get(appId);
@@ -55,7 +70,7 @@ export async function startFakeSteam(totals: Map<string, MadeUpTotals>): Promise
     const everyone = input.purchase_type === 1 && input.languages?.[0] === "all";
     const app = everyone ? known : { positive: Math.ceil(known.positive / 10), negative: Math.ceil(known.negative / 10) };
     const all = app.positive + app.negative;
-    return send(200, {
+    send(200, {
       response: {
         query_summary: {
           num_reviews: all > 0 ? 1 : 0,
@@ -80,12 +95,21 @@ export async function startFakeSteam(totals: Map<string, MadeUpTotals>): Promise
         total_matching: all,
       },
     });
-  });
+  }
+  function answerForShop(url: URL, send: Send): void {
+    const { ids, context } = JSON.parse(url.searchParams.get("input_json") ?? "{}") as { ids: { appid: number }[]; context: { language: string; country_code: string } };
+    fake.askedShop.push(ids.map(({ appid }) => String(appid)));
+    const interference = fake.interfere?.("shop");
+    if (interference) return send(interference.status, {}, interference.headers);
+    const isGerman = context.language === "german" && context.country_code === "DE";
+    send(200, { response: { store_items: ids.map(({ appid }) => shopItem(appid, isGerman ? shop.get(String(appid)) : undefined)) } });
+  }
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const fake: FakeSteam = {
     apiUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     asked: [],
     askedParts: [],
+    askedShop: [],
     interfere: null,
     close: () =>
       new Promise((resolve) => {
@@ -94,4 +118,14 @@ export async function startFakeSteam(totals: Map<string, MadeUpTotals>): Promise
       }),
   };
   return fake;
+}
+
+/** Shaped like a real answer, without the parts about prices and categories. */
+function shopItem(appid: number, item: MadeUpShopItem | undefined) {
+  if (!item) return { item_type: 0, id: appid, success: 15, visible: false, name: "", appid: 0 };
+  return {
+    item_type: 0, id: appid, success: 1, visible: true, name: "Made-up game", appid, type: 0,
+    basic_info: { short_description: item.description ?? "Ein erfundenes Spiel, das es bei Steam nicht gibt und mit dem niemand spielt." },
+    ...(item.age && { game_rating: { rating: item.age, agency: 17, banned: false, required_age: 0, use_age_gate: false } }),
+  };
 }

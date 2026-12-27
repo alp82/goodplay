@@ -120,6 +120,7 @@ describe("the title", () => {
     expect(says("q=zelda&sort=relevance")).toBe("All games for “zelda”");
     expect(says("play=two-on-one-screen&perhaps=1")).toBe("The best games perhaps for two on one screen");
     expect(says("score=80&sort=popular")).toBe("The most popular games that have 80 and up");
+    expect(says("age=12&words=coziness&platform=switch")).toBe("The best cozy games on Nintendo Switch for 12-year-olds");
   });
 
   test("knows which word says what, so that it can be taken back", () => {

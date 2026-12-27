@@ -58,6 +58,16 @@ describe("what somebody types on all games", () => {
     expect(await find("q=xqzzyqvw")).toMatchObject({ total: 0, without: null });
   });
 
+  test("never lets go of an age, because it is there for a child", async () => {
+    const found = await find("genre=puzzle&from=1950&to=1951&age=6");
+    expect(found.without).toMatchObject({ what: "from", query: { age: 6, genre: "puzzle" } });
+    expect(found.total).toBeGreaterThan(0);
+    expect(namesOf(found)).toEqual(namesOf(await find("genre=puzzle&age=6")));
+    // Without the age there would be some.
+    expect((await find("theme=horror")).total).toBeGreaterThan(0);
+    expect((await find("theme=horror&age=3")).without).toMatchObject({ what: "theme", query: { age: 3 } });
+  });
+
   test("goes as a whole, with the small words before it", async () => {
     expect(await withoutSaid(sql, "horror on the super nintendo", { ...NOTHING, platform: "snes" })).toEqual({ platform: "horror" });
     expect(await withoutSaid(sql, "cozy switch games from 2019", { ...NOTHING, platform: "switch", from: 2019, to: 2019 })).toEqual({ platform: "cozy games from 2019", years: "cozy switch games" });

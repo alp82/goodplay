@@ -337,7 +337,7 @@ describe("the catalog", () => {
 
 describe("the URL", () => {
   test("holds the whole query and leaves out defaults", () => {
-    const path = "/games?q=keep&play=two-online&genre=puzzle&platform=mac&from=1990&to=2020&score=80&perhaps=1&sort=best&page=3";
+    const path = "/games?q=keep&play=two-online&age=12&genre=puzzle&platform=mac&from=1990&to=2020&score=80&perhaps=1&sort=best&page=3";
     expect(catalogPath(readCatalogQuery(new URL(path, "http://localhost").searchParams))).toBe(path);
     expect(catalogPath(readCatalogQuery(new URLSearchParams("q=&genre=&sort=popular&page=1")))).toBe("/games");
   });
@@ -349,6 +349,10 @@ describe("the URL", () => {
     expect(withSide("/game/1-ashfall-keep", "critics")).toBe("/game/1-ashfall-keep?side=critics");
     expect(withSide("/games?genre=puzzle", "critics")).toBe("/games?genre=puzzle&side=critics");
     expect(withSide("/games?genre=puzzle&side=critics", "both")).toBe("/games?genre=puzzle");
+  });
+
+  test("keeps any age of a child, and none of a grown-up", () => {
+    expect(["1", "8", "17", "18", "0", "x"].map((age) => readCatalogQuery(new URLSearchParams({ age })).age)).toEqual([1, 8, 17, null, null, null]);
   });
 
   test("survives a null character", async () => {

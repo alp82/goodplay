@@ -55,6 +55,9 @@ See also [what a PC game needs](system-requirements.md), including the four Stea
 - **Parts of the totals** are in use too. The totals follow the filters of the call, so nobody's review has to be read:
   - `date_range_start` and `date_range_end`: 24 of 29 known games had ten or more reviews in the last 90 days. One fell from 64% to 11%. With only one of the two, Steam counts all reviews.
   - `primarily_steam_deck` counts people who played mostly on a Steam Deck. 14 of 29 had ten or more. Valve's own mark "Verified" is in no documented method.
+- **Ages and German descriptions** come from `IStoreBrowseService/GetItems`, without a key, 50 apps a question, with `country_code: DE`, `language: german` and `include_ratings`. Valve's pages don't describe it. Tried on 27 December 2026 with 570 games:
+  - 88% have an age. It is the USK's, or Steam's own from what the maker has answered, which Germany's shop has demanded since November 2024. Both use 0, 6, 12, 16 and 18. One in ten isn't shown in Germany.
+  - Half have a German text. Where the maker wrote none, Steam sends the English one without saying so, and [`german.ts`](../../core/steam/german.ts) tells them apart.
 - **Not used:**
   - Hours played stand only beside a person, so we leave them.
   - The [number of players](https://partner.steamgames.com/doc/webapi/ISteamUserStats) is one moment, and 14 of 30 known games had ten or fewer.

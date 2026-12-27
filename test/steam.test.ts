@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, onTestFinished, test } from "vitest";
 import { importAll, importChanges } from "../core/igdb/import.ts";
 import { decideSteamMatch } from "../core/matching/rebuild.ts";
 import { rebuildAll } from "../core/rebuild.ts";
+import { DAILY_CALLS } from "../core/steam/calls.ts";
 import { createSteamClient } from "../core/steam/client.ts";
 import { readExtras } from "../core/steam/extras.ts";
-import { DAILY_CALLS, type SteamSyncOptions, syncSteamReviews } from "../core/steam/sync.ts";
+import { type SteamSyncOptions, syncSteamReviews } from "../core/steam/sync.ts";
 import { madeUpAppId, madeUpSteamTotals } from "../made-up/catalog.ts";
 import { startFakeSteam } from "../made-up/fake-steam.ts";
 import { emptyDatabase, testDatabase } from "./support/database.ts";
@@ -311,6 +312,7 @@ test("a match that is rejected while Steam is asked gets no totals", async () =>
   const client = createSteamClient(steam);
   await sync({
     client: {
+      ...client,
       async reviewTotals(appId) {
         const answer = await client.reviewTotals(appId);
         if (appId === madeUpAppId(22)) {

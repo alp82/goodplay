@@ -1,12 +1,15 @@
-import { PLAYS, readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
-import type { Among } from "../../core/feel/index.ts";
+import { ageText, PLAYS, readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
+import type { Among as Said } from "../../core/feel/index.ts";
 import { ASPECT_ADDRESS } from "../../core/feel/query.ts";
 import { HOME, SEARCH } from "./path.ts";
 import { WORDS } from "./words.ts";
 import * as say from "../texts/sentence.ts";
 import { LANGUAGE } from "../../core/language.ts";
 
-export type { Among };
+/** Which games can hang at all: what a sentence can say of that, and the age, which somebody chooses. */
+export interface Among extends Said {
+  age: number | null;
+}
 
 /** How much of something: the bigger the word on the page, the more of it. */
 export const AMOUNTS = ["never", "less", "more", "lots"] as const;
@@ -30,7 +33,7 @@ export interface Mix {
   me?: true;
 }
 
-export const ANY_GAME: Among = { play: null, platform: null, from: null, to: null };
+export const ANY_GAME: Among = { play: null, age: null, platform: null, from: null, to: null };
 export const EMPTY_MIX: Mix = { like: [], wishes: [], among: ANY_GAME };
 const [MOST_WISHES, MOST_GAMES] = [12, 3];
 
@@ -49,13 +52,13 @@ export function readMix(params: URLSearchParams): Mix {
 }
 
 export function readAmong(params: URLSearchParams): Among {
-  const { play, platform, from, to, upcoming } = readCatalogQuery(params);
-  return { play, platform, from, to, ...(upcoming && { upcoming }) };
+  const { play, age, platform, from, to, upcoming } = readCatalogQuery(params);
+  return { play, age, platform, from, to, ...(upcoming && { upcoming }) };
 }
 
 /** The part of an address that says it. Empty when any game will do. */
 export function amongParams(among: Among): [name: string, value: string][] {
-  return (["play", "platform", "from", "to", "upcoming"] as const).flatMap((name) => {
+  return (["play", "age", "platform", "from", "to", "upcoming"] as const).flatMap((name) => {
     const value = among[name];
     return value == null ? [] : [[name, value === true ? "1" : String(value)]];
   });
@@ -101,9 +104,9 @@ export function withoutGame(mix: Mix, id: number): Mix {
 }
 
 /** What somebody says takes the place of what the filters say. Years go together: since 2015 is not until 1999. */
-export function withAmong(mix: Mix, { play, platform, from, to, upcoming }: Among): Mix {
+export function withAmong(mix: Mix, { play, platform, from, to, upcoming }: Said): Mix {
   const years = !upcoming && from === null && to === null ? mix.among : { from, to, ...(upcoming && { upcoming }) };
-  return { ...mix, among: { ...years, play: play ?? mix.among.play, platform: platform ?? mix.among.platform } };
+  return { ...mix, among: { ...years, age: mix.among.age, play: play ?? mix.among.play, platform: platform ?? mix.among.platform } };
 }
 
 /** One size bigger or smaller. At the end of the scale it stays as it is. */
@@ -178,6 +181,6 @@ export function sentence({ wishes }: Mix, like: string[], labels: Labels, begins
 }
 
 /** Which games can hang, in words. Empty when all can. */
-export function amongText({ play, from, to, upcoming }: Among, platform: string | null): string {
-  return [play && say.playSaid(PLAYS[play][1]), upcoming && say.upcoming, say.yearsSaid(from, to), platform && say.forPlatform(platform)].filter(Boolean).join(", ");
+export function amongText({ play, age = null, from, to, upcoming }: Said & Partial<Among>, platform: string | null): string {
+  return [play && say.playSaid(PLAYS[play][1]), age !== null && say.playSaid(ageText(age)), upcoming && say.upcoming, say.yearsSaid(from, to), platform && say.forPlatform(platform)].filter(Boolean).join(", ");
 }

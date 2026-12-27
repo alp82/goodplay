@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, type ToggleEvent, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { FilterOption, FilterOptions } from "../../core/catalog/overview.ts";
-import { type CatalogQuery, type Play, PLAY_MENU, PLAYS, type Side, type Sort, SORTS, withoutWord } from "../../core/catalog/query.ts";
+import { AGES, ageText, type CatalogQuery, type Play, PLAY_MENU, PLAYS, type Side, type Sort, SORTS, withoutWord } from "../../core/catalog/query.ts";
 import type { Address } from "../charts/address.ts";
 import type { Feels } from "../charts/charts.server.ts";
 import { noteHand } from "../wall/regrow.ts";
@@ -71,6 +71,16 @@ export function PlayPill({ chosen, ...pill }: PlayPillProps) {
     <Pill name="play" label={lineSay.withWhom} value={chosen} shown={chosen ? PLAYS[chosen][0] : anyhow} {...pill}>
       <option value="">{anyhow}</option>
       {Object.entries(PLAYS).map(([play, [name]]) => (play in PLAY_MENU || play === chosen) && <option key={play} value={play}>{name}</option>)}
+    </Pill>
+  );
+}
+
+export function AgePill({ chosen, ...pill }: Pick<PillProps, "onChange" | "onKeyDown"> & { chosen: number | null }) {
+  const any = lineSay.anyAge;
+  return (
+    <Pill name="age" label={lineSay.age} value={chosen === null ? null : String(chosen)} shown={chosen === null ? any : ageText(chosen)} {...pill}>
+      <option value="">{any}</option>
+      {[...new Set([...AGES, ...(chosen === null ? [] : [chosen])])].map((age) => <option key={age} value={age}>{ageText(age)}</option>)}
     </Pill>
   );
 }
@@ -236,6 +246,7 @@ export function chosenFilters(query: CatalogQuery, options: FilterOptions, { wor
   const years = yearsText(query.from, query.to);
   return [
     query.play && { what: "play", label: playText(query.play, query.perhaps), without: without({ play: null, perhaps: false }) },
+    query.age !== null && { what: "age", label: ageText(query.age), without: without({ age: null }) },
     query.platform && { what: "platform", label: nameOf(options.platforms, query.platform), without: without({ platform: null }) },
     query.genre && { what: "genre", label: nameOf(options.genres, query.genre), without: without({ genre: null }) },
     query.theme && { what: "theme", label: nameOf(options.themes, query.theme), without: without({ theme: null }) },

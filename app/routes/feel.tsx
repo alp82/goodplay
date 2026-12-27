@@ -1,4 +1,5 @@
 import { lazy, useCallback, useEffect, useRef, useState } from "react";
+import { again } from "../components/again.ts";
 import { data, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { getStartPage, type StartPage } from "../../core/catalog/overview.ts";
 import { readCatalogQuery, readSide, type Side, withSide } from "../../core/catalog/query.ts";
@@ -52,7 +53,7 @@ import { whatToPlay } from "../texts/feel.ts";
 import { byFeel } from "../texts/frame.tsx";
 import { withoutRoot } from "../../core/language.ts";
 
-const FeelList = lazy(() => import("../components/feel/feel-list"));
+const FeelList = lazy(again(() => import("../components/feel/feel-list")));
 
 const NOTHING: Omit<FeelAnswer, "more" | "less" | "never"> = { games: [], ideas: [], like: [], labels: {}, total: 0, pageCount: 0, searched: 0 };
 

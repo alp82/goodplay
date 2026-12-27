@@ -15,6 +15,10 @@ export const kind = both("Kind", "Art");
 export const platform = both("Platform", "Plattform");
 export const year = both("Year", "Jahr");
 export const withWhom = both("With whom", "Mit wem");
+export const age = both("Age", "Alter");
+/** An age that somebody chose, short enough for the line. */
+export const ageIs = both((years: number) => `Age ${years}`, (years) => `Alter ${years}`);
+export const anyAge = both("Any age", "Jedes Alter");
 export const score = both("Score", "Wertung");
 export const feel = both("Feel", "Gefühl");
 export const genre = both("Genre", "Genre");

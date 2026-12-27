@@ -1,4 +1,5 @@
 import { lazy, type MouseEvent, type ReactNode, type RefObject, Suspense, use, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { again } from "../components/again.ts";
 import { Link, useNavigate } from "react-router";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { withSide } from "../../core/catalog/query.ts";
@@ -15,7 +16,7 @@ import "./way.css";
 import * as say from "../texts/game.ts";
 import { allGames } from "../texts/frame.tsx";
 
-const Row = lazy(() => import("./row"));
+const Row = lazy(again(() => import("./row")));
 
 type Game = Pick<GameCard, "id">;
 /** The name of the part of the planet where the game hangs, or null when it has no place there. */

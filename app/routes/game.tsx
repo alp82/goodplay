@@ -37,6 +37,7 @@ import { withItsNumber } from "../wall/caption.ts";
 import { coverSize } from "../wall/cover-size.ts";
 import { columnsOf, fillWall } from "../wall/layout.ts";
 import { longestPiece, room } from "../wall/letters.ts";
+import { germanTextOf } from "../../core/steam/store.ts";
 import { LANGUAGE } from "../../core/language.ts";
 import { traitName } from "../feel/names.server.ts";
 import { langOf, summaryOf } from "../components/summary.ts";
@@ -66,8 +67,8 @@ export async function loader({ params, url, request, context }: Route.LoaderArgs
   const isRenamed = shown.game.name !== lookup.page.game.name;
   const game = isRenamed ? { ...shown.game, alternativeNames: [lookup.page.game.name, ...shown.game.alternativeNames.filter((name) => name !== shown.game.name)] } : shown.game;
   context.set(sharedGame, { id: game.id, name: game.name, coverImageId: game.coverImageId, erotic: lookup.erotic });
-  const [areas, why] = await Promise.all([ownAreas(sql, game.id), alike(sql, game.id, similar.map((other) => other.id))]);
-  return { ...shown, game, areas, why, region: ownRegion(planet.regionOf(game.id)), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
+  const [areas, why, inGerman] = await Promise.all([ownAreas(sql, game.id), alike(sql, game.id, similar.map((other) => other.id)), LANGUAGE === "de" ? germanTextOf(sql, game.id) : null]);
+  return { ...shown, game: LANGUAGE === "de" ? { ...game, inGerman } : game, areas, why, region: ownRegion(planet.regionOf(game.id)), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
 }
 
 /** The page names the reader's own language and age rating, so nobody else may be sent the same copy. */

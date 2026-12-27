@@ -71,8 +71,9 @@ export async function readOffered(sql: Queryable, entries: number[]): Promise<Of
   return { languages: allSaid("language", languages), ratings: ratings.filter(({ sign }) => !NO_RATING.includes(sign)).map(({ board, sign }) => ({ board, sign, from: ageOf(board, sign) })) };
 }
 
-/** "MA 15+" is 15, and an American "M" is 17. */
-function ageOf(board: string, sign: string): number | null {
+/** "MA 15+" is 15, and an American "M" is 17. Null for a sign that names no age. */
+export function ageOf(board: string, sign: string): number | null {
+  if (NO_RATING.includes(sign)) return null;
   const age = AGE_OF.get(`${board} ${sign}`) ?? /\d+/.exec(sign)?.[0];
   return age === undefined ? null : Number(age);
 }

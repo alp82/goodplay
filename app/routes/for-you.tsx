@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useState } from "react";
+import { again } from "../components/again.ts";
 import { createPath, Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED, idsIn, playedIn, type TasteForm } from "../../core/taste/verdicts.ts";
@@ -39,7 +40,7 @@ export async function loader() {
 export const shouldRevalidate = () => false;
 
 // Returning players need the wall before hydration. A new player only needs the start.
-const loadWall = () => import("../components/taste/own");
+const loadWall = again(() => import("../components/taste/own"));
 const Own = typeof document !== "undefined" && document.querySelector(".for-you[data-known]") ? (await loadWall()).default : lazy(loadWall);
 
 type View = keyof typeof say.VIEWS;

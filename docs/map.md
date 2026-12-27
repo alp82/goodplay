@@ -65,7 +65,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 
 ## From a source to a page
 
-1. `npm run import`, `steam`, `wikidata` and `wikipedia` store what was said: `games`, `external_ids`, `observations`, `wikidata_…`, `wikipedia_…`. A new value ends the old row and adds one.
+1. `npm run import`, `steam`, `wikidata` and `wikipedia` store what was said: `games`, `external_ids`, `observations`, `steam_store`, `wikidata_…`, `wikipedia_…`. A new value ends the old row and adds one.
 2. `rebuildAll` calculates the rest in one transaction: `corrections`, `foldings`, the decisions in `external_ids`, the `observations` that come from single critics, `game_scores`, `catalog`, `catalog_counts`, `ways_to_play`, `search_names`, `search_words`. After that come `similar_games`, and the places of new games in `planet_places`.
 3. Pages read what was calculated, and nothing else.
 
@@ -76,7 +76,10 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 | About | The truth | Made from it |
 |---|---|---|
 | What IGDB says about a game | `games` and `releases`. The names of its genres, themes, modes and keywords are in `terms` | `catalog` |
-| Who can play with whom, in which languages and from what age | `multiplayer`, `mode_ids`, `…_language_ids` and `age_rating_ids` in `games`, as IGDB says it | `ways_to_play`, and from that `plays` in `catalog` for the filter, both by the rules in `core/catalog/ways.ts`. The rest a page reads itself |
+| Who can play with whom, and in which languages | `multiplayer`, `mode_ids` and `…_language_ids` in `games`, as IGDB says it | `ways_to_play`, and from that `plays` in `catalog` for the filter, both by the rules in `core/catalog/ways.ts`. The rest a page reads itself |
+| From what age a game is | `age_rating_ids` in `games` as IGDB says it, and the age in `steam_store` | `age` in `catalog` for the filter, by the rule in `core/catalog/ages.ts`. The page of a game reads the signs itself |
+| How Steam describes a game in German | `german` in `steam_store`. It is null where Steam had only another language | the game pages in German, through `summaryOf` in `app/components/summary.ts`. Where there is none they show the English one |
+| What a game is called in Germany | `alternative_names` with "German title" as comment, and `wikidata_names` | every German page, by the rule in `core/catalog/german-titles.ts` |
 | What a game won | `wikidata_awards`, and which awards we name in `core/wikidata/award-list.ts` | nothing, a page reads it |
 | What a critic gave | `wikipedia_reviews` and `wikidata_reviews`, as written, and the reading of it in `core/critics/scores.ts` | `observations` of the source `wikipedia` |
 | What IGDB has wrong about a game | `core/catalog/corrections.ts`, with a reason for each | `corrections`, `catalog` |

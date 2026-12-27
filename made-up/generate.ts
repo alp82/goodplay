@@ -85,6 +85,15 @@ function company(id: number): Pick<IgdbGame, "game_modes" | "multiplayer_modes">
   return { game_modes: id % 8 === 1 ? [1, 2] : [1] };
 }
 
+/** What ESRB, PEGI and the USK can say of a game, by the numbers in the vocabulary. */
+const SIGNS = [[3, 8, 18], [8, 18], [5, 10, 20], [10], [6, 12]];
+
+/** As on IGDB, boards have rated one in five. */
+function ages(id: number): Pick<IgdbGame, "age_ratings"> {
+  if (id % 5 !== 0) return {};
+  return { age_ratings: SIGNS[(id / 5) % SIGNS.length]!.map((sign, index) => ({ id: id * 3 + index, rating_category: sign })) };
+}
+
 /**
  * One generated game. How many games have keywords, ratings, editions and so
  * on is a guess at IGDB's proportions, not a measurement of them.
@@ -115,6 +124,7 @@ function generateGame(random: Random, id: number, count: number): IgdbGame {
     keywords: random.chance(0.6) ? many(random, 1, 12, () => random.skewed(KEYWORDS) + 1) : [],
     player_perspectives: random.chance(0.5) ? [pickOften(random, PERSPECTIVES)] : [],
     ...company(id),
+    ...ages(id),
     platforms: many(random, 1, 4, () => pickOften(random, PLATFORMS)),
     hypes: Math.floor(fame * 200),
     first_release_date: date,

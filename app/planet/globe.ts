@@ -70,12 +70,10 @@ export class Globe extends Camera {
   hasDrawn = false;
   imageOf: (index: number) => string | null = () => null;
 
-  constructor(canvas: HTMLCanvasElement, ground: Ground) {
+  constructor(gl: WebGL2RenderingContext, ground: Ground) {
     super();
-    this.canvas = canvas;
+    this.canvas = gl.canvas as HTMLCanvasElement;
     this.land = ground;
-    const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance" });
-    if (!gl) throw new Error("There is no WebGL");
     this.#gl = gl;
     this.album = new Album(gl);
     this.#limits = Math.min(innerWidth, innerHeight) < 600 ? SMALL : LARGE;

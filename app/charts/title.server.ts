@@ -1,5 +1,5 @@
 import type { FilterOptions } from "../../core/catalog/overview.ts";
-import { type CatalogQuery, PLAYS, type Sort } from "../../core/catalog/query.ts";
+import { ageText, type CatalogQuery, PLAYS, type Sort } from "../../core/catalog/query.ts";
 import { nameOf } from "../components/chosen.ts";
 import { type Labels, readMix, sentence } from "../feel/query.ts";
 import { traitName } from "../feel/names.server.ts";
@@ -84,7 +84,7 @@ export function feelingOf(feel: string | null, names: ReadonlyMap<number, string
 
 /** Everything that somebody has chosen as one sentence: "The best cozy games of 2020 on Nintendo Switch with farming". `feeling` is what `feelingOf` says. */
 function englishTitle(query: CatalogQuery, options: FilterOptions, feeling = ""): Part[] {
-  const { genre, theme, platform, from, to, play, perhaps, text, score } = query;
+  const { genre, theme, platform, from, to, play, age, perhaps, text, score } = query;
   const words = (query.words ?? []).flatMap((slug) => wordCalled(slug) ?? []).map((word) => ({ ...roleOf(word), word: shown(word) }));
   const some = (as: Role["as"]) => words.filter((one) => one.as === as).map(({ text: says, word }): Part => ({ text: says, word }));
   const [kind, ...otherKinds] = some("kind");
@@ -101,6 +101,7 @@ function englishTitle(query: CatalogQuery, options: FilterOptions, feeling = "")
       from === null ? to !== null && `until ${to}` : to === null ? `since ${from}` : from === to ? `of ${from}` : `from ${from} to ${to}`,
       platform && `on ${nameOf(options.platforms, platform)}`,
       play && (perhaps ? "perhaps " : "") + PLAYS[play][1].charAt(0).toLowerCase() + PLAYS[play][1].slice(1),
+      age !== null && playSaid(ageText(age)),
     ),
     ...some("after").map((part) => [part]),
     ...(some("with").length > 0 ? [[{ text: "with " }, ...between(some("with"))]] : []),
@@ -132,7 +133,7 @@ const listed = (parts: Part[], last = " und "): Part[] => parts.flatMap((part, a
  * is: "Die besten Spiele aus 2020 mit Drohnen: Gemütlichkeit und Bauen".
  */
 function germanTitle(query: CatalogQuery, options: FilterOptions, feeling = ""): Part[] {
-  const { genre, theme, platform, play, perhaps, text, score } = query;
+  const { genre, theme, platform, play, age, perhaps, text, score } = query;
   const words = (query.words ?? []).flatMap((slug) => wordCalled(slug) ?? []);
   const { games, besides } = germanGames(genre, theme, options);
   const kind = genre || theme ? undefined : words.find((word) => (isKind(word) || word.address === "any.fighting_game") && MANY.test(word.text));
@@ -144,6 +145,7 @@ function germanTitle(query: CatalogQuery, options: FilterOptions, feeling = ""):
     ...said(
       besides && `mit ${besides}`, text && `zu ${inQuotes(text)}`, yearsSaid(query.from, query.to), platform && `für ${nameOf(options.platforms, platform)}`,
       play && `${perhaps ? "vielleicht " : ""}${playSaid(PLAYS[play][1])}`,
+      age !== null && playSaid(ageText(age)),
     ),
     ...[listed(going)].filter((parts) => parts.length > 0),
     ...said(score !== null && `ab ${score} Punkten`, isLike && feeling, query.sort === "name" && "von A bis Z"),

@@ -1,5 +1,5 @@
 import type { IgdbGame, Multiplayer } from "../core/igdb/shapes.ts";
-import type { MadeUpTotals } from "./fake-steam.ts";
+import type { MadeUpShopItem, MadeUpTotals } from "./fake-steam.ts";
 import { IgdbTables } from "./tables.ts";
 import { putVocabulary, slugOf } from "./vocabulary.ts";
 
@@ -312,4 +312,15 @@ export function madeUpSteamTotals(): Map<string, MadeUpTotals> {
     });
   }
   return totals;
+}
+
+/** From which age Steam's shop says they are, by the number of the game. */
+const SHOP_AGES: Record<number, string> = { 1: "16", 2: "12", 9: "0", 10: "16", 11: "18", 12: "6", 13: "6", 14: "12", 20: "0", 22: "18", 23: "6", 24: "12", 501: "0", 1203: "0" };
+
+/** Steam's shop for the made-up catalog, by app id. It names no age for some, hides one, and describes one in English. */
+export function madeUpSteamShop(): Map<string, MadeUpShopItem> {
+  return new Map(GAMES.filter(({ id, steam }) => steam && id !== 25).map(({ id, summary }) => [
+    madeUpAppId(id),
+    { ...(SHOP_AGES[id] && { age: SHOP_AGES[id] }), ...(id === 1 && summary && { description: summary }) },
+  ]));
 }

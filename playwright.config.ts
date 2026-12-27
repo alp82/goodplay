@@ -26,8 +26,13 @@ const DRAWN_BY_MESA = ["--use-angle=gl", "--ignore-gpu-blocklist"];
  * that doesn't answer in time, it has no WebGL 2 for as long as it runs. This
  * only skips that question. A test that wants none sets `webgl.disabled`, which
  * Firefox asks first, and has these settings in place of ours.
+ *
+ * Without an answer, or where there is no EGL, it takes an older way to the
+ * driver, GLX. Without a window that one now and then refuses a planet that
+ * follows another one: 11 of 2035 on GitHub, and none of 4227 with EGL. So the
+ * setting asks for EGL, and `verify.yml` installs it.
  */
-const DRAWS_ANYWAY = { "webgl.force-enabled": true };
+const DRAWS_ANYWAY = { firefoxUserPrefs: { "webgl.force-enabled": true }, env: { ...process.env, MOZ_WEBGL_FORCE_EGL: "1" } as Record<string, string> };
 
 export default defineConfig({
   testDir: "test/browser",
@@ -47,7 +52,7 @@ export default defineConfig({
   use: { screenshot: "only-on-failure", locale: "en-US", timezoneId: "UTC" },
   projects: [
     { name: "chromium", use: { browserName: "chromium", launchOptions: { args: process.env.CI ? DRAWN_BY_MESA : [] } } },
-    { name: "firefox", use: { browserName: "firefox", launchOptions: { firefoxUserPrefs: DRAWS_ANYWAY } }, testDir: "test/browser/journeys" },
+    { name: "firefox", use: { browserName: "firefox", launchOptions: DRAWS_ANYWAY }, testDir: "test/browser/journeys" },
     { name: "webkit", use: { browserName: "webkit", launchOptions: WEBKIT }, testDir: "test/browser/journeys" },
   ],
 });

@@ -4,7 +4,7 @@ import type { Globe } from "./globe.ts";
 import type { Labels } from "./labels.ts";
 import type { Names } from "./names.ts";
 import { apart, clamp, type Flight, flightTo, flying, type Hand, headingOf, middleOf, NARROW, NEAREST, type Room, type Told, wholeFrom } from "./motion.ts";
-import { above, allOutOfSight, closeTo, handOn, pushOf, riseTo, settle, swing, turnBy } from "./steer.ts";
+import { above, allOutOfSight, closeTo, handOn, isAlone, pushOf, riseTo, settle, swing, turnBy } from "./steer.ts";
 import { under } from "./under.ts";
 
 /** Pixels that a finger may move and still press. */
@@ -324,8 +324,7 @@ export class Pilot {
   #press(event: KeyboardEvent): void {
     if (this.#isAsleep) return;
     const { target, key } = event;
-    const isOurs = target === this.globe.canvas || target === document.body;
-    if (!isOurs || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if ((target !== this.globe.canvas && target !== document.body) || !isAlone(event)) return;
     if (/^Arrow/.test(key)) {
       this.#touch();
       this.#aim = null;

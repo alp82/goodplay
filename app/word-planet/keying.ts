@@ -5,7 +5,7 @@ import type { Parts } from "./parts.ts";
 import type { Hit } from "./play.ts";
 import type { Turning } from "./turning.ts";
 
-const KEYS = new Set(["ArrowUp", "ArrowDown", "Enter", "Escape", " ", "+", "-"]);
+const KEYS = new Set(["ArrowUp", "ArrowDown", "Enter", "Escape", " ", "+", "=", "-"]);
 
 /** The keyboard and a gamepad: arrows turn and go nearer or further, Enter opens, Escape goes out, and space throws the die. */
 export class Keying {
@@ -57,7 +57,7 @@ export class Keying {
     this.isOn = true;
     if (key === "Enter") this.#enter(now, wasOn);
     else if (key === "ArrowUp" && (sky.opened.isIn || (zoom.to === WALL && zoom.isThere))) this.#goesUp();
-    else this.asks(key === "ArrowUp" || key === "+" ? 1 : -1, false, now);
+    else this.asks(key === "ArrowDown" || key === "-" ? -1 : 1, false, now);
     return true;
   }
   /** Nobody can go further out. */

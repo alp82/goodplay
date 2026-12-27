@@ -1,3 +1,4 @@
+import { isAlone } from "../planet/steer.ts";
 import { clamp } from "./play.ts";
 import type { Ring, Wheel } from "./wheel.ts";
 
@@ -84,7 +85,7 @@ export class Keys {
     return key === "ArrowRight" || key === "ArrowLeft" ? this.#step(key === "ArrowRight" ? 1 : -1) : this.#key(key);
   }
   readonly #down = (event: KeyboardEvent) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!isAlone(event)) return;
     // A button on the planet keeps the keys that press it.
     if (event.target !== this.#element && PRESSES.has(event.key)) return;
     if (event.repeat ? !this.#held.has(event.key) : !this.#press(event.key)) return;

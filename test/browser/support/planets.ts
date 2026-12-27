@@ -21,7 +21,7 @@ export async function fillsTheWindow(page: Page): Promise<void> {
 }
 
 /** Waits until so many pictures have been drawn, and for at least so many milliseconds. */
-const draws = (page: Page, { pictures, long }: { pictures: number; long: number }) => page.evaluate(({ pictures: all, long: least }) => new Promise<void>((done) => {
+export const draws = (page: Page, { pictures, long }: { pictures: number; long: number }) => page.evaluate(({ pictures: all, long: least }) => new Promise<void>((done) => {
   const start = performance.now();
   let drawn = 0;
   const next = () => {

@@ -54,12 +54,14 @@ export const fromSources = both(({ igdb, wikipedia, wikidata, steam }: Links) =>
   <>Games, covers, critic averages and player ratings come from {igdb}. Critics of a port that came more than a year after the game don't count.</>,
   <>What single magazines and sites gave a game comes from {wikipedia} and {wikidata}. Our score takes their critics or IGDB's, whichever are more.</>,
   <>Review totals come from the Steam Web API by Valve: all languages and editions, without the periods that {steam} marks as off-topic, and also from people who didn't buy the game there. We never store a review or who wrote it.</>,
+  <>The filter for ages goes by the age ratings that IGDB lists, such as USK, PEGI and ESRB, and by Steam's where a game has none.</>,
   <>Awards, and names, years and links that IGDB doesn't have, come from {wikidata}.</>,
   <>Steam data is provided as is and as available, with all faults and without warranties of any kind, and Valve is not liable for any damages from its use. Steam and the Steam logo are trademarks of Valve Corporation. GoodPlay is not affiliated with or endorsed by Valve, IGDB or any other of these sources.</>,
 ], ({ igdb, wikipedia, wikidata, steam }) => [
   <>Spiele, Cover, Durchschnitte der Presse und Bewertungen der Spieler kommen von {igdb}. Kritiken zu einer Portierung, die mehr als ein Jahr nach dem Spiel kam, zählen nicht.</>,
   <>Was einzelne Magazine und Seiten einem Spiel gegeben haben, kommt aus {wikipedia} und {wikidata}. Unsere Wertung nimmt deren Kritiken oder die von IGDB, je nachdem, wo es mehr sind.</>,
   <>Die Zahlen der Rezensionen kommen aus der Steam Web API von Valve: alle Sprachen und Editionen, ohne die Zeiträume, die {steam} als themenfremd markiert, und auch von Leuten, die das Spiel nicht dort gekauft haben. Wir speichern nie eine Rezension oder wer sie geschrieben hat.</>,
+  <>Der Filter für das Alter richtet sich nach den Altersfreigaben, die bei IGDB stehen, etwa von USK, PEGI und ESRB, und wo ein Spiel keine hat, nach der von Steam.</>,
   <>Auszeichnungen sowie Namen, Jahre und Links, die IGDB nicht hat, kommen aus {wikidata}.</>,
   <>Die Daten von Steam werden so bereitgestellt, wie sie sind und wie sie verfügbar sind, mit allen Fehlern und ohne jede Gewähr. Valve haftet nicht für Schäden, die aus ihrer Nutzung entstehen. Steam und das Steam-Logo sind Marken der Valve Corporation. GoodPlay ist mit Valve, IGDB und den anderen Quellen nicht verbunden und wird von ihnen nicht unterstützt.</>,
 ]);

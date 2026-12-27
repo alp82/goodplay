@@ -8,16 +8,21 @@ test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incur
 
 /** Another one than the one that was lost. */
 const next = (page: Page) => page.locator(".planet canvas:not([data-lost])");
-type Card = Window & { givesBack?: () => void };
+type Card = Window & { givesBack?: () => void; losses?: number };
 
-/** The browser takes the graphics card away, as it does when a driver breaks. */
-const takesAway = (page: Page) => page.evaluate(() => {
+/** The browser takes the graphics card away, as it does when a driver breaks. `keeps`: no other canvas gets one either. */
+const takesAway = (page: Page, { keeps = false } = {}) => page.evaluate((isKept) => {
   const canvas = document.querySelector<HTMLCanvasElement>(".planet canvas")!;
   canvas.dataset.lost = "";
   const card = canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!;
-  (window as Card).givesBack = () => card.restoreContext();
+  const { getContext } = HTMLCanvasElement.prototype;
+  if (isKept) HTMLCanvasElement.prototype.getContext = () => null;
+  (window as Card).givesBack = () => {
+    HTMLCanvasElement.prototype.getContext = getContext;
+    card.restoreContext();
+  };
   card.loseContext();
-});
+}, keeps);
 const givesBack = (page: Page) => page.evaluate(() => (window as Card).givesBack!());
 
 /** Whether something is drawn where nothing else than the planet is, and not one color or nothing. */
@@ -35,8 +40,6 @@ for (const { path, title, name, pages } of [
     await expect.poll(() => isPainted(page)).toBe(true);
     await still(page);
     await takesAway(page);
-    // It comes back within moments, and never while the browser still tells of the loss.
-    await still(page);
     await givesBack(page);
     await expect(next(page)).toBeVisible();
     await expect.poll(() => isPainted(page)).toBe(true);
@@ -47,7 +50,7 @@ for (const { path, title, name, pages } of [
   journey(`where the browser keeps the graphics card, ${name} becomes the list, until it comes back`, [...pages], async ({ page }) => {
     await open(page, path);
     await expect.poll(() => isPainted(page)).toBe(true);
-    await takesAway(page);
+    await takesAway(page, { keeps: true });
     await expect(page.locator(".planet")).toBeHidden();
     await shows(page, title);
     await expect(covers(page).first()).toBeInViewport();
@@ -57,6 +60,58 @@ for (const { path, title, name, pages } of [
     await expect.poll(() => isPainted(page)).toBe(true);
     await expect(page).toHaveURL(path);
   });
+
+  journey(`${name} comes by itself where the browser has no graphics card for the first who asks`, [...pages], async ({ page }) => {
+    await page.addInitScript(() => {
+      const { getContext } = HTMLCanvasElement.prototype;
+      HTMLCanvasElement.prototype.getContext = () => {
+        HTMLCanvasElement.prototype.getContext = getContext;
+        (window as Card).losses = 1;
+        return null;
+      };
+    });
+    await open(page, path);
+    await expect(next(page)).toBeVisible();
+    expect(await page.evaluate(() => (window as Card).losses)).toBe(1);
+    await expect.poll(() => isPainted(page)).toBe(true);
+  });
+
+  // It is gone while the planet still makes its programs, or a moment later. The browser says nothing when there is one again, and has none for the first who asks.
+  for (const after of [0, 3]) {
+    journey(`${name} comes by itself when the browser takes the graphics card away ${after} pictures into its start, and once more later`, [...pages], async ({ page }) => {
+      await page.addInitScript((pictures) => {
+        const own = window as Card;
+        const { getContext } = HTMLCanvasElement.prototype;
+        let isRefused = false;
+        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, wish?: WebGLContextAttributes) {
+          // Only the planets wish for the strong one, and whoever looks whether there is any asks for nothing.
+          if (kind === "webgl2" && !wish && own.losses === 1 && !isRefused && !this.isConnected && !this.dataset.lost) {
+            isRefused = true;
+            return null;
+          }
+          const card = getContext.call(this, kind, wish) as WebGL2RenderingContext | null;
+          if (kind === "webgl2" && wish?.powerPreference && !own.losses) {
+            own.losses = 1;
+            this.dataset.lost = "start";
+            const takes = (left: number) => (left > 0 ? void requestAnimationFrame(() => takes(left - 1)) : card?.getExtension("WEBGL_lose_context")?.loseContext());
+            takes(pictures);
+          }
+          return card;
+        } as typeof getContext;
+      }, after);
+      await open(page, path);
+      await expect(next(page)).toBeVisible();
+      expect(await page.evaluate(() => (window as Card).losses)).toBe(1);
+      await expect.poll(() => isPainted(page)).toBe(true);
+      await expect(page).toHaveURL(path);
+      await fillsTheWindow(page);
+      await still(page);
+      await takesAway(page);
+      await expect(next(page)).toBeVisible();
+      await expect.poll(() => isPainted(page)).toBe(true);
+      await expect(page).toHaveURL(path);
+    });
+  }
 }
 
 for (const { path, name, pages } of [

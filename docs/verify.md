@@ -88,6 +88,7 @@ Below a failed row stands every place, and how to mend it. More about some:
 | `Picture: …` below `browser` | That is what stood on the screen. The line after it runs that test alone |
 | `Tab never comes to …`, `… doesn't show that it has the focus` | Look at it with the keyboard alone. `:focus-visible` in `app/app.css` draws the frame, so something takes it away or covers it |
 | `Exhausted GL driver options`, in Firefox only | `xvfb-run --auto-servernum npm run verify` |
+| The same with `EGL_LOAD_3` | Install EGL: `libegl1` and `libgles2` on Ubuntu |
 | `The browsers that look at the pages aren't on this computer` | `npx playwright install chromium firefox webkit` |
 | `No end after 600 s: a page hangs, or …` | Run that part alone. If it ends here, GitHub has too much to look at on one computer: raise `SHARES` in `verify/parts.ts` |
 | `outside of any test: …` | A program died, or an error came when nobody waited for it any more. The place below says where |

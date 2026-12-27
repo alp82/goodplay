@@ -40,7 +40,7 @@ describe("what is due", () => {
     const first = await run();
     expect(await sql`select from account_tries where key = 'expired'`).toHaveLength(0);
     expect(first.state).toBe("done");
-    expect(stepsOf(first)).toEqual(["backup", "full", "wikidata", "wikipedia", "rebuild", "steam", "tidy"]);
+    expect(stepsOf(first)).toEqual(["backup", "full", "wikidata", "wikipedia", "rebuild", "store", "steam", "tidy"]);
     expect(await listed()).toBeGreaterThan(20);
     expect((await sql`select from external_ids where source = 'wikidata' and decision = 'verified'`).length).toBeGreaterThan(3);
     expect(await sql`select from observations where source = 'steam' and ended_at is null`).toHaveLength(17);
@@ -48,7 +48,7 @@ describe("what is due", () => {
     pass(HOUR);
     expect(await run()).toMatchObject({ state: "done", steps: [] });
     expect(await sql`select state, (select count(*)::int from upkeep_steps where run_id = r.id) as steps from upkeep_runs r order by id`).toEqual([
-      { state: "done", steps: 7 }, { state: "done", steps: 0 },
+      { state: "done", steps: 8 }, { state: "done", steps: 0 },
     ]);
   });
 
@@ -216,7 +216,7 @@ describe("the audit", () => {
 
   test("follows each rebuild, and doesn't start again while nothing has changed", async () => {
     const { run, pass } = await realWorld();
-    expect(stepsOf(await run())).toEqual(["backup", "full", "wikidata", "wikipedia", "rebuild", "audit", "steam", "tidy"]);
+    expect(stepsOf(await run())).toEqual(["backup", "full", "wikidata", "wikipedia", "rebuild", "audit", "store", "steam", "tidy"]);
     pass(HOUR);
     expect(await run()).toMatchObject({ state: "done", steps: [] });
     expect(await audits()).toBe(1);
@@ -296,7 +296,7 @@ describe("several at once", () => {
     expect(await listed()).toBe(0);
     igdb.interfere = null;
     pass(60_000);
-    expect(stepsOf(await run())).toEqual(["full", "wikidata", "wikipedia", "rebuild", "steam", "tidy"]);
+    expect(stepsOf(await run())).toEqual(["full", "wikidata", "wikipedia", "rebuild", "store", "steam", "tidy"]);
     expect(await sql`select count(*)::int as n from imports`).toEqual([{ n: 1 }]);
   });
 });
@@ -308,12 +308,13 @@ describe("the status", () => {
     pass(5 * HOUR);
     const { ok, lines } = await asReal(() => describeStatus(sql, now()));
     expect(ok).toBe(true);
-    expect(lines).toHaveLength(11);
+    expect(lines).toHaveLength(12);
     expect(lines[0]).toBe("All is well.");
     expect(lines[2]).toMatch(/^IGDB, everything\s+5 h ago\s+next in 7 days\s+0 gone, 39 stored, \d+ requests$/);
     expect(lines[6]).toMatch(/^Wikipedia\s+5 h ago\s+next in 7 days\s+4 read, 4 listed, \d+ requests$/);
-    expect(lines[9]).toMatch(/^Steam totals\s+5 h ago\s+nothing to do\s+17 games, 0 due, oldest total 5 h ago$/);
-    expect(lines[10]).toMatch(/^Last run\s+5 h ago\s+done, 7 steps/);
+    expect(lines[9]).toMatch(/^Steam shop\s+5 h ago\s+nothing to do\s+14 ages, 16 asked, 1 calls, 14 german$/);
+    expect(lines[10]).toMatch(/^Steam totals\s+5 h ago\s+nothing to do\s+17 games, 0 due, oldest total 5 h ago$/);
+    expect(lines[11]).toMatch(/^Last run\s+5 h ago\s+done, 8 steps/);
   });
 
   test("says that upkeep never ran, and later that it stopped running", async () => {

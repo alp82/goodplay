@@ -4,7 +4,7 @@ import { anyMailbox, expect, fail, journey, open, type Page, signIn, still, test
 test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/));
 
 /** Everything in the line that can be chosen, in its order. */
-const CHOICES = [".pc-open", "line-words", "line-kind", "line-platform", "line-years", "line-play", "line-score"].map((one) => (one.startsWith(".") ? `.line-slots ${one}` : `.line-slots [popovertarget="${one}"]`));
+const CHOICES = [".pc-open", "line-words", "line-kind", "line-platform", "line-years", "line-play", "line-age", "line-score"].map((one) => (one.startsWith(".") ? `.line-slots ${one}` : `.line-slots [popovertarget="${one}"]`));
 const LONG = "/top-games?genre=role-playing-rpg&from=2015&to=2020";
 
 /** The sign before a word is drawn by the styles, so only they know whether it is there. */
@@ -22,7 +22,7 @@ async function haveStrongComputer(page: Page): Promise<void> {
 }
 
 journey("each choice in the line has a sign of its own, and its name stays a word", ["charts", "games", "feel"], async ({ page }) => {
-  for (const [address, choices] of [["/top-games", CHOICES], ["/games", CHOICES], ["/feel/farming", CHOICES.filter((one) => /pc-open|platform|years|play/.test(one))]] as const) {
+  for (const [address, choices] of [["/top-games", CHOICES], ["/games", CHOICES], ["/feel/farming", CHOICES.filter((one) => /pc-open|platform|years|play|age/.test(one))]] as const) {
     await open(page, address);
     const seen = await signs(page, choices.join());
     expect(seen.filter(({ isSeen }) => isSeen), address).toHaveLength(choices.length);

@@ -157,6 +157,13 @@ async function prepare(context: BrowserContext, browserName: string, address: st
     return route.fulfill(body ? { contentType: "image/svg+xml", body } : { status: 404 });
   });
   await context.addInitScript(openEyes);
+  // Firefox tells a test of every error only that it is one, and never which.
+  if (browserName === "firefox") {
+    await context.addInitScript(() => {
+      const { error } = console;
+      console.error = (...said: unknown[]) => error(...said.map((one) => (one instanceof Error ? `${one.name}: ${one.message}` : one)));
+    });
+  }
   await context.setExtraHTTPHeaders({ [NETWORK]: anyNetwork() });
 }
 

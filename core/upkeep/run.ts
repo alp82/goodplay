@@ -8,6 +8,7 @@ import { type Sources, type StepResult, WORK } from "./steps.ts";
 
 /** A step that has just ended isn't started again at once, or a mistake in its schedule would keep it going for ever. */
 const REST = 5 * MINUTE;
+const IN_TURNS: StepName[] = ["store", "steam"];
 
 export interface UpkeepOptions {
   sql: Database;
@@ -85,7 +86,7 @@ async function work(options: UpkeepOptions): Promise<UpkeepReport> {
     const report = await doStep(step, { sql, sources, backups, now, signal, log, trust: accept.includes(step) }, run);
     steps.push(report);
     // Steam works in turns of half an hour, with as many of them as it takes.
-    if (step !== "steam" || report.state !== "done" || !report.counts.calls) endedAt.set(step, now().getTime());
+    if (!IN_TURNS.includes(step) || report.state !== "done" || !report.counts.calls) endedAt.set(step, now().getTime());
     log(describe(report));
     if (report.error?.startsWith(HANGS)) {
       // Its work still goes on somewhere in this program, so nothing else may start in it.
