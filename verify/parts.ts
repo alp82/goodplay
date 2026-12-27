@@ -1,6 +1,6 @@
 export const BROWSERS = ["chromium", "firefox", "webkit"];
 /** GitHub's computers are slow, so one never gets all looks of a browser. More shares make the check quicker, and .github/workflows/verify.yml names each. */
-const SHARES = 2;
+const SHARES = 4;
 
 /** What one computer looks at, such as the first of two shares of all looks in Firefox. */
 export interface Share {
