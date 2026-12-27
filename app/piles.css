@@ -837,6 +837,9 @@ body:has(.page:not([data-lies]) .taste-start) .taste-note:not([data-whole]) butt
     gap: 6px;
     padding: 0 9px;
     font-size: 0.8125rem;
+    &:lang(de) {
+      font-stretch: 88%;
+    }
   }
   .bring-steam small {
     font-size: 0.6875rem;

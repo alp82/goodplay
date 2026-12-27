@@ -73,6 +73,9 @@
 @media (max-width: 760px) {
   .way-says {
     max-width: calc(100vw - 48px);
+    &:lang(de) {
+      font-stretch: 90%;
+    }
   }
   [data-scene] .game-side::before {
     inset-inline: -16px;
