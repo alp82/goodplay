@@ -150,7 +150,9 @@ function germanTitle(query: CatalogQuery, options: FilterOptions, feeling = ""):
   ];
   if (feeling && !isLike) others.push({ text: feeling });
   const behind = listed(others, feeling.includes(" und ") ? ", " : " und ");
-  return [...phrases.flatMap((phrase, at) => (at === 0 ? phrase : [{ text: " " }, ...phrase])), ...(behind.length > 0 ? [{ text: ": " }, ...behind] : [])];
+  const title = phrases.flatMap((phrase, at) => (at === 0 ? phrase : [{ text: " " }, ...phrase]));
+  // The colon belongs to the word before it. Alone it could begin a line.
+  return behind.length === 0 ? title : [...title.with(-1, { ...title.at(-1)!, text: `${title.at(-1)!.text}:` }), { text: " " }, ...behind];
 }
 
 export const titleOf = LANGUAGE === "de" ? germanTitle : englishTitle;

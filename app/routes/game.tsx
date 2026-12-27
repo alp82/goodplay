@@ -40,11 +40,14 @@ import { longestPiece, room } from "../wall/letters.ts";
 import { LANGUAGE } from "../../core/language.ts";
 import { traitName } from "../feel/names.server.ts";
 import { langOf, summaryOf } from "../components/summary.ts";
+import { regionName } from "../texts/regions.ts";
 import { saidDate } from "../texts/date.ts";
 import { scoreWorks } from "../texts/frame.tsx";
 import * as say from "../texts/game.ts";
 import type { Route } from "./+types/game";
 import "../feel.css";
+
+const ownRegion = (region: ReturnType<typeof planet.regionOf>) => region && { name: region.name === null ? null : regionName(region.name) };
 
 export async function loader({ params, url, request, context }: Route.LoaderArgs) {
   const side = readSide(url.searchParams);
@@ -59,7 +62,7 @@ export async function loader({ params, url, request, context }: Route.LoaderArgs
   const { game, similar } = lookup.page;
   context.set(sharedGame, { id: game.id, name: game.name, coverImageId: game.coverImageId, erotic: lookup.erotic });
   const [areas, why] = await Promise.all([ownAreas(sql, game.id), alike(sql, game.id, similar.map((other) => other.id))]);
-  return { ...lookup.page, areas, why, region: planet.regionOf(game.id), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
+  return { ...lookup.page, areas, why, region: ownRegion(planet.regionOf(game.id)), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
 }
 
 /** The page names the reader's own language and age rating, so nobody else may be sent the same copy. */

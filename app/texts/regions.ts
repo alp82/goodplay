@@ -1,7 +1,7 @@
 import { both } from "../../core/language.ts";
 
 /** What the parts of the planet of all games are called in German. Their English names come with its map (`core/planet/names.ts`). What is missing here is called the same. */
-const GERMAN: Record<string, string> = both({}, {
+const GERMAN = new Map(Object.entries<string>(both({}, {
   Deckbuilders: "Deckbuilder", "Bullet hell": "Bullet Hell", "Run and gun": "Run and Gun", "Boomer shooters": "Boomer Shooter", "Tactical shooters": "Taktik-Shooter", "Hero shooters": "Hero-Shooter",
   "Military shooters": "Militär-Shooter", "Looter shooters": "Loot-Shooter", "Extraction shooters": "Extraction-Shooter", "Battle royale": "Battle Royale", "Arena shooters": "Arena-Shooter",
   "Immersive sims": "Immersive Sims", "Stylish action": "Stylische Action", "Hack and slash": "Hack and Slay", "Beat ’em ups": "Prügelspiele", "One against a thousand": "Einer gegen Tausend",
@@ -14,12 +14,12 @@ const GERMAN: Record<string, string> = both({}, {
   "Little lives": "Kleine Leben", Farms: "Bauernhöfe", "Everyday jobs": "Normale Jobs", "Driving for real": "Fahren wie in echt", Flight: "Fliegen", Spaceships: "Raumschiffe",
   "Real racing": "Echter Rennsport", "Arcade racing": "Arcade-Rennen", "Cars with guns": "Autos mit Waffen", "Boards and stunts": "Bretter und Stunts", Sports: "Sport", "Wild sports": "Wilder Sport",
   "Survival horror": "Survival-Horror", "Psychological horror": "Psychohorror", "Hide and don’t breathe": "Verstecken und Luft anhalten", "One hunts, all run": "Einer jagt alle",
-  "Visual novels": "Visual Novels", "Playable dramas": "Spielbare Dramen", "Quiet walks": "Stille Spaziergänge", "Point and click": "Point-and-Click", "Text adventures": "Textadventures",
+  "Visual novels": "Visual Novels", "Playable dramas": "Spielbare Dramen", "Quiet walks": "Stille Spaziergänge", "Text adventures": "Textadventures",
   Detectives: "Detektive", "Escape rooms": "Escape Rooms", "Hidden objects": "Wimmelbilder", "Liars at the table": "Lügner am Tisch", "Party games": "Partyspiele",
   "Chaos with friends": "Chaos mit Freunden", Rhythm: "Rhythmus", "Match three": "3-Gewinnt", "Falling blocks": "Fallende Blöcke", "Block pushing": "Schieberätsel", Words: "Wörter",
   "Logic puzzles": "Logikrätsel", "Physics puzzles": "Physikrätsel", "First-person puzzles": "Rätsel in Ego-Sicht", Programming: "Programmieren", "Card battles": "Kartenkämpfe",
   "Board games": "Brettspiele", Pinball: "Flipper", "Idle games": "Idle-Spiele", "Endless runners": "Endless Runner", Mazes: "Labyrinthe", "Waves from above": "Wellen von oben", Learning: "Lernen",
-  "Quiz shows": "Quizshows", Typing: "Tippen", "Boss rush": "Boss Rush", "Twin-stick shooters": "Twin-Stick-Shooter", "On rails": "Auf Schienen", Hordes: "Horden",
+  "Quiz shows": "Quizshows", Typing: "Tastaturspiele", "Boss rush": "Boss Rush", "Twin-stick shooters": "Twin-Stick-Shooter", "On rails": "Auf Schienen", Hordes: "Horden",
   "Action roguelikes": "Action-Roguelikes", "Real war": "Echter Krieg", Tanks: "Panzer", "Sea battles": "Seeschlachten", "Space battles": "Raumschlachten", Artillery: "Artillerie",
   "Lane battles": "Lane-Battler", Politics: "Politik", Trade: "Handel", "Open roads": "Freie Straßen", "Street racing": "Straßenrennen", "Future racing": "Zukunftsrennen",
   "Racing from above": "Rennen von oben", Bikes: "Motorräder", "Boxing and wrestling": "Boxen und Wrestling", Medals: "Medaillen", "Trading cards": "Sammelkarten", "Making music": "Musikmachen",
@@ -39,6 +39,6 @@ const GERMAN: Record<string, string> = both({}, {
   "The Second World War": "Zweiter Weltkrieg", "Rome and Greece": "Rom und Griechenland", "The Middle Ages": "Mittelalter", Decorating: "Einrichten", "Dressing up": "Verkleiden", Chess: "Schach",
   Romance: "Romantik", "Black humor": "Schwarzer Humor", Insects: "Insekten", "Power and politics": "Macht und Politik", Wonder: "Staunen", "Zoos and parks": "Zoos und Parks", Toys: "Spielzeug",
   Faith: "Glaube", Nature: "Natur", "Other worlds": "Andere Welten", "Bending time": "Verbogene Zeit", "The far future": "Ferne Zukunft", "City life": "Stadtleben",
-});
+})));
 
-export const regionName = (name: string): string => GERMAN[name] ?? name;
+export const regionName = (name: string): string => GERMAN.get(name) ?? name;

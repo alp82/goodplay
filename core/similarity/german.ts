@@ -1,7 +1,7 @@
 import { both } from "../language.ts";
 
 /** What two games share, by its English label (`vocabulary.ts`). What is missing here is called the same in both languages. */
-const GERMAN: Record<string, string> = both({}, {
+const GERMAN = new Map(Object.entries<string>(both({}, {
   "shoot 'em up": "Shoot ’em up", "bullet hell": "Bullet Hell", "bullet heaven": "Bullet Heaven", "twin-stick shooter": "Twin-Stick-Shooter", "run and gun": "Run and Gun",
   "rail shooter": "Rail-Shooter", "first-person shooter": "Ego-Shooter", "third-person shooter": "Third-Person-Shooter", "top-down shooter": "Top-down-Shooter", "boomer shooter": "Boomer Shooter",
   "looter shooter": "Loot-Shooter", "arena shooter": "Arena-Shooter", "movement shooter": "Movement-Shooter", "extraction shooter": "Extraction-Shooter", "tactical shooter": "Taktik-Shooter",
@@ -80,6 +80,6 @@ const GERMAN: Record<string, string> = both({}, {
   fighting: "Kämpfen", racing: "Rennen", pinball: "Flipper", fantasy: "Fantasy", adventure: "Abenteuer", arcade: "Arcade", simulator: "Simulation", strategy: "Strategie", action: "Action",
   "non-fiction": "Sachthemen", multiplayer: "Mehrspieler", "first person": "Ego-Sicht", "third person": "Third-Person", "bird view / isometric": "Vogelperspektive", "side view": "Seitenansicht",
   text: "Text", auditory: "Klang",
-});
+})));
 
-export const sharedName = (label: string): string => GERMAN[label] ?? label;
+export const sharedName = (label: string): string => GERMAN.get(label) ?? label;
