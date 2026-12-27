@@ -48,15 +48,20 @@ async function meaningOf(sql: Database, text: string, typed: string, german: Ger
   return named ? { ...NOBODY, more: [{ ...named, degree: null }] } : understand(sql, text, { isTranslated });
 }
 
+/** What a text says, in whatever language. `rest` is all of it but the company, the platform and the years. */
+async function heard(sql: Database, text: string, year: number | undefined, german: German | null): Promise<{ rest: string; within: Within; understood: Understood; isTranslated: boolean }> {
+  const english = german && (await inEnglish(sql, text, german.reader));
+  const { rest, ...among } = findAmongFew(english ?? text, year);
+  const understood = await meaningOf(sql, rest, text, german, english !== null);
+  return { rest, understood, within: { ...among, play: among.play ?? understood.among.play }, isTranslated: english !== null };
+}
+
 /** Reads a search. Whatever it finds in the words, they can be a name as well. */
 export async function readText(sql: Database, text: string, year?: number, german: German | null = null): Promise<Reading> {
   const whole = normalizeName(text);
   if (whole === "") return NOTHING;
-  const english = german && (await inEnglish(sql, text, german.reader));
-  const { rest, ...among } = findAmongFew(english ?? text, year);
-  const understood = await meaningOf(sql, rest, text, german, english !== null);
-  const { like, called, more, less, never, left } = understood;
-  const within: Within = { ...among, play: among.play ?? understood.among.play };
+  const { rest, within, understood, isTranslated } = await heard(sql, text, year, german);
+  const { like, called, more, less, never } = understood;
   const isSaid = Object.values(within).some((said) => said !== null);
   const isAlike = like.length > called.length;
   const wished = { more: more.filter(notSaidBy(within)), less, never };
@@ -64,11 +69,11 @@ export async function readText(sql: Database, text: string, year?: number, germa
   const genres = isAlike || less.length + never.length > 0 ? [] : genresIn(rest);
   if (!isSaid && !isAlike && wishes + genres.length === 0) return NOTHING;
   const isGenre = wishes === 0 && genres.length > 0;
-  const names = isGenre ? [] : [...called, ...left.filter((word) => !within.play || !PLAY_WORDS.test(normalizeName(word)))];
+  const names = isGenre ? [] : namesIn(understood, within);
   // One thing with a name of its own, such as "open world" or "Super Nintendo", is that thing.
   const things = (isGenre ? genres.length : wishes) + names.length + (isSaid ? 1 : 0);
-  if (await isName(sql, whole, things)) return NOTHING;
-  if (things === 1 && english === null && (await isKnownWord(sql, more[0]))) return NOTHING;
+  // Nobody typed the English word that a German one was read as.
+  if (await isName(sql, whole, things, isTranslated ? undefined : more[0])) return NOTHING;
   return {
     within: isSaid ? within : null, isAlike,
     wishes: isAlike || wishes > 0 ? { like: isAlike ? like : [], ...wished } : null,
@@ -77,10 +82,14 @@ export async function readText(sql: Database, text: string, year?: number, germa
   };
 }
 
+/** What is left to look for in names. */
+const namesIn = ({ called, left }: Understood, { play }: Within): string[] => [...called, ...left.filter((word) => !play || !PLAY_WORDS.test(normalizeName(word)))];
+
 /** Whether a text that could mean several things is the name of a game that people know. */
-async function isName(sql: Database, whole: string, things: number): Promise<boolean> {
+async function isName(sql: Database, whole: string, things: number, only: Understood["more"][number] | undefined): Promise<boolean> {
   const known = await knownBy(sql, whole);
-  return (known.whole ?? 0) >= FAMOUS || (things > 1 && whole.includes(" ") && (known.inside ?? 0) >= KNOWN);
+  if ((known.whole ?? 0) >= FAMOUS) return true;
+  return things > 1 ? whole.includes(" ") && (known.inside ?? 0) >= KNOWN : things === 1 && isKnownWord(sql, only);
 }
 
 /** Whether another word for something is far better known from the name of a game. */

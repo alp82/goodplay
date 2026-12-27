@@ -50,9 +50,9 @@ describe.each(addresses)("/de%s", (path) => {
   test("has no English sentence", async () => {
     const [before, now] = await Promise.all([pageOf(english, path), pageOf(german, inGerman(path))]);
     expect(now).toContain('<html lang="de"');
-    const known = new Set(textsOf(before));
-    expect(known.size).toBeGreaterThan(5);
-    expect(textsOf(now).filter((text) => known.has(text) && !mayBe(text)), "Give it a German text with both(): docs/recipes/language.md").toEqual([]);
+    const inBefore = new Set(textsOf(before));
+    expect(inBefore.size).toBeGreaterThan(5);
+    expect(textsOf(now).filter((text) => inBefore.has(text) && !mayBe(text)), "Give it a German text with both(): docs/recipes/language.md").toEqual([]);
   });
 
   test("leads only to German pages, and to the same one in English", async () => {

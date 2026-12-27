@@ -1,6 +1,5 @@
 import { germanTitles } from "../../core/catalog/german-titles.ts";
-import type { GermanReader } from "../../core/feel/german.ts";
-import { readGerman } from "../../core/feel/german.ts";
+import { type GermanReader, readGerman } from "../../core/feel/index.ts";
 import { LANGUAGE } from "../../core/language.ts";
 import { sql } from "../database.server.ts";
 import { NAMES } from "./names.server.ts";
