@@ -385,6 +385,12 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `BEST_KNOWN` | 450 | Somebody can only judge a game they know | taste |
 | `AT_FIRST` | 100, 4 | The first table has only what nearly everybody has heard of | taste |
 
+### `app/taste/imported.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `WAITS` | 30 days | Nobody sees the games that [wait after signing out](accounts.md#games-that-wait), so they can't stay for ever. The privacy page promises it | accounts-list |
+
 ### `app/taste/steam.server.ts`
 
 | Name | Value | Why | Held by |

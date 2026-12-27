@@ -1,3 +1,4 @@
+import { isRevision } from "./changes.ts";
 import { isId, isRecord } from "./verdicts.ts";
 
 /** One snapshot, separate from the form that teaches a taste. These are
@@ -27,14 +28,14 @@ export const MOST_IMPORTED = 50_000;
 export const NO_STEAM: SteamList = { revision: 0, games: [] };
 
 export function readSteamList(from: unknown, most = MOST_IMPORTED): SteamList | null {
-  if (!isRecord(from) || !isWithin(from.revision, 0, 2 ** 31 - 1) || !Array.isArray(from.games) || from.games.length > most || !from.games.every(isImported)) return null;
+  if (!isRecord(from) || !isRevision(from.revision) || !Array.isArray(from.games) || from.games.length > most || !from.games.every(isImported)) return null;
   const { revision, games } = from;
   return new Set(games.map(([id]) => id)).size === games.length ? { revision, games: byTime(games) } : null;
 }
 
-const isWithin = (value: unknown, least: number, most: number): value is number => Number.isSafeInteger(value) && (value as number) >= least && (value as number) <= most;
+const isUpTo = (most: number, value: unknown) => Number.isSafeInteger(value) && (value as number) > 0 && (value as number) <= most;
 const isImported = (entry: unknown): entry is Imported =>
-  Array.isArray(entry) && entry.length === 3 && isId(entry[0]) && isWithin(entry[1], 1, MOST_IMPORTED * 0xffff_ffff) && isWithin(entry[2], 1, 8.64e15);
+  Array.isArray(entry) && entry.length === 3 && isId(entry[0]) && isUpTo(MOST_IMPORTED * 0xffff_ffff, entry[1]) && isUpTo(8.64e15, entry[2]);
 
 const byTime = (games: Imported[]) => games.sort((a, b) => b[1] - a[1]);
 

@@ -28,8 +28,9 @@ const isFor = (link: { account: string }, asked: Link, account: string): asked i
 /** What an account has from Steam, when nothing was sent. What waits here was decided with the older list, so it has to say that. */
 function seen(here: BrowserSteam, there: SteamAnswer | undefined): BrowserSteam {
   if (!there || there.revision <= here.revision || toSend(here)) return here;
-  const { written: _, ...waits } = here;
-  return { ...waits, revision: there.revision, games: there.games };
+  const { change } = here;
+  // Trying it again has to add from now on. It would replace what somebody brought elsewhere since.
+  return { revision: there.revision, games: there.games, ...(change && { change: { ...change, problem: "changed" } }) };
 }
 
 /**

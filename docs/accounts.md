@@ -41,13 +41,24 @@ Steam speaks OpenID 2.0, which better-auth doesn't. [`steam.ts`](../core/account
 
 Valve puts the number in its return query. The server immediately redirects with just the random trip selector, with no referrer and no caching. A fresh cookie for that trip lets the returning page claim the call once. Only the worker holds the number, for up to 30 seconds before the call. Both POSTs check the tab’s catalog stamp. The tab also checks the GoodPlay visit it left with, in case another person signed in while it was away. [Deployment and limits](going-online.md#importing-steam-games).
 
-The [imported group](taste.md#connect-steam) is separate from opinions and states. `goodplay.steam` belongs to the guest or the current account. The browser stores only catalog game numbers, minutes and import dates, with the owner and sync information. Signing out or changing accounts clears that copy, except for a change that the account hasn’t confirmed. That waits unseen for the same account, as opinions do. Another account signing in there clears it. Signing in combines guest and account games. Joining accounts also takes the union, with the latest import for each game. Disconnecting Steam clears the import. Deleting the account deletes its list.
+The [imported group](taste.md#connect-steam) is separate from opinions and states. `goodplay.steam` belongs to the guest or the current account. The browser stores only catalog game numbers, minutes and import dates, with the owner and sync information. Signing out or changing accounts clears that copy, except for a change that the account hasn’t confirmed. That [waits](#games-that-wait) unseen for the same account. Signing in combines guest and account games. Joining accounts also takes the union, with the latest import for each game. Disconnecting Steam clears the import. Deleting the account deletes its list.
 
 Only the site’s list sync explicitly asks for this group. [The exchange](../core/accounts/imported.ts) locks the same list row and uses a separate revision, even for an empty group. A device with an earlier revision takes the current copy, so it cannot put a removed group back. Every import, removal and Undo is one [change](../app/taste/imported.ts) beside the account’s games. It is sent after the opinions, in a question of its own, and never holds them back. The browser keeps it until the server confirms its number. Games that an import wouldn’t bring today are left out, those in the account too. Only a malformed upload is refused as a whole.
 
 Otherwise the answer has the account’s games as they are, and a `problem`: `off` without the Steam key, `full` above 50,000 games, `changed` after a removal, a disconnect or more than one change elsewhere. Your games says so, with “Try again” and “Leave them out”. Without an answer the change is sent again by itself. Trying again after `changed` adds the games to what the account has now.
 
+Trying an import or an Undo again replaces only while the account’s games are the ones from before. As soon as they have changed the reason is `changed`, whatever it was, so nothing newer is replaced. “Remove Steam games” and, without an answer, “Leave them out” are decisions: they remember every game that the account could have by then, and hold until it has another one. “Leave them out” goes back to what the account had. After a disconnect elsewhere neither brings anything back.
+
 A removal has an Undo once it is confirmed, in the tab where it was pressed, whichever tab sent it. It belongs to the same account and visit. The server checks the revision again before it restores any games. The normal list reader and [AI apps](mcp.md) see only the ordinary list. An app’s opinion or state hides a game from the imported group. Removing the last word reveals it again. Backups use the same IGDB numbers as for opinions, to survive a catalog replacement.
+
+#### Games that wait
+
+- **What:** an import, a union, an Undo or a removal that the account hadn’t confirmed when somebody signed out or their session ended.
+- **Where:** in `goodplay.steam` of that browser only. No page shows them.
+- **For whom:** the account that they belong to, also after it has become part of another one. When it signs in there, Your games shows them. Another account signing in there deletes them, and so does deleting the account in that browser.
+- **How long:** 30 days from signing out. The first page opened there after that deletes them without a word. A browser that nobody opens keeps them until then.
+
+A removal or disconnect elsewhere reaches a browser only when the site is opened there again. It doesn’t delete games that wait. After it they join only if somebody presses “Try again”. The [privacy page](../app/routes/privacy.tsx) promises all of this, so change both together.
 
 ## One list on every device
 

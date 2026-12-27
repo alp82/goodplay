@@ -103,15 +103,16 @@ const FIRST_STEAM = 24;
 const STEAM_BATCH = 500;
 
 function FromSteam({ form }: { form: TasteForm }) {
-  const { steam: { games, change } } = useTaste();
+  const { steam: { games, change, known = [] } } = useTaste();
+  const waits = change && waitsText(known, change);
   const [limit, setLimit] = useState(FIRST_STEAM);
   const remaining = useMemo(() => fromSteam(games, form), [form, games]);
   const next = limit === FIRST_STEAM ? STEAM_BATCH : limit + STEAM_BATCH;
   const batches = Math.ceil(Math.min(limit, remaining.length) / STEAM_BATCH);
-  if (!games.length) return change?.problem && (
+  if (!games.length) return waits && (
     <section className="said-list steam-list" aria-label="From Steam">
       <h2><SteamIcon /> From Steam</h2>
-      <NotKept change={change} />
+      <NotKept change={change}>{waits}</NotKept>
     </section>
   );
   const latest = games.reduce((last, [, , at]) => Math.max(last, at), 0);
@@ -124,7 +125,7 @@ function FromSteam({ form }: { form: TasteForm }) {
         <p><SteamCredit /> · Imported <time>{date}</time></p>
         <button type="button" className="pill" onClick={() => removeSteam(ownList)} data-stop="">Remove Steam games</button>
       </div>
-      {change?.problem && <NotKept change={change} />}
+      {waits && <NotKept change={change}>{waits}</NotKept>}
       {!remaining.length && <p>All your Steam games are already on your list.</p>}
       {Array.from({ length: batches }, (_, at) => (
         <SteamBatch key={at} entries={remaining.slice(at * STEAM_BATCH, Math.min(limit, (at + 1) * STEAM_BATCH))} at={at} />
@@ -141,10 +142,10 @@ function FromSteam({ form }: { form: TasteForm }) {
 }
 
 /** The account doesn't have them, and this browser keeps them until somebody has decided. */
-function NotKept({ change }: { change: SteamChange }) {
+function NotKept({ change, children }: { change: SteamChange; children: string }) {
   return (
     <div className="steam-details">
-      <p>{waitsText(change)}</p>
+      <p>{children}</p>
       <span>
         <button type="button" className="pill" onClick={() => retrySteam(ownList)} data-stop="">Try again</button>
         <button type="button" className="pill" onClick={() => dropSteam(ownList)} data-stop="">{change.is === "undo" || !change.games.length ? "Leave it as it is" : "Leave them out"}</button>

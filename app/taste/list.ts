@@ -30,7 +30,7 @@ export interface Step {
    * Takes back what it did to the games from Steam, see `steam-steps.ts`. Null
    * when they have changed since. Only the tab where it was pressed has this.
    */
-  back?: (now: Kept) => BrowserSteam | null;
+  back?: { to: (now: Kept) => BrowserSteam | null; tooLate: string };
   /** The last word about a game came with it, and goes with it. */
   hasWord?: boolean;
   /** There is nothing to take back about it, such as when it took something back itself. */
@@ -40,8 +40,8 @@ export interface Step {
 }
 
 export interface ListState {
-  /** What the pages show, and what the account hasn't confirmed. */
-  steam: SteamList & Pick<BrowserSteam, "change">;
+  /** What the pages show, and what the account hasn't confirmed. Beside that stands what the account has, as far as `known`. */
+  steam: SteamList & Pick<BrowserSteam, "change"> & { known?: Imported[] };
   form: TasteForm;
   /** By the number of the game: the opinion, or "want" for a game without one that they want to play. */
   verdicts: ReadonlyMap<number, Verdict>;
@@ -126,20 +126,20 @@ export class OwnList {
     if (number !== undefined && (!step || number !== step.number || step.undone)) return;
     if (!this.current(link)) return this.reread(null);
     const now = this.#now();
-    if (step?.back) return this.#goBack(now, step.back(now), step.hasWord ? this.#taken.pop() : undefined);
+    if (step?.back) {
+      const steam = step.back.to(now);
+      const word = step.hasWord && this.#taken.pop();
+      if (!steam) return this.#keep(now, { says: step.back.tooLate, undone: true });
+      const form = (word && takeBack(now.form, word)) || now.form;
+      // With an account it is said when it has counted.
+      return this.press(() => ({ next: { form, link: this.#noted(now, form), steam }, says: now.link ? undefined : { says: "Taken back", undone: true } }));
+    }
     for (let word = this.#taken.pop(); word; word = this.#taken.pop()) {
       const form = takeBack(now.form, word);
       if (form) return this.#keep({ ...now, form, link: this.#noted(now, form) }, { says: "Taken back", about: step?.about ?? null, undone: true });
       if (number !== undefined) break;
     }
     this.#clear();
-  }
-
-  #goBack(now: Kept, steam: BrowserSteam | null, word?: Taken) {
-    if (!steam) return this.#keep(now, { says: "Too late, your Steam games have changed.", undone: true });
-    const form = (word && takeBack(now.form, word)) || now.form;
-    // With an account it is said when it has counted.
-    this.press(() => ({ next: { form, link: this.#noted(now, form), steam }, says: now.link ? undefined : { says: "Taken back", undone: true } }));
   }
 
   /** The note was read, or its time is over. Taking back still works from the keyboard. */
@@ -160,7 +160,7 @@ export class OwnList {
     if (this.#alone) this.#alone = now;
     // Another tab can have been the one that heard what became of something pressed here.
     const news = this.#news(now);
-    this.#show(now, news ?? (this.state.step?.back?.(now) ? "same" : null));
+    this.#show(now, news ?? (this.state.step?.back?.to(now) ? "same" : null));
   }
 
   // The account
@@ -262,7 +262,7 @@ export const isSameLink = (one: Link | null, other: Link | null) =>
 const stateOf = ({ form, link, steam = NO_STEAM }: Kept): ListState => {
   const { revision, change }: BrowserSteam = steam;
   return {
-    ...NOTHING, form, link, steam: { revision, games: shownSteam(steam), ...(change && { change }) },
+    ...NOTHING, form, link, steam: { revision, games: shownSteam(steam), ...(change && { change, known: steam.games }) },
     verdicts: new Map(form.games.map(({ id, verdict }) => [id, verdict])), states: new Map(form.states?.map(({ id, state }) => [id, state])),
   };
 };

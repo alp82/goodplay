@@ -6,21 +6,32 @@ import { isSameLink, type Link, type ListState, type News, type OwnList } from "
 import { backTo, removedText } from "../taste/steam-steps.ts";
 import type { Kept } from "../taste/storage.ts";
 import { end, swap } from "./depart.ts";
-import { type Joined, joinedText, move, SEE_WHY } from "./joined.ts";
+import { type Joined, joinedText, move, SEE_WHY, stillHolds } from "./joined.ts";
 
 const REASONS: Record<Problem, string> = {
   offline: " yet, because there was no answer",
   off: ", because imports are off right now",
   full: ", because there would be too many",
-  changed: ", because yours changed on another device",
+  changed: ", because your account has changed since",
 };
 /** What the account doesn't have, or still has, and why. */
-export function waitsText({ is, games: { length }, problem }: SteamChange) {
-  if (!problem) return "";
-  const what = is === "undo" ? "That isn’t undone" : !length ? "Your Steam games aren’t removed" :
-    `${length.toLocaleString("en")} Steam ${length === 1 ? "game isn’t" : "games aren’t"} in your account`;
-  return `${what}${REASONS[problem]}.`;
+export function waitsText(known: Imported[], change: SteamChange) {
+  // Going back to what was there leaves nothing to decide.
+  if (!change.problem || (change.seen && change.games.length)) return "";
+  return `${whatWaits(known, change)}${REASONS[change.problem]}.`;
 }
+
+function whatWaits(known: Imported[], { is, games }: SteamChange) {
+  if (is === "undo") return "That isn’t undone";
+  if (!games.length) return "Your Steam games aren’t removed";
+  const ids = new Set(known.map(([id]) => id));
+  // Older hours of some of them are there, and stand right below.
+  if (games.some(([id]) => ids.has(id))) return "Your Steam games aren’t updated";
+  return `${games.length.toLocaleString("en")} Steam ${games.length === 1 ? "game isn’t" : "games aren’t"} in your account`;
+}
+
+/** With another revision it is another question, and that has another key. */
+export type Sendable = SteamChange & { key: string; question: SteamQuestion };
 
 interface Joining extends Joined {
   write: string | undefined;
@@ -68,14 +79,16 @@ export class Seldom {
   }
 
   /** The change that can be sent. More than the server takes never leaves the browser. */
-  change(link: Link): SteamChange | undefined {
+  change(link: Link): Sendable | undefined {
     if (link.is !== "in") return;
-    const change = toSend(this.#list.state.steam);
-    if (!change || change.games.length <= MOST_IMPORTED) return change;
+    const { steam } = this.#list.state;
+    const change = toSend(steam);
+    if (!change) return;
+    const { is, write, games } = change;
+    const { revision } = steam;
+    if (games.length <= MOST_IMPORTED) return { ...change, key: `${write} ${revision}`, question: { revision, games, write, ...(is === "join" && { merge: true }) } };
     this.miss(link, "full");
   }
-
-  question = (revision: number, { games, write, is }: SteamChange): SteamQuestion => ({ revision, games, write, ...(is === "join" && { merge: true }) });
 
   /** The account didn't take them, or nobody answered. They stay in this browser. */
   miss(link: Link, problem: Problem) {
@@ -95,9 +108,9 @@ export class Seldom {
     // Another tab can have heard already that this very change counted.
     if (change ? change.write !== sent.write : there.revision === here.revision) return here;
     const account = { revision: there.revision, games: there.games };
-    // Removing what has changed since then would remove something that nobody has seen here.
-    if (!change || !sent.games.length) return account;
-    return { ...account, change: { ...sent, problem: there.problem ?? "changed" } };
+    if (!change) return account;
+    if (change.seen) return there.problem !== "off" && stillHolds(change.seen, there.games) ? { ...account, change } : account;
+    return { ...account, change: { ...change, problem: there.problem ?? "changed" } };
   }
 
   #confirmed(here: BrowserSteam, { revision, games, previous }: SteamAnswer, { write }: SteamChange): BrowserSteam {
@@ -135,7 +148,8 @@ export class Seldom {
     }
     const joined = this.#joinedNews(next);
     if (joined) return joined;
-    if (change?.problem && change.problem !== before.steam.change?.problem) return { says: { says: waitsText(change), undone: true, goesOn: SEE_WHY } };
+    const waits = change && change.problem !== before.steam.change?.problem && waitsText(next.steam?.games ?? [], change);
+    if (waits) return { says: { says: waits, undone: true, goesOn: SEE_WHY } };
     if (written === undefined || written !== this.#restoring) return null;
     this.#restoring = undefined;
     return { says: { says: "Taken back", undone: true } };
@@ -150,7 +164,7 @@ export class Seldom {
     this.#joined = undefined;
     if (!isSameLink(joined.link, link)) return null;
     const { added, previous } = gained(joined, steam);
-    const says = joinedText(joined, added, change?.games.length ?? 0);
+    const says = joinedText(joined, added, change && whatWaits(steam.games, change));
     // Games from Steam that come later are said then.
     if (change) this.#joined = says ? { ...joined, hadNone: false, words: NO_WORDS } : joined;
     if (!says || says.undone) return says && { says };

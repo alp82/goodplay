@@ -1,4 +1,4 @@
-import { keptSteam, type BrowserSteam } from "./imported.ts";
+import { isOver, keptSteam, type BrowserSteam } from "./imported.ts";
 import { addChanges, type Changes, changesOf, NO_CHANGES, readChanges, type StateChange } from "../../core/taste/changes.ts";
 import { EMPTY_FORM, isRecord, readForm, readStates, type SaidState, type TasteForm, withStates } from "../../core/taste/verdicts.ts";
 import { catalogKey } from "./catalog.ts";
@@ -64,21 +64,25 @@ export function readKept(storage: () => Keeper): Kept {
   const own = readOwn(read(STATES));
   const account = link?.is === "in" ? link.account : null;
   const isTheirs = own !== null && link?.is !== "ended" && (own.of === null || own.of === account);
-  if (own?.of && link === null) drop(storage);
+  // Nobody is signed in any more, and an older version knew nothing of this entry.
+  if (own?.of && link === null) mend(storage, STATES);
   const form = withStates(readForm(read(FORM)) ?? EMPTY_FORM, isTheirs ? own.states : []);
   const raw = read(STEAM);
-  // A guest's games stay: another tab can be on its way into an account with them.
-  if (isRecord(raw) && raw.of !== null && raw.of !== account) drop(storage, STEAM);
+  if (isRecord(raw)) {
+    // A guest's games stay: another tab can be on its way into an account with them. So does a change
+    // that waits: another tab can be signing out just now, and put it away for later.
+    if (raw.of !== null && raw.of !== account && (!raw.change || isOver(raw))) mend(storage, STEAM);
+    else if (raw.left && isOver(raw.left)) mend(storage, STEAM, { ...raw, left: undefined });
+  }
   return { form, steam: keptSteam(raw, account), link: own ? withWaiting(link, own, form) : link };
 }
 
-/** Nobody is signed in any more, and an older version knew nothing of this entry. */
-function drop(storage: () => Keeper, key = STATES) {
+/** Cleans up an entry. Where that can't be done the next visit tries it again, or nothing was kept. */
+function mend(storage: () => Keeper, key: string, entry?: object) {
   try {
-    storage().removeItem(key);
-  } catch {
-    // Where nothing can be removed, nothing was kept.
-  }
+    if (entry) storage().setItem(key, JSON.stringify(entry));
+    else storage().removeItem(key);
+  } catch {}
 }
 
 /**
@@ -121,7 +125,7 @@ export function keepIn(storage: Keeper, { form, link, steam }: Kept) {
   };
   if (states.length === 0 && own.waiting === null && own.revision === null) storage.removeItem(STATES);
   else storage.setItem(STATES, JSON.stringify(own));
-  if (keepsSteam) storage.setItem(STEAM, JSON.stringify({ ...steam, of: own.of }));
+  if (keepsSteam) storage.setItem(STEAM, JSON.stringify({ ...steam, of: own.of, at: Date.now() }));
 }
 
 function withoutStates(link: Link) {

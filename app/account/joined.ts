@@ -1,5 +1,5 @@
 import { addChanges, applyChanges, type Changes, changesOf, clockIsBehind, type ListAnswer, NO_CHANGES, stepBetween, type Taken } from "../../core/taste/changes.ts";
-import { hasImports } from "../../core/taste/imported-apart.ts";
+import { hasImports, isSeen } from "../../core/taste/imported-apart.ts";
 import { type Imported, NO_STEAM, uniteSteam } from "../../core/taste/imported.ts";
 import { EMPTY_FORM, idsIn, opinionsIn } from "../../core/taste/verdicts.ts";
 import type { BrowserSteam } from "../taste/imported.ts";
@@ -23,10 +23,16 @@ function moveSteam({ games: here, left }: BrowserSteam, { account, steam: { revi
   if (!left || !(isSame || joined.includes(left.account))) return { revision, games, ...change };
   const { change: before } = left;
   const isInTime = isSame && left.revision === revision;
+  // Without anything new it is still what they decided.
+  if (before.seen && !here.length) return { revision, games, ...(stillHolds(before.seen, games) && { change: before }) };
   if (before.games.length ? hasImports(games, before.games) : !isInTime) return { revision, games, ...change };
-  const both = { ...before, games: uniteSteam(before.games, here) };
+  const { seen: _, ...waited } = before;
+  const both = { ...waited, games: uniteSteam(before.games, here) };
   return { revision, games, change: isInTime ? both : { ...both, problem: "changed" } };
 }
+
+/** A decision about what the account keeps doesn't touch what came from elsewhere since. After a disconnect nothing comes back. */
+export const stillHolds = (seen: Imported[], games: Imported[]) => games.length > 0 && isSeen(seen, games);
 
 /** What a join makes of both lists. */
 export interface Move {
@@ -87,14 +93,13 @@ export interface Joined {
 /** Your games says why some games from Steam aren't in the account. */
 export const SEE_WHY = { to: "/for-you?show=rated", text: "See why" };
 
-/** What to say about it, or null when nothing was added. `left` is how many games from Steam the account doesn't have. */
-export function joinedText({ hadNone, words }: Joined, added: Imported[] = [], left = 0): Says | null {
+/** What to say about it, or null when nothing was added. `waits` says what the account hasn't taken. */
+export function joinedText({ hadNone, words }: Joined, added: Imported[] = [], waits?: string): Says | null {
   const ids = idsIn(words);
   for (const [id] of added) ids.add(id);
   if (ids.size === 0 && words.traits.length === 0) return null;
-  const but = left ? `, but not ${left.toLocaleString("en")} from Steam` : "";
-  const why = left > 0 && { goesOn: SEE_WHY };
   // There was nothing to join it with, so there is nothing to take back.
-  if (hadNone) return { says: `${ids.size === 1 ? "Your game is" : `Your ${inGames(ids.size)} are`} in your account now${but}`, undone: true, ...why };
-  return { says: (ids.size > 0 ? `Added ${inGames(ids.size)} from this browser` : "Added what you said in this browser") + but, ...why };
+  const says = hadNone ? `${ids.size === 1 ? "Your game is" : `Your ${inGames(ids.size)} are`} in your account now` :
+    ids.size > 0 ? `Added ${inGames(ids.size)} from this browser` : "Added what you said in this browser";
+  return { says: waits ? `${says}. ${waits}.` : says, ...(hadNone && { undone: true }), ...(waits && { goesOn: SEE_WHY }) };
 }

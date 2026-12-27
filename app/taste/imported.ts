@@ -16,20 +16,32 @@ export interface SteamChange {
   is: "join" | "import" | "undo";
   write: string;
   games: Imported[];
+  /**
+   * Somebody decided what the account keeps, while a change could have counted
+   * without an answer. This is all that could be there by then. The decision
+   * holds as long as the account has nothing else, see `isSeen`.
+   */
+  seen?: Imported[];
   problem?: Problem;
 }
 export interface BrowserSteam extends SteamList {
   /** The last change that counted. Undo belongs to this one alone. */
   written?: string;
   change?: SteamChange;
-  /** Left by somebody whose session ended. It waits for the same account, as their opinions do. */
+  /** Left by somebody who isn't signed in here any more. It waits unseen for the same account, as their opinions do, but not for ever. */
   left?: SteamLeft;
 }
 export interface SteamLeft {
   account: string;
+  /** When they left. */
+  at: number;
   revision: number;
   change: SteamChange;
 }
+
+/** Nobody sees what waits here, so it goes after 30 days. The privacy page promises that. */
+const WAITS = 30 * 24 * 60 * 60 * 1000;
+export const isOver = ({ at = 0 }: { at?: unknown }) => !(Number(at) > Date.now() - WAITS);
 
 export const isStuck = (change: SteamChange | undefined) => change?.problem !== undefined && change.problem !== "offline";
 export const toSend = ({ change }: BrowserSteam) => (isStuck(change) ? undefined : change);
@@ -45,7 +57,7 @@ export function keptSteam(raw: unknown, account: string | null): BrowserSteam {
   const list = isRecord(raw) && raw.of === account ? readSteamList(raw) : null;
   if (!list) return NO_STEAM;
   const { written, change, left } = raw as Partial<BrowserSteam>;
-  return { ...list, ...(written && { written }), ...(account && isWhole(change) && { change }), ...(left && isWhole(left.change) && { left }) };
+  return { ...list, ...(written && { written }), ...(account && isWhole(change) && { change }), ...(left && !isOver(left) && isWhole(left.change) && { left }) };
 }
 
 /** Two libraries can wait together. The server's limit is asked before they are sent. */

@@ -18,7 +18,7 @@ export const removeSteam = (list: OwnList) => list.press((now, { steam: { games:
   const steam: BrowserSteam = now.steam ?? NO_STEAM;
   const shown = shownSteam(steam);
   if (!shown.length || !sameImports(shown, seen)) return null;
-  const removal = newChange("import", []);
+  const removal = { ...newChange("import", []), seen: allSeen(steam) };
   const games = uniteSteam(shown, steam.change && isStuck(steam.change) ? steam.change.games : []);
   const next = { ...now, steam: changed(steam, removal, now.link) };
   list.removed = now.link ? { link: now.link, write: removal.write, games } : undefined;
@@ -32,12 +32,20 @@ export const retrySteam = (list: OwnList) => become(list, (steam) => {
   return problem === "changed" ? { ...change, is: "join" } : change;
 });
 
-/** The account doesn't get them, and this browser doesn't keep them. */
+/**
+ * The account doesn't get them, and this browser doesn't keep them. Without an
+ * answer the account may have them already. Then it goes back to what it had.
+ */
 export const dropSteam = (list: OwnList) => list.press((now) => {
   if (!now.steam?.change?.problem) return null;
-  const { change: _, ...steam } = now.steam;
-  return { next: { ...now, steam } };
+  const { change, ...steam } = now.steam;
+  const mayCount = change.problem === "offline" && change.games.length > 0;
+  return { next: { ...now, steam: mayCount ? { ...steam, change: { ...newChange("import", steam.games), seen: allSeen(now.steam) } } : steam } };
 });
+
+/** What the account can have by now, whichever of the changes from here has counted. */
+const allSeen = ({ games, change }: BrowserSteam): Imported[] =>
+  [...new Map([...games, ...(change?.games ?? []), ...(change?.seen ?? [])].map((game) => [String(game), game])).values()];
 
 /** Opinions and states stay in the form. */
 const become = (list: OwnList, how: (steam: BrowserSteam) => SteamChange | null) => list.press((now) => {
@@ -57,5 +65,7 @@ export const removedText = (games: Imported[], counted: Kept): Says => ({ says: 
  * changed since. Only the revision says so: another tab can have written an
  * answer of its own over ours, which knows nothing of the number of our change.
  */
-export const backTo = (games: Imported[], { link, steam: counted }: Kept) => ({ link: now, steam }: Kept): BrowserSteam | null =>
-  steam && !steam.change && steam.revision === counted?.revision && isSameLink(link, now) ? changed(steam, newChange("undo", games), now) : null;
+export const backTo = (games: Imported[], { link, steam: counted }: Kept) => ({
+  tooLate: "Too late, your Steam games have changed.",
+  to: ({ link: now, steam }: Kept): BrowserSteam | null => steam && !steam.change && steam.revision === counted?.revision && isSameLink(link, now) ? changed(steam, newChange("undo", games), now) : null,
+});

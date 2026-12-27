@@ -925,7 +925,7 @@ journey("signing out with Steam games that can't join works, and they are there 
   await signIn(page, email);
   await shows(page, "Your account");
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(note(page)).toContainText("Your last changes follow when you’re back.");
+  await expect(note(page)).toContainText("The Steam games that your account didn’t take wait here for 30 days.");
   await expect(page).not.toHaveURL(/account/);
   await still(page);
   await open(page, "/for-you");
@@ -935,4 +935,38 @@ journey("signing out with Steam games that can't join works, and they are there 
   await page.unroute("**/account/list");
   await page.locator(".steam-list").getByRole("button", { name: "Try again" }).click();
   await expect(steamHours(page)).toHaveText("2 h");
+});
+
+journey("a second open tab never erases the Steam games that wait after signing out", ["for-you", "sign-in", "account"], async ({ page, context }) => {
+  const email = anyMailbox();
+  await page.route("**/steam-games", (route) => route.fulfill({ json: { status: "played", games: [{ id: 1, minutes: 120 }] } }));
+  const refuse = (one: Page) => one.route("**/account/list", async (route) => {
+    const question = route.request().postDataJSON();
+    if (!question.steam?.games?.length) return route.fallback();
+    await route.fulfill({ json: { account: question.account, revision: question.since, now: Date.now(), states: true, form: null, steam: { revision: 0, games: [], problem: "off" } } });
+  });
+  await refuse(page);
+  await open(page, "/sign-in?to=/for-you");
+  await signIn(page, email);
+  await connectSteam(page).click();
+  const why = page.locator(".steam-list");
+  await expect(why).toContainText("1 Steam game isn’t in your account, because imports are off right now.");
+  const other = await context.newPage();
+  await refuse(other);
+  const kept = () => other.evaluate(() => Object.entries(localStorage).find(([key]) => key.startsWith("goodplay.steam"))?.[1] ?? "");
+  // The two tabs hear of it in an order of their own, so once says little.
+  for (let round = 0; round < 3; round++) {
+    await open(other, "/for-you?show=rated");
+    await expect(other.locator(".steam-list")).toContainText("imports are off right now");
+    await page.bringToFront();
+    await open(page, "/account");
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await expect(note(page)).toContainText("wait here for 30 days");
+    await expect(other.locator(".steam-list")).toHaveCount(0);
+    await still(page);
+    expect(await kept()).toContain("[1,120,");
+    await open(page, "/sign-in?to=/for-you?show=rated");
+    await signIn(page, email);
+    await expect(why).toContainText("imports are off right now");
+  }
 });
