@@ -1,7 +1,7 @@
 import { partOf } from "./draw-lots.ts";
 import { bigOf } from "./columns.ts";
 import { colorOf, namedBelowMoons } from "./draw-words.ts";
-import { aroundOf, atSeam, FROM_PLANET, TO_WHEELS } from "./look.ts";
+import { aroundOf, asideOf, atSeam, FROM_PLANET, TO_WHEELS } from "./look.ts";
 import { SIGNS } from "./paint/letters.ts";
 import { clamp, type Point, smooth } from "./play.ts";
 import type { Round } from "./round.ts";
@@ -83,21 +83,8 @@ const below = new WeakMap<Round, boolean[]>();
 function drawAreas(round: Round, alpha: number): void {
   for (const index of round.areas.keys()) drawArea(round, index, alpha);
 }
-/** Between two names of areas is so much air at least, in parts of their size. */
-const AIR = 0.3;
-/** How far a name moves along the edge, in pixels, because it would touch the one beside it. "Bauen" and "Stimmung" need more room than their areas have on a phone. */
-function asideOf(round: Round, index: number, { size, high }: { size: number; high: number }): number {
-  const { areas, look: { r }, play: { glass } } = round;
-  const middleOf = ({ start, long: wide }: (typeof areas)[number]) => (round.inColumns(start) + round.inColumns(start + wide)) / 2;
-  const [own, count] = [areas[index]!, areas.length];
-  if (count < 3) return 0;
-  const [before, after] = [-1, 1].map((step) => {
-    const other = areas[(index + step + count) % count]!;
-    const far = Math.abs(round.near(middleOf(other) - middleOf(own))) * round.pitch * (1 + high / r);
-    return Math.max(0, (glass.measure(LOOK[own.what].name, size) + glass.measure(LOOK[other.what].name, size)) / 2 + AIR * size - far) / 2;
-  }) as [number, number];
-  return before - after;
-}
+/** How far around the middle of an area is from the top. */
+const turnOf = (round: Round, middle: number) => (round.near(middle - round.unit(round.wheel.at)) * round.pitch) / round.look.r;
 
 /** An area's name stands around the planet, and goes over the edge into its ground. */
 function drawArea(round: Round, index: number, alpha: number): void {
@@ -116,8 +103,11 @@ function drawArea(round: Round, index: number, alpha: number): void {
   const around = aroundOf(r, s);
   const size = 38 * around * (1 + 0.35 * e);
   const high = 34 * around;
-  const aside = e < 1 ? asideOf(round, index, { size: 38 * around, high }) * (1 - e) : 0;
-  const turn = (round.near(middle - round.unit(round.wheel.at)) * round.pitch) / r + aside / (r + high);
+  const all = {
+    turnOf: (one: number) => turnOf(round, (round.inColumns(round.areas[one]!.start) + round.inColumns(round.areas[one]!.start + round.areas[one]!.long)) / 2),
+    wideOf: (one: number) => play.glass.measure(LOOK[round.areas[one]!.what].name, 38 * around), size: 38 * around, high: r + high,
+  };
+  const turn = turnOf(round, middle) + (e < 1 ? asideOf(index, round.areas.length, all) * (1 - e) : 0);
   if (Math.abs(turn) > Math.PI) return;
   const sides = below.get(round) ?? [];
   below.set(round, sides);

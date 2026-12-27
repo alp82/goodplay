@@ -1,5 +1,6 @@
 import { landOn } from "../columns.ts";
-import { type Ball, aroundOf, orbit } from "../look.ts";
+import { type Ball, aroundOf, asideOf, orbit } from "../look.ts";
+import { LOOK } from "../groups.ts";
 import { clamp, mix, type Point, smooth } from "../play.ts";
 import type { Side } from "../side.ts";
 import type { Frame } from "./frame.ts";
@@ -128,11 +129,18 @@ export class Whole implements Step {
     const { size, stack, w } = this.#frame.fit(this.#frame.land(g).name, ball.r * MIDDLE, { most, least: most });
     return { x: ball.x - w / 2, y: ball.y + BELOW * this.#frame.s * this.#side.play.hints.sign, size, turn: 0, seen: 1, stack, centre: 1 };
   }
+  /** Where the name of an area stands, as an angle: in its middle, or beside it where another name needs the room. */
+  areaAngle(i: number): number {
+    const { areas, play: { glass } } = this.#side;
+    const { r } = this.ball();
+    const around = aroundOf(r, 0.5 * this.#frame.s);
+    const turnOf = (one: number) => this.angle(areas[one]!.start + areas[one]!.long / 2);
+    return turnOf(i) + asideOf(i, areas.length, { turnOf, wideOf: (one) => glass.measure(LOOK[areas[one]!.what].name, AREA * around), size: AREA * around, high: r + OUT * around });
+  }
   /** The name of an area around it, by its middle. `bend` is how much its line is bent. */
   area(i: number): Place & { bend: number } {
-    const { start, long } = this.#side.areas[i]!;
     const ball = this.ball();
-    const a = this.angle(start + long / 2);
+    const a = this.areaAngle(i);
     const around = aroundOf(ball.r, 0.5 * this.#frame.s);
     if (this.isStill) this.#isBelow[i] = Math.cos(a + RIGHT) < 0;
     const isBelow = i === this.comes ? a > 0.6 : (this.#isBelow[i] ?? false);
