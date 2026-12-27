@@ -1,5 +1,8 @@
 import { parseAst } from "vite";
+import { bothIn } from "../app/texts/cut.ts";
+import type { Language } from "../core/language.ts";
 import { allFiles, read } from "./files.ts";
+import { saying } from "./languages.ts";
 import { childrenOf, lineOf, type Node } from "./syntax.ts";
 
 /** Something that stands on a page, or is read out: a paragraph, a heading, a button, a label. */
@@ -7,6 +10,7 @@ export interface InterfaceText {
   file: string;
   line: number;
   text: string;
+  language?: Language;
 }
 
 /** Elements that are part of the sentence around them. */
@@ -15,9 +19,11 @@ const SPOKEN = new Set(["aria-label", "title", "placeholder", "alt", "hint", "la
 /** What the program fills in: a number, a name. */
 const FILLED_IN = "…";
 
+const isBoth = (node: Node) => node.type === "CallExpression" && (node.callee as Node).name === "both";
+const isWords = (node: Node) => node.type === "TemplateLiteral" || (node.type === "Literal" && typeof node.value === "string");
 
 /** Every text of a component, a sentence with a link in it as one. */
-export function textsIn(file: string, source = read(file)): InterfaceText[] {
+export function textsIn(file: string, source = read(file), root?: Node): InterfaceText[] {
   const found: InterfaceText[] = [];
   const add = (node: Node, text: string) => {
     const clean = text.replace(/\s+/g, " ").trim();
@@ -63,6 +69,7 @@ export function textsIn(file: string, source = read(file)): InterfaceText[] {
   };
 
   const look = (node: Node): void => {
+    if (node.type === "JSXElement" && ((node.openingElement as Node).name as Node).name === "style") return;
     if (node.type === "JSXElement" || node.type === "JSXFragment") {
       add(node, (node.children as Node[]).map(say).join(""));
       if (node.openingElement) look(node.openingElement as Node);
@@ -74,21 +81,26 @@ export function textsIn(file: string, source = read(file)): InterfaceText[] {
       else if (value) look(value);
       return;
     }
+    // Both of its texts are looked at by themselves.
+    if (isBoth(node)) return;
+    if (root && isWords(node)) return add(node, say(node));
     for (const child of childrenOf(node)) look(child);
   };
 
-  look(parseAst(source, { lang: "tsx" }) as unknown as Node);
+  look(root ?? (parseAst(source, { lang: file.endsWith("x") ? "tsx" : "ts" }) as unknown as Node));
   return [...new Map(found.map((one) => [`${one.line} ${one.text}`, one])).values()];
 }
 
-/** Sentences that lie beside the components, in files of words. */
-export function wordsIn(file: string, source = read(file)): InterfaceText[] {
-  return source.split("\n").flatMap((line, index) =>
-    /^\s*(\/?\*|\/\/)/.test(line) ? [] : [...line.matchAll(/"([^"]+)"|`([^`]+)`/g)].map((match) => ({ file, line: index + 1, text: (match[1] ?? match[2]!).replace(/\$\{[^}]*\}/g, FILLED_IN) })).filter(({ text }) => /\p{L}{2}.* /u.test(text)),
-  );
-}
+/** The texts of a file in both languages, each by itself. */
+export const bothTextsIn = (file: string, source = read(file)): InterfaceText[] =>
+  bothIn(source, file).filter(({ call }) => !isDescription(source, call as Node)).flatMap(({ texts }) => texts.flatMap((text, at) => textsIn(file, source, text as Node).map((one) => ({ ...one, language: at === 0 ? "en" as const : "de" as const }))));
 
+/** What a page is described with to a search engine stands on no page. */
+const descriptions = new Set(allFiles().filter((file) => /^app\/.*\.tsx$/.test(file)).flatMap((file) => [...read(file).matchAll(/\bdescription=\{([^\n]*)/g)].flatMap(([, value]) => [...(value ?? "").matchAll(/\bsay\.(\w+)/g)].flatMap(([, name]) => name ?? []))));
+const isDescription = (source: string, call: Node) => descriptions.has(/(?:^|\n)export const (\w+)[^\n]*$/.exec(source.slice(0, call.start))?.[1] ?? "");
+
+/** What stands on the pages, in both languages, and what has no second one. */
 export const allTexts = (): InterfaceText[] => [
   ...allFiles().filter((file) => /^app\/.*\.tsx$/.test(file)).flatMap((file) => textsIn(file)),
-  ...["app/taste/words.ts", "app/wall/caption.ts", "app/wall/cover-size.ts", "core/scoring/words.ts"].flatMap((file) => wordsIn(file)),
+  ...saying().filter((file) => file.startsWith("app/") || file.startsWith("core/scoring/")).flatMap((file) => bothTextsIn(file)),
 ];

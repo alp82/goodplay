@@ -5,6 +5,7 @@ One page for each kind of thing that gets added. It names the example in our cod
 | You add | Recipe | Scaffold |
 |---|---|---|
 | A page, or a new block on a page | [page.md](page.md) | `npm run new -- page <name>` |
+| A text, or anything that somebody reads or hears | [language.md](language.md) | |
 | A wall of covers, and why each game hangs there | [wall.md](wall.md) | comes with a page |
 | A filter, an order, or any question to the catalog | [catalog-question.md](catalog-question.md) | |
 | A table, a migration or a command | [table-and-command.md](table-and-command.md) | `npm run new -- migration <name>`, `… command <name>` |

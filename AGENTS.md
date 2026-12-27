@@ -9,7 +9,7 @@ A catalog of all video games with one score from critics and players, found by n
 | build what people see | [docs/liked.md](docs/liked.md), then the part of [docs/look.md](docs/look.md) that you change |
 | change a number | [docs/numbers.md](docs/numbers.md) |
 | change what counts as one game, a score, a search, or correct a game by hand | [docs/catalog-quality.md](docs/catalog-quality.md). `npm run audit` says what got worse |
-| use a term, or write a word on a page | [CONTEXT.md](CONTEXT.md) |
+| use a term, or write a word on a page | [CONTEXT.md](CONTEXT.md), and [docs/recipes/language.md](docs/recipes/language.md): each text stands in English and in German |
 | change how games are found or compared | [docs/feel.md](docs/feel.md), [docs/taste.md](docs/taste.md) or [docs/fingerprints.md](docs/fingerprints.md). `npm run judged` says whether the results got worse, and [docs/judged.md](docs/judged.md) which questions nobody may read |
 | put it online, or change how the server runs | [docs/going-online.md](docs/going-online.md) |
 | touch signing in or an `account…` table | [docs/accounts.md](docs/accounts.md) |

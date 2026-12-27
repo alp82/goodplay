@@ -19,7 +19,7 @@ A small change takes 5 to 20 seconds. More than twelve test files and all browse
 | guards | The rules of [AGENTS.md](../AGENTS.md) and [look.md](look.md), always for the whole repository |
 | lint | The files that you changed |
 | types | The whole project, when code changed |
-| build | How much each page weighs, when a page builds on the change. It builds into a folder of its own, so a site that runs from `builds/` goes on |
+| build | How much each page weighs, in English and in German, and that none sends a text of the other language, when a page builds on the change. It builds into a folder of its own, so a site that runs from `builds/` goes on |
 | tests | Every test that imports or reads what you changed, over any number of steps, the nearest first |
 | browser | Every page that builds on the change, opened in a browser, and the journeys that go through it |
 
@@ -80,6 +80,9 @@ Below a failed row stands every place, and how to mend it. More about some:
 | `A page never explains how it works` | Change the page, not the sentence |
 | `The scripts of … weigh …` | Look at what came along. Often one import brings a whole part |
 | `The styles of a page reach nothing on a page that goes without them` | The browser keeps the styles of a page that somebody has left. Two pages had a `.shelf`, and after the sign-in the one on For you had no height. Name one of them anew, or begin the selector with a class of its own page. The guard goes by names alone ([`style-reach.ts`](../verify/style-reach.ts)): it doesn't see a class that comes in a variable |
+| `says it in one language` | [Write it in both](recipes/language.md) |
+| `It says the same as in English` | The German page has an English text. A name that both share goes into `test/support/german.ts` |
+| `needs … pixels and has …`, `are … pixels apart`, in German | Take a shorter word. German has less room than you think at 390 pixels |
 | `The guard looks in the wrong place` | What it guards was renamed. Teach the guard the new name |
 | `The database for tests can't be started` | Start Docker, or name another server in `TEST_DATABASE_URL` |
 | `Picture: …` below `browser` | That is what stood on the screen. The line after it runs that test alone |

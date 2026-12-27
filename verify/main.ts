@@ -3,6 +3,7 @@ import { check } from "./guard.ts";
 import { databases } from "./guards/migrations.ts";
 import { feel } from "./guards/feel.ts";
 import { guides } from "./guards/docs.ts";
+import { languages } from "./guards/languages.ts";
 import { lint } from "./lint.ts";
 import { look } from "./looks.ts";
 import { EVERYTHING, type Plan, planFor, planForAll, planForPart } from "./plan.ts";
@@ -31,7 +32,7 @@ import { build } from "./weight.ts";
  *   npm run verify -- --all             everything, also the build
  *   npm run verify -- --all --part=code one of the parts that GitHub checks at the same time
  */
-const GUARDS = { sources, "own settings": ownSettings, privacy, secrets, migrations: databases, scores, texts, feel, docs: guides, steady, styles, name: siteName, parts, ratchet };
+const GUARDS = { sources, "own settings": ownSettings, privacy, secrets, migrations: databases, scores, texts, languages, feel, docs: guides, steady, styles, name: siteName, parts, ratchet };
 /** So many test files, the nearest to the change, run at once. More are a big job, and those wait for their turn. */
 const NEAR = 12;
 

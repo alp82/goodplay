@@ -29,6 +29,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/word-planet/`, `app/word-planet.server.ts` | The [planet of words](look.md#the-planet-of-words): which games stand on which word and in what order, and what words have in common, in `planet/words/` | puts the games of a word in order |
 | `core/db/` | Connections, migrations, locks, and in `rights.ts` which tables the public site may write to. Every migration sees to that, and the tests of the pages run with these rights | |
 | `app/routes/` | One file for each address. It asks `core/` and shows the answer | |
+| `core/language.ts`, `app/texts/` | Every text in [English and German](recipes/language.md) side by side, and the way from an address in one language to the other. The site is built once for each | writes a text into a page, or `/de` into an address |
 | `app/calculating/` | Two workers beside the thread that makes the pages. Whatever compares a game with all others runs there, by its name in `questions.ts` | starts a thread |
 | `app/serve.ts`, `cli/serve.ts`, `core/builds.ts` | The server, what starts it again and changes it over, and the versions in `builds/` | writes a line per request |
 | `app/visits.tsx` | Counting visits on the real site, and what may leave the browser for it | sends anything to another server |
@@ -53,7 +54,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 
 ## From an address to the covers
 
-1. `app/routes.ts` finds the file for the address, and its `loader` runs on the server.
+1. `app/serve.ts` hands what begins with `/de` to the German build, when `GOODPLAY_GERMAN` is on, and the rest to the English one. `app/routes.ts` finds the file for the address, and its `loader` runs on the server.
 2. `readCatalogQuery` turns the address into a query, and leaves out what makes no sense.
 3. `findWished` in `core/find/` reads what somebody typed, and `findGames` asks Postgres for one page of `catalog`, one flat row for each game. For the planet it also gives the numbers of all that were found.
 4. `<Wall>` gives each game a size by its score (`cover-size.ts`), works out three layouts for phone, tablet and desk (`layout.ts`), and estimates the height of the words (`caption.ts`).

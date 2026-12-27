@@ -1,0 +1,59 @@
+# A text, in English and in German
+
+**Copy from:** [`app/texts/riddle.ts`](../../app/texts/riddle.ts) for short ones, and [`app/texts/sign-in.tsx`](../../app/texts/sign-in.tsx) for sentences with a link in them.
+
+Every text that somebody reads or hears stands there twice, side by side:
+
+```ts
+export const nextGame = both("Next game", "Nächstes Spiel");
+export const games = both((count: number) => `${inDigits(count)} ${count === 1 ? "game" : "games"}`, (count) => `${inDigits(count)} ${count === 1 ? "Spiel" : "Spiele"}`);
+```
+
+The site is built once for each language, and [`cut.ts`](../../app/texts/cut.ts) leaves only one of the two in each build. So `both` costs nothing, and no page sends the other language. The German site lies below `/de`, with the same slugs. It is there only with `GOODPLAY_GERMAN=on`, and without that nothing on a page speaks of it.
+
+## Steps
+
+1. **Write it into the file of its area** in `app/texts/`, and use it as `say.nextGame`. `core/` writes `both(…)` right where the text is needed, because it has no pages. *Done when* the types are fine: a missing German text fails them.
+2. **A sentence stays whole.** What the program fills in is an argument, also a link: `(link: ReactNode) => <>Before {link} after</>`. Never put a sentence together from pieces, because German has another order.
+3. **Plurals and gender belong to the language.** Each side decides for itself with `count === 1`.
+4. **Numbers, dates, lists and order** take `inDigits`, `inQuotes`, or `new Intl.ListFormat(LANGUAGE)`, all with [`core/language.ts`](../../core/language.ts). The browser's own language is another one, and the server's too.
+5. **A link** is `<Link>`, `<Form>`, `navigate` or `redirect` with the address as it is in English. They add `/de` themselves. A plain `<a>`, `<form>` or `fetch` needs `ROOT` in front. `useLocation()` gives a path without `/de`. `request.url`, `location`, `router.state` and `shouldRevalidate` give one with it, so ask `withoutRoot` first.
+6. **What comes from a source and has no German** gets `lang="en"`, as `langOf` in [`summary.ts`](../../app/components/summary.ts) does it. What a game is about comes through `summaryOf` there, and only there.
+7. **Look at it at 390 pixels.** German words are longer. Take a shorter word first. If there is none, `:lang(de)` with a narrower `font-stretch`, before a smaller type. *Done when* `npm run test:browser -- german` passes.
+
+To see it: `GOODPLAY_LANGUAGE=de npm run dev -- --port 15480`, and open `/de`. `npm run build` always makes both.
+
+## How the German sounds
+
+- **"du"**, short, the way people who play talk. Say the same thing, not the same words.
+- **English words that players use stay:** Koop, Indie, Roguelike, Cover, Publisher.
+- **The same word for the same thing:**
+
+| English | German |
+|---|---|
+| critics, players, score | Presse, Spieler, Wertung |
+| By feel, All games, Top games, For you | Nach Gefühl, Alle Spiele, Top-Spiele, Für dich |
+| Loved it, It was fine, Not for me | Liebe ich, War okay, Nichts für mich |
+| Want to play, Playing, Finished, Stopped, Played | Will ich spielen, Spiele ich, Durchgespielt, Weggelegt, Gespielt |
+| review, vote, rating | Kritik (by the press) or Rezension (on Steam), Stimme, Bewertung |
+| sign in, account | anmelden, Konto |
+| made up | erfunden |
+
+- **Names stay:** games, platforms, studios, prizes, GoodPlay.
+- What programs and logs say is English only: `core/log.ts`, the tools of `/mcp`, errors that nobody sees.
+- **By feel has no German words yet:** the words, their groups and the letters of its planet. Until they are there the setting stays off online.
+
+## Check
+
+`npx vitest run test/german.test.ts` opens every page in both languages, and whatever says the same twice has to be a name. `test/browser/german.spec.ts` does it with scripts, and looks whether each text has its place. The guard `languages` finds a text that stands in one language, the build one that a page sends without need.
+
+## What went wrong before
+
+| Mistake | Instead | Caught by |
+|---|---|---|
+| All texts in one file. Each page then carried those of all others, 3 to 8 kB | A file for each area, cut as the scripts of the pages are. A text that two pages use goes where both look already | build, by weight |
+| A style for `nav[aria-label="Order"]`. In German four tabs ran into one word | A class | guard |
+| A limit or a cache in a variable of a module. English and German are two builds in one server, so it was there twice | `inCommon` of [`core/in-common.ts`](../../core/in-common.ts) | By eye |
+| The process that draws the shared pictures wrote its own words on them. It draws for both sites, so the first one to ask chose the language for all | Hand the words over with the job, as `Spoken` in [`subject.ts`](../../app/share/subject.ts) does. A process or a worker says nothing itself | german-accounts |
+| `both()` inside of another one. Only the outer one is cut | Take the inner one out | build |
+| Google and Steam know one address to come back to. It is the English one, so the way on has to carry its `/de` | `ROOT` in what `leaveFor` remembers | accounts, and by eye |

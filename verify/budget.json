@@ -1,20 +1,20 @@
 {
   "scripts": {
-    "start": 191,
-    "routes/games": 165,
-    "routes/charts": 178,
-    "routes/game": 185.5,
-    "routes/feel": 191,
+    "start": 196,
+    "routes/games": 169,
+    "routes/charts": 182,
+    "routes/game": 189.5,
+    "routes/feel": 196,
     "routes/which-game": 158,
     "routes/for-you": 182,
-    "routes/about": 148,
-    "routes/sign-in": 151,
-    "sign-up": 151,
-    "routes/open-mail": 148,
+    "routes/about": 151,
+    "routes/sign-in": 155,
+    "sign-up": 155,
+    "routes/open-mail": 151,
     "routes/connect": 152, "use-with-ai": 152,
-    "routes/account": 152,
-    "routes/privacy": 145,
-    "routes/nowhere": 144
+    "routes/account": 155,
+    "routes/privacy": 148.5,
+    "routes/nowhere": 145.5
   },
   "styles": {
     "start": 29,
