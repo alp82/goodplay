@@ -1,4 +1,4 @@
-import { SteamOverflow } from "../../core/taste/imported.ts";
+import { isOverflow } from "../../core/taste/imported.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { data, Link, redirect, useFetcher, useRouteLoaderData } from "react-router";
 import { LONGEST_PASSWORD, type Opened, SHORTEST_PASSWORD } from "../../core/accounts/index.ts";
@@ -17,6 +17,8 @@ import type { loader as rootLoader } from "../root";
 import { useTaste } from "../taste/store.ts";
 import type { Route } from "./+types/open-mail";
 import "../account.css";
+import * as say from "../texts/open-mail.tsx";
+import * as fieldsSay from "../texts/fields.ts";
 
 /**
  * Where the links in our mails lead. The token stands after the "#", which a
@@ -45,7 +47,7 @@ export async function action({ request }: Route.ActionArgs): Promise<Answer | Re
     const { is, what, email, wait } = opened as { is: Answer["is"]; what?: string; email?: string; wait?: number };
     return { is, what, email, wait } as Answer;
   } catch (error) {
-    if (error instanceof SteamOverflow) return { is: "full" };
+    if (isOverflow(error)) return { is: "full" };
     logFailure("Opening a link", error);
     return { is: "failed" } satisfies Answer;
   }
@@ -77,7 +79,7 @@ export default function OpenMail({ loaderData, actionData }: Route.ComponentProp
   const isBusy = state !== "idle" || !answer;
   return (
     <main id="content" className={answer ? "sign-page" : "sign-page sign-alone"}>
-      <PageHead title="Signing in" path={null} />
+      <PageHead title={say.signingIn} path={null} />
       <meta name="robots" content="noindex" />
       <meta name="referrer" content="no-referrer" />
       {/* In the browser that asked for the link this page is gone at once, so nothing begins to hang before the answer. */}
@@ -86,7 +88,7 @@ export default function OpenMail({ loaderData, actionData }: Route.ComponentProp
         {!answer ? (
           <p className="sign-opening" data-loading="">
             <Mark />
-            <span className="visually-hidden">Signing you in</span>
+            <span className="visually-hidden">{say.signingYouIn}</span>
           </p>
         ) : answer.is === "ask" ? (
           <form
@@ -101,9 +103,9 @@ export default function OpenMail({ loaderData, actionData }: Route.ComponentProp
               open(form);
             }}
           >
-            <h1>{answer.what === "password" ? "Choose a password" : "Sign in"}</h1>
+            <h1>{answer.what === "password" ? fieldsSay.choosePassword : fieldsSay.signIn}</h1>
             <p className="sign-why">
-              For <b>{answer.email}</b>
+              {say.forWhom((text) => <b>{text}</b>, answer.email)}
             </p>
             {answer.what === "password" && (
               <>
@@ -113,7 +115,7 @@ export default function OpenMail({ loaderData, actionData }: Route.ComponentProp
               </>
             )}
             <button type="submit" className="button" data-doing={isBusy || undefined}>
-              {answer.what === "password" ? "Save and sign in" : "Sign in"}
+              {answer.what === "password" ? say.saveAndSignIn : fieldsSay.signIn}
             </button>
           </form>
         ) : (
@@ -126,20 +128,13 @@ export default function OpenMail({ loaderData, actionData }: Route.ComponentProp
 
 function Refused({ answer }: { answer: Exclude<Answer, { is: "ask" }> }) {
   const signedIn = useSignedIn(useRouteLoaderData<typeof rootLoader>("root"));
-  const [head, text, to, button] = {
-    gone: signedIn
-      ? ["This link is used up", "You’re signed in already.", "/for-you", "To your games"]
-      : ["This link is used up", "Each one works once, and for half an hour.", "/sign-in", "Get a new one"],
-    elsewhere: ["Sign in first", "Then open the link again, and the address is yours.", "/sign-in", "Sign in"],
-    full: ["Too many Steam games", "Your accounts are still separate.", "/account", "Back to your account"],
-    taken: ["That address is taken", "It already has a GoodPlay account of its own.", "/account", "Back to your account"],
-    wait: ["That was a lot of tries", answer.is === "wait" ? `Open the link again ${inMinutes(answer.wait)}.` : "", "/", "To the games"],
-    failed: ["That didn’t work", "Open the link from your mail again.", "/sign-in", "Sign in"],
-  }[answer.is] as [string, string, string, string];
+  const isIn = answer.is === "gone" && signedIn;
+  const [head, text, button] = say.refused[isIn ? "goneButIn" : answer.is] as [string, string, string];
+  const to = isIn ? "/for-you" : { gone: "/sign-in", elsewhere: "/sign-in", full: "/account", taken: "/account", wait: "/", failed: "/sign-in" }[answer.is];
   return (
     <>
       <h1>{head}</h1>
-      <p className="sign-why">{text}</p>
+      <p className="sign-why">{answer.is === "wait" ? say.openAgain(inMinutes(answer.wait)) : text}</p>
       <Link to={to} className="button">
         {button}
       </Link>

@@ -5,13 +5,14 @@ import { Field } from "./field";
 import { Flow } from "./flow";
 import { LineGame, LineWord } from "./line";
 import type { useChanges } from "./use-changes.ts";
+import * as say from "../../texts/feel.ts";
 
 type Changes = ReturnType<typeof useChanges>;
 export type LikeGame = Parameters<typeof LineGame>[0]["game"];
 
 /** What the search says in one sentence. */
 export const saysOf = ({ mix, labels }: Pick<Changes, "mix" | "labels">, like: { name: string }[], suits: boolean) =>
-  sentence(mix, like.map(({ name }) => name), labels) + (suits ? ", for your taste" : "");
+  sentence(mix, like.map(({ name }) => name), labels) + (suits ? say.forTaste : "");
 
 interface SentenceProps {
   changes: Changes;
@@ -53,7 +54,7 @@ export function Sentence({ changes, like, says, side, offer }: SentenceProps) {
   return (
     <Flow className="sentence" says={says}>
       {from.map((game, index) => (
-        <LineGame key={game.id} game={game} lead={index === 0 ? "Like" : "and"} after={mix.wishes.length > 0 && index === from.length - 1 ? "but" : ""} side={side} onDrop={() => dropGame(game.id)} />
+        <LineGame key={game.id} game={game} lead={index === 0 ? say.likeWord : say.and} after={mix.wishes.length > 0 && index === from.length - 1 ? say.but : ""} side={side} onDrop={() => dropGame(game.id)} />
       ))}
       {mix.wishes.map((wish) => (
         <LineWord key={wish.key} wish={wish} compared={compared} labels={labels} onTurn={turn} onSet={set} onDrop={drop} />

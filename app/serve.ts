@@ -8,8 +8,9 @@ import compression from "compression";
 import express, { type ErrorRequestHandler, type Express, type Request, type RequestHandler, type Response } from "express";
 import type { ServerBuild } from "react-router";
 import type { Post } from "../core/accounts/index.ts";
-import { clientFolders, shareFiles } from "../core/builds.ts";
-import { homeAddress, loadEnv, picturesFolder, planetFolder } from "../core/config.ts";
+import { clientFolders, partOf, shareFiles } from "../core/builds.ts";
+import { hasGerman, homeAddress, loadEnv, picturesFolder, planetFolder } from "../core/config.ts";
+import { rootOf } from "../core/language.ts";
 import { logFailure, logLine } from "../core/log.ts";
 import { PICTURES } from "../core/pictures/address.ts";
 import { PLANET } from "../core/planet/address.ts";
@@ -35,6 +36,8 @@ export interface ServeOptions {
    * still be open, and one that comes after shares the visitors with this one for a while. So it is asked again.
    */
   assets: string | (() => string[]);
+  /** The same site in German, for everything below /de. Without it such an address leads nowhere. */
+  german?: ServerBuild | null;
   /** Who stands in front of us and says who asks. Without this nobody is believed. */
   inFront?: InFront;
   /** The https address that people know. A proxy in front of us ends the encryption, so a request itself says "http". */
@@ -52,7 +55,7 @@ export interface ServeOptions {
  * Google in it, and the pages learn which network a request comes from, so that
  * tries can be counted.
  */
-export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader: null }, home = null, pictures = picturesFolder(), planet = planetFolder(), log = logLine }: ServeOptions): Express {
+export function serveSite(build: ServerBuild, { assets, german = null, inFront = { proxyHeader: null }, home = null, pictures = picturesFolder(), planet = planetFolder(), log = logLine }: ServeOptions): Express {
   const app = express();
   app.disable("x-powered-by");
   // Only the container itself. A full line for pages says nothing about whether this process answers.
@@ -65,7 +68,7 @@ export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader:
     response.set({
       "X-Content-Type-Options": "nosniff",
       // The Steam return sets no-referrer itself. The router appends headers.
-      ...(!/^\/steam-games\/?$/i.test(request.path) && { "Referrer-Policy": "strict-origin-when-cross-origin" }),
+      ...(!/^(\/de)?\/steam-games\/?$/i.test(request.path) && { "Referrer-Policy": "strict-origin-when-cross-origin" }),
       // For the names below ours as well, so that nobody can answer for one of them without encryption.
       ...(home && { "Strict-Transport-Security": "max-age=31536000; includeSubDomains" }),
     });
@@ -83,16 +86,18 @@ export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader:
   app.use((request, response, next) => {
     request.headers[NETWORK_HEADER] = whoAsks(request, inFront);
     // The same address shows another page to somebody who is signed in, and always the same picture.
-    if (!isPicture(request)) response.vary("Cookie");
+    if (!isPicture(request)) response.vary(german ? "Cookie, Accept-Language" : "Cookie");
     const { method } = request;
     if (method === "GET" || method === "HEAD") return next();
     if (method === "OPTIONS" && !request.headers["transfer-encoding"] && !request.headers["content-length"] && ["/health", "/robots.txt"].includes(request.path)) return next();
     if (request.headers["content-length"] === undefined) return void response.sendStatus(411);
-    const limit = request.path === "/account/list" && request.headers["x-goodplay-library"] === "1" ? LIBRARY_BYTES : MOST_BYTES;
+    const limit = /^(\/de)?\/account\/list$/.test(request.path) && request.headers["x-goodplay-library"] === "1" ? LIBRARY_BYTES : MOST_BYTES;
     if (Number(request.headers["content-length"]) > limit) return void response.sendStatus(413);
     next();
   });
-  app.all("/{*splat}", createRequestHandler({ build: { ...build, ...(home && { allowedActionOrigins: [new URL(home).host] }) }, mode: "production" }));
+  const pagesOf = (one: ServerBuild) => createRequestHandler({ build: { ...one, ...(home && { allowedActionOrigins: [new URL(home).host] }) }, mode: "production" });
+  if (german) app.all([GERMAN, `${GERMAN}/{*splat}`], pagesOf(german));
+  app.all("/{*splat}", pagesOf(build));
   app.use(answerFailure);
   return app;
 }
@@ -127,7 +132,8 @@ function filesOfAll(find: () => string[]): RequestHandler {
   };
 }
 
-const isPicture = ({ path }: Request) => path.startsWith("/share/") || path.startsWith(`${PICTURES}/`) || path.startsWith(`${PLANET}/`);
+const GERMAN = rootOf("de");
+const isPicture = ({ path }: Request) => path.startsWith("/share/") || path.startsWith(`${GERMAN}/share/`) || path.startsWith(`${PICTURES}/`) || path.startsWith(`${PLANET}/`);
 
 /** Most pictures go out here, without a page, a database or a place in a line. The others go on to `routes/picture.ts`, which fetches them. */
 const picturesFrom = (folder: string): RequestHandler => express.static(folder, {
@@ -139,10 +145,10 @@ const picturesFrom = (folder: string): RequestHandler => express.static(folder, 
 });
 
 /** Below these stands which words somebody has opened. */
-const WITH_WORDS = /^\/+(feel|planet\/+words)(?![\w-])/i;
+const WITH_WORDS = /^\/+((?:de\/+)?(?:feel|planet\/+words))(?![\w-])/i;
 const withoutWords = (path: string) => {
   const found = WITH_WORDS.exec(path)?.[1];
-  return found ? `/${found.toLowerCase().replace(/\/+/, "/")}` : path.slice(0, LONGEST_PATH);
+  return found ? `/${found.toLowerCase().replace(/\/+/g, "/")}` : path.slice(0, LONGEST_PATH);
 };
 
 /**
@@ -188,6 +194,8 @@ function stopDrawing() {
   });
 }
 
+const buildIn = async (folder: string) => (await import(pathToFileURL(join(folder, "server/index.js")).href)) as ServerBuild;
+
 async function run(): Promise<void> {
   // The imports above have read it already, so it can't be set here.
   if (process.env.NODE_ENV !== "production") throw new Error("Start the site with: npm start");
@@ -197,11 +205,12 @@ async function run(): Promise<void> {
   if (!existsSync(join(folder, "server/index.js"))) throw new Error("There is no build yet. Make one with: npm run build");
   const shared = env.GOODPLAY_SHARED_FILES || null;
   if (shared) shareFiles(shared, folder);
-  const build = (await import(pathToFileURL(join(folder, "server/index.js")).href)) as ServerBuild;
+  const build = await buildIn(folder);
+  const german = hasGerman() ? await buildIn(partOf(folder, "de")) : null;
   const [host, port] = [env.HOST ?? "127.0.0.1", Number(env.PORT ?? 15470)];
   const inFront = readInFront(env);
   const home = homeAddress();
-  const app = serveSite(build, { assets: () => clientFolders(folder, shared), inFront, home });
+  const app = serveSite(build, { assets: () => clientFolders(folder, shared), german, inFront, home });
   const server = await listen(app, { host, port, isBehindProxy: inFront.proxyHeader !== null });
   logLine(`GoodPlay ${basename(folder)} is on http://${host === "127.0.0.1" ? "localhost" : host}:${port}`);
   process.send?.("ready");

@@ -1,5 +1,7 @@
 import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig, type Plugin } from "vite";
+import { oneLanguage } from "./app/texts/cut.ts";
+import { LANGUAGE } from "./core/language.ts";
 
 /** The workers that calculate are a program of their own beside the server. */
 const workers: Plugin = {
@@ -20,21 +22,21 @@ const workers: Plugin = {
  * many small ones.
  */
 const SHARED = [
-  { name: "base", test: /preload-helper|\/(?:core\/(?:catalog\/query|pictures\/address|sources)|app\/(?:policy|own-steps|back\/(?:pages|lying|from)|feel\/path|charts\/address|account\/(?:keep|sync)|wall\/(?:motion|regrow)|components\/(?:anew|arriving|page-head|empty-spot|late|made-up|end-links|search-form|side|feel\/press|taste\/(?:say|layer))))\.tsx?$/ },
-  { name: "groups", test: /\/app\/(?:word-planet\/(?:groups|spoilers)\.ts|components\/feel\/area\.tsx)$/ },
-  { name: "account-fields", test: /\/app\/(?:account\/(?:words|last-way)|components\/account\/field)\.tsx?$/ },
+  { name: "base", test: /preload-helper|\/(?:core\/(?:language|catalog\/query|pictures\/address|sources)|app\/(?:policy|own-steps|back\/(?:pages|lying|from)|feel\/path|charts\/address|account\/(?:keep|sync)|wall\/(?:motion|regrow)|components\/(?:anew|arriving|page-head|empty-spot|late|made-up|end-links|search-form|side|feel\/press|taste\/(?:say|layer))|texts\/(?:step|orders|frame)))\.tsx?$/ },
+  { name: "groups", test: /\/app\/(?:word-planet\/(?:groups|spoilers)\.ts|texts\/areas\.ts|components\/feel\/area\.tsx)$/ },
+  { name: "account-fields", test: /\/app\/(?:account\/(?:words|last-way)|texts\/fields|components\/account\/field)\.tsx?$/ },
   { name: "own-lists", test: /\/app\/taste\/(?:ask|own-lists)\.ts$/ },
-  { name: "air", test: /\/app\/planet\/(?:can-fly|lost|comes-back|spot|ghost)\.tsx?$/ },
-  { name: "ways", test: /\/app\/(?:planet\/(?:newest|motion)|components\/line\/ask|computer\/(?:lazy|store))\.tsx?$/ },
+  { name: "air", test: /\/app\/(?:planet\/(?:can-fly|lost|comes-back|spot|ghost)|texts\/planet)\.tsx?$/ },
+  { name: "ways", test: /\/app\/(?:planet\/(?:newest|motion)|components\/line\/ask|computer\/(?:lazy|store)|texts\/computer)\.tsx?$/ },
   { name: "logos", test: /\/app\/components\/(?:steam-icon|account\/logos)\.tsx$/ },
   { name: "closing", test: /\/app\/components\/feel\/closing\.ts$/ },
   { name: "game-link", test: /\/app\/(?:back\/game-link\.tsx|components\/score\.tsx|wall\/opening\.ts)$/ },
-  { name: "spots", test: /\/app\/components\/(?:found-count|feel\/veil)\.tsx$/ },
+  { name: "spots", test: /\/app\/components\/(?:found-count|feel\/veil)\.tsx$|\/app\/texts\/(?:line|lists|spoilers)\.ts$/ },
   { name: "charts", test: /\/app\/(?:charts\/picture-of\.ts|components\/pages\.tsx)$/ },
 ];
 
 export default defineConfig({
-  plugins: [reactRouter(), workers],
+  plugins: [oneLanguage(LANGUAGE), reactRouter(), workers],
   environments: {
     client: { build: { rollupOptions: { output: { codeSplitting: { groups: SHARED } } } } },
     ssr: { build: { rollupOptions: { input: { index: "virtual:react-router/server-build", calculating: "app/calculating/worker.ts", ordering: "app/word-planet/ordering.ts", drawing: "app/share/worker.ts" } } } },

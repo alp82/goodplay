@@ -5,6 +5,7 @@ import { type Labels, type Wish, wishText, wordFor } from "../../feel/query.ts";
 import { Icon } from "../icons";
 import { colorOf } from "./area";
 import { flyFrom } from "./flow";
+import * as say from "../../texts/feel.ts";
 
 const SIGN = { lots: "plus", more: "plus", less: "minus", never: "never" } as const;
 
@@ -26,7 +27,7 @@ export function Ideas({ search, rows, compared, labels, onTake, onPoint }: Ideas
   if (rows.length === 0) return null;
   return (
     <div className="word-ideas">
-      <ul aria-label="Ideas" onPointerLeave={() => onPoint(null)}>
+      <ul aria-label={say.ideas} onPointerLeave={() => onPoint(null)}>
         {rows[at]!.map((idea, index) => (
           // By its place, so that the keyboard stays there when the next ideas come.
           <li key={index} style={{ ...colorOf(areaOf(idea.key)), "--index": index } as CSSProperties}>
@@ -54,7 +55,7 @@ export function Ideas({ search, rows, compared, labels, onTake, onPoint }: Ideas
         ))}
       </ul>
       {rows.length > 1 && (
-        <button type="button" onClick={() => setTurned({ search, times: at + 1 })} aria-label="Other ideas" title="Other ideas" data-stop="">
+        <button type="button" onClick={() => setTurned({ search, times: at + 1 })} aria-label={say.otherIdeas} title={say.otherIdeas} data-stop="">
           <Icon name="again" />
         </button>
       )}

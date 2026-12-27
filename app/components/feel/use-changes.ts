@@ -7,6 +7,7 @@ import { noteHand } from "../../wall/regrow.ts";
 import { useNextSide } from "../side";
 import { isByHand, isTouched } from "./flow";
 import { staysHere } from "./press.ts";
+import { withoutRoot } from "../../../core/language.ts";
 
 /** Turns of one word that follow each other this fast are one step back. */
 const ONE_TURN = 1500;
@@ -38,7 +39,7 @@ export function useChanges(answered: Mix, named: Labels) {
   const side = useNextSide();
   // The words answer at once. The wall follows when the search has.
   const coming = navigation.location;
-  const next = coming && isByFeel(coming.pathname) ? coming.search : null;
+  const next = coming && isByFeel(withoutRoot(coming.pathname)) ? coming.search : null;
   const mix = useMemo(() => (next === null ? answered : readMix(new URLSearchParams(next))), [next, answered]);
   const [learned, setLearned] = useState<Labels>({});
   const labels = useMemo(() => ({ ...learned, ...named }), [learned, named]);

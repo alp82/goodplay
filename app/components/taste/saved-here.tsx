@@ -1,5 +1,6 @@
 import { useTaste } from "../../taste/store.ts";
 import { SAYS } from "../../taste/words.ts";
+import * as say from "../../texts/taste.tsx";
 
 /** With no catalog only the browser's own names are known. No links by old game number. */
 export default function SavedHere() {
@@ -9,7 +10,7 @@ export default function SavedHere() {
   if (!games.size) return null;
   return (
     <section className="said-list">
-      <h2>Your games</h2>
+      <h2>{say.yourGames}</h2>
       <ul>
         {[...games].map(([id, name]) => {
           const words = new Set([verdicts.get(id), states.get(id)]);

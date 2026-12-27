@@ -13,6 +13,7 @@ import { FoundGames } from "./found-games";
 import { Ideas } from "./ideas";
 import type { useChanges } from "./use-changes.ts";
 import { SpoilerEye } from "./veil";
+import * as say from "../../texts/feel.ts";
 
 interface Props {
   /** The search that these games answer. A word that is open on the planet is one, too, and doesn't stand in the sentence. */
@@ -47,7 +48,7 @@ export function Answer({ answers, answer: { games, ideas, like, total, searched,
         {guesses && (
           <Link to={guessPath(side)} className="pill" data-stop="">
             <Icon name="cards" />
-            Guess the game
+            {say.guessIt}
           </Link>
         )}
       </div>

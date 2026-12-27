@@ -1,5 +1,6 @@
 import { PICTURES } from "../../core/pictures/address.ts";
 import type { Beside } from "./from.ts";
+import { ROOT } from "../../core/language.ts";
 
 /** So many neighbours on each side reach over the widest window. */
 const EACH_SIDE = 6;
@@ -19,7 +20,7 @@ export function nameAt(element: Element): string {
 export function besideOnWall(link: Element): Beside[] {
   const list = link.closest("[data-one-row]") ?? link.closest("ul, ol");
   if (!list) return [];
-  const all = [...list.querySelectorAll<HTMLElement>('a[href^="/game/"]')].filter((one) => one === link || (one.querySelector(".cover") !== null && !isVeiled(one)));
+  const all = [...list.querySelectorAll<HTMLElement>(`a[href^="${ROOT}/game/"]`)].filter((one) => one === link || (one.querySelector(".cover") !== null && !isVeiled(one)));
   const own = all.indexOf(link as HTMLElement);
   return all.flatMap((one, at) => {
     const image = imageOf(one);

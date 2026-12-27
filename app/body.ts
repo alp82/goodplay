@@ -1,3 +1,5 @@
+import { inCommon } from "../core/in-common.ts";
+
 /** Bytes for an ordinary request. Only an explicit library upload can be larger. */
 export const MOST_BYTES = 1_000_000;
 /** Even a fully escaped password and email together take less than 4 KB. */
@@ -33,8 +35,7 @@ export const withBody = (request: Request) => received.get(request) ?? request;
 
 /** Only bytes that have arrived count. An advertised length reserves nothing. */
 const WAITING_BYTES = 64_000_000;
-const waiting = new Map<string, number>();
-let held = 0;
+const { waiting, all } = inCommon("bodies", () => ({ waiting: new Map<string, number>(), all: { held: 0 } }));
 
 /** Read once before joining the line. Cancelling the reader closes the incoming connection. */
 export async function receive(request: Request, most: number, longest: number, network: string, forOne: number): Promise<Response | 429 | 503 | null> {
@@ -63,8 +64,8 @@ export async function receive(request: Request, most: number, longest: number, n
         return tooLarge(most);
       }
       // Cancelling here would destroy the socket before it could carry the refusal.
-      if (held + value.byteLength > WAITING_BYTES) return 503;
-      held += value.byteLength;
+      if (all.held + value.byteLength > WAITING_BYTES) return 503;
+      all.held += value.byteLength;
       bytes += value.byteLength;
       pieces.push(value);
     }
@@ -73,7 +74,7 @@ export async function receive(request: Request, most: number, longest: number, n
   } catch {
     return new Response(null, { status: 400 });
   } finally {
-    held -= bytes;
+    all.held -= bytes;
     const left = (waiting.get(network) ?? 1) - 1;
     if (left) waiting.set(network, left);
     else waiting.delete(network);

@@ -10,6 +10,9 @@ import type { Verdict } from "../../core/computer/index.ts";
 import type { Choice } from "./parts.ts";
 import "./results.css";
 import { ask } from "./store.ts";
+import * as say from "../texts/computer.ts";
+import * as lists from "../texts/lists.ts";
+import { tryAgain } from "../texts/frame.tsx";
 
 type Card = GameCard & { hint: Verdict };
 interface Batch {
@@ -94,16 +97,16 @@ export default function Results(props: Props) {
     <Wall key={name} name={name} games={games} inOrder isShut={isShut} note={(game) => words(game.hint)}
       sign={(game) => <>{numbered && from !== undefined && <Place at={from + games.indexOf(game)} />}{veil?.(game)}</>} />
   );
-  return <section className="pc-list" aria-label="Results" data-one-row="" aria-busy={!isHere}>
-    <output className="visually-hidden">{batches.length > 0 && "Games for your computer first"}</output>
+  return <section className="pc-list" aria-label={lists.results} data-one-row="" aria-busy={!isHere}>
+    <output className="visually-hidden">{batches.length > 0 && say.yoursFirst}</output>
     {first && first.length > 0 && <Podium games={first} side={query.side} isShut={isShut} veil={veil} />}
     {batches.map(({ games }, i) => wall(games.slice(i ? 0 : podium), "pc" + i, start + i * PAGE_SIZE + (i ? 0 : podium) + 1))}
-    {!!rest[0]?.games.length && <h2 className="charts-rest">Without a complete score</h2>}
+    {!!rest[0]?.games.length && <h2 className="charts-rest">{lists.withoutScore}</h2>}
     {rest.map(({ games }, i) => wall(games, "pc-rest" + i))}
     {done && !rest[0]?.games.length && !batches[0]?.games.length && nobody}
     <div ref={end}>
-      {failed ? <button className="button pc-next" onClick={() => hold((now) => now && { ...now, failed: false })}>Try again</button> :
-        isHere && !done && (batches.length === 0 ? <output>Finding games…</output> : <button className="button pc-next" onClick={more}>More games</button>)}
+      {failed ? <button className="button pc-next" onClick={() => hold((now) => now && { ...now, failed: false })}>{tryAgain}</button> :
+        isHere && !done && (batches.length === 0 ? <output>{say.finding}</output> : <button className="button pc-next" onClick={more}>{lists.moreGames}</button>)}
     </div>
   </section>;
 }

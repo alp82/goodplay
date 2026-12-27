@@ -4,6 +4,8 @@ import { CHARTS } from "../charts/address.ts";
 import { landOnceCalled } from "../word-planet/moved.server.ts";
 import { isSpoiler } from "../word-planet/spoilers.ts";
 import { type Land, wordCalled, type Word } from "../word-planet/words.ts";
+import * as say from "../texts/pages.ts";
+import { ROOT, withoutRoot } from "../../core/language.ts";
 
 type Game = { id: number; name: string; coverImageId: string | null; erotic: boolean };
 export const sharedGame = createContext<Game | null>(null);
@@ -46,7 +48,7 @@ export function readKey(key: string): Page | null {
 
 function keyOf({ pathname, searchParams }: URL, game: Game | null): string {
   if (game) return `game/${game.id}`;
-  const path = pathname.toLowerCase().replace(/\/+$/, "");
+  const path = withoutRoot(pathname).toLowerCase().replace(/\/+$/, "");
   if (path === "/games") return "all";
   if (path === "/for-you") return "you";
   if (path === "/top-games") {
@@ -67,10 +69,10 @@ function keyOf({ pathname, searchParams }: URL, game: Game | null): string {
 
 function label(page: Page, game: Game | null) {
   switch (page.kind) {
-    case "game": return game?.erotic ? "Veiled game" : game?.name;
-    case "all": return "All games";
-    case "you": return "For you";
-    case "top": return ["Top games", page.year, page.words[0]?.text].filter(Boolean).join(" ");
+    case "game": return game?.erotic ? say.veiledGame : game?.name;
+    case "all": return say.pictureNames.all;
+    case "you": return say.pictureNames.you;
+    case "top": return [say.pictureNames.top, page.year, page.words[0]?.text].filter(Boolean).join(" ");
     case "word": return page.words.map(({ text }) => text).join(" + ");
     case "group": return page.land.name;
   }
@@ -81,7 +83,7 @@ export function sharedPicture(url: URL, game: Game | null, revision = "") {
   const page = readKey(key);
   if (!page) return null;
   const veiled = "words" in page && page.words.some(({ address }) => isSpoiler(address));
-  return { path: `${PREFIX}${key}/${version(key, game, Date.now(), game ? "" : revision)}.jpg`, alt: `GoodPlay – ${label(page, game)}${veiled ? " with veiled covers" : ""}` };
+  return { path: `${ROOT}${PREFIX}${key}/${version(key, game, Date.now(), game ? "" : revision)}.jpg`, alt: `GoodPlay – ${label(page, game)}${veiled ? say.veiledCovers : ""}` };
 }
 
 export function readAddress(path: string) {

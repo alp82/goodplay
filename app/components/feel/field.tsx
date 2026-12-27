@@ -8,6 +8,7 @@ import { Icon } from "../icons";
 import { Name } from "../name";
 import { keepInSight } from "./closing.ts";
 import { useAnswer } from "./use-answer.ts";
+import * as say from "../../texts/feel.ts";
 
 interface FieldProps {
   mix: Mix;
@@ -99,8 +100,8 @@ export function Field({ mix, alone, isSecond = false, onChange, onBackspace }: F
         onKeyDown={press}
         onFocus={() => setOpen(true)}
         onBlur={leave}
-        placeholder={!alone ? "and …" : isSecond ? "or a feeling, a word" : "A feeling, a word"}
-        aria-label={alone ? "A game you love, a feeling, or a word" : "Add a game, a feeling or a word"}
+        placeholder={!alone ? say.goOn : isSecond ? say.orFeeling : say.aFeeling}
+        aria-label={alone ? say.beginWith : say.addOne}
         aria-describedby={status}
         autoComplete="off"
         autoCapitalize="off"
@@ -110,10 +111,10 @@ export function Field({ mix, alone, isSecond = false, onChange, onBackspace }: F
         data-stop=""
       />
       <output id={status} className="visually-hidden">
-        {shown && found.length > 0 && `${found.length} ${found.length === 1 ? "suggestion" : "suggestions"} below. Enter takes ${textOf(found[0]!, compared)}.`}
+        {shown && found.length > 0 && say.suggestions(found.length, textOf(found[0]!, compared))}
       </output>
       {shown && (
-        <ul ref={show} className="found" aria-label="What this could be">
+        <ul ref={show} className="found" aria-label={say.couldBe}>
           {found.map((one) => (
             <li key={one.kind === "word" ? one.key : one.kind === "game" ? one.id : "sentence"}>
               <button
@@ -131,7 +132,7 @@ export function Field({ mix, alone, isSecond = false, onChange, onBackspace }: F
               </button>
             </li>
           ))}
-          {found.length === 0 && <li className="found-none">{data === null ? "The answer didn’t arrive." : data?.text === text.trim() ? "No game and no word for this. Try another." : "Looking …"}</li>}
+          {found.length === 0 && <li className="found-none">{data === null ? say.notArrived : data?.text === text.trim() ? say.noSuchWord : say.looking}</li>}
         </ul>
       )}
     </li>
@@ -144,7 +145,7 @@ function FoundRow({ one, compared }: { one: Found; compared: boolean }) {
       <>
         <span className="found-cover">{one.cover && <SmallCover imageId={one.cover} width={36} height={48} />}</span>
         <span className="found-text">
-          <small>{one.known ? "like" : "nobody has described its feel yet"}</small>
+          <small>{one.known ? say.likeSmall : say.notDescribed}</small>
           <b>
             <Name>{one.name}</Name> {one.year && <i>{one.year}</i>}
           </b>
@@ -167,7 +168,7 @@ function FoundRow({ one, compared }: { one: Found; compared: boolean }) {
 }
 
 function textOf(one: Found, compared: boolean): string {
-  if (one.kind === "game") return `like ${one.name}`;
+  if (one.kind === "game") return `${say.likeSmall} ${one.name}`;
   return one.kind === "sentence" ? `${one.lead}: ${one.text}` : `${leadOf(one, compared)} ${one.text}`.trim();
 }
 
@@ -213,8 +214,8 @@ function inOne({ like, wishes, among, platform, left }: NonNullable<NonNullable<
   const labels = Object.fromEntries(wishes.map(({ key, label }) => [key, label]));
   const add = (to: Mix) => wishes.reduce((sum, { key, amount }) => withWish(sum, { key, amount }), like.reduce((sum, { id }) => withGame(sum, id), to));
   const says = sentence(add({ ...mix, like: [], wishes: [] }), like.map(({ name }) => name), labels);
-  const all = says ? "all of it" : "only games";
-  const lead = left.length === 0 ? all : left.length > MOST_LEFT ? "part of it" : `all but ${left.join(" ")}`;
+  const all = says ? say.allOfIt : say.onlyGames;
+  const lead = left.length === 0 ? all : left.length > MOST_LEFT ? say.partOfIt : say.allBut(left);
   return { kind: "sentence", lead, text: [says, amongText(among, platform)].filter(Boolean).join(", "), add: (to) => withAmong(add(to), among), labels };
 }
 

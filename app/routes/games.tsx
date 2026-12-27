@@ -24,6 +24,7 @@ import { sql } from "../database.server";
 import { readFilterOptions } from "../filter-options.server.ts";
 import { readFound } from "../found.server.ts";
 import type { Route } from "./+types/games";
+import * as say from "../texts/pages.ts";
 
 const GamesList = lazy(() => import("../components/games-list"));
 
@@ -88,14 +89,6 @@ export default function Games({ loaderData }: Route.ComponentProps) {
   );
 }
 
-const ALL_BY: Record<CatalogQuery["sort"], string> = {
-  popular: "All games",
-  relevance: "All games",
-  best: "The highest scores",
-  newest: "The newest games",
-  name: "All games from A to Z",
-};
-
 /** The address that search engines keep. One genre, theme, platform or wish for company is a list that somebody may look for, and "Top games" has it. A search, or two filters at once, are endless. */
 function knownAs({ genre, theme, platform, play, ...rest }: CatalogQuery): string | null {
   const chosen = [genre, theme, platform, play].filter((filter) => filter !== null);
@@ -106,7 +99,7 @@ function knownAs({ genre, theme, platform, play, ...rest }: CatalogQuery): strin
 
 /** What someone is looking at, in the words of their own choices. */
 function titleOf({ text, sort, from, to }: CatalogQuery, chosen: string[]): string {
-  if (text) return `Games for "${text}"`;
-  if (chosen.length === 1 && from !== null && from === to) return `Games of ${from}`;
-  return chosen.length > 0 ? chosen.join(", ") : ALL_BY[sort];
+  if (text) return say.gamesFor(text);
+  if (chosen.length === 1 && from !== null && from === to) return say.gamesOf(from);
+  return chosen.length > 0 ? chosen.join(", ") : say.allBy[sort];
 }

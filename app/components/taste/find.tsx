@@ -9,6 +9,8 @@ import { SmallCover } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
 import { Failed } from "./failed";
+import * as say from "../../texts/taste.tsx";
+import { withThisName } from "../../texts/frame.tsx";
 
 /** So long somebody has to stop typing before the server is asked, in milliseconds. */
 const PAUSE = 90;
@@ -83,8 +85,8 @@ export function FindGame({ onPick }: { onPick: (game: Pick<GameCard, "id" | "nam
         onKeyDown={press}
         onFocus={() => setOpen(true)}
         onBlur={leave}
-        placeholder={verdicts.size > 0 ? "Add another game" : "Add a game"}
-        aria-label="The name of a game"
+        placeholder={verdicts.size > 0 ? say.addAnother : say.addGame}
+        aria-label={say.nameOfGame}
         aria-describedby={status}
         autoComplete="off"
         spellCheck={false}
@@ -93,10 +95,10 @@ export function FindGame({ onPick }: { onPick: (game: Pick<GameCard, "id" | "nam
         data-stop=""
       />
       <output id={status} className="visually-hidden">
-        {shown && games[0] && `${games.length} ${games.length === 1 ? "game" : "games"} below. Enter takes ${games[0].name}.`}
+        {shown && games[0] && say.gamesBelow(games.length, games[0].name)}
       </output>
       {shown && (
-        <ul ref={list} className="found" aria-label="Games with this name">
+        <ul ref={list} className="found" aria-label={withThisName}>
           {games.map((game) => {
             const said = verdicts.get(game.id);
             return (
@@ -113,7 +115,7 @@ export function FindGame({ onPick }: { onPick: (game: Pick<GameCard, "id" | "nam
                 >
                   <span className="found-cover">{game.coverImageId && <SmallCover imageId={game.coverImageId} width={36} height={48} />}</span>
                   <span className="found-text">
-                    {(said || !game.known) && <small>{said ? `you said: ${SAYS[said].text.toLowerCase()}` : "nobody has described it yet"}</small>}
+                    {(said || !game.known) && <small>{said ? say.youSaid(SAYS[said].text) : say.notYet}</small>}
                     <b>
                       <Name>{game.name}</Name> {game.releaseYear && <i>{game.releaseYear}</i>}
                     </b>
@@ -124,9 +126,9 @@ export function FindGame({ onPick }: { onPick: (game: Pick<GameCard, "id" | "nam
           })}
           {failed === typed ? (
             <li>
-              <Failed onBlur={leave} answer={{ failed: true, again }}>The games</Failed>
+              <Failed onBlur={leave} answer={{ failed: true, again }}>{say.theGames}</Failed>
             </li>
-          ) : games.length === 0 && <li className="found-none">{data?.text === typed ? "No game with this name." : "Looking …"}</li>}
+          ) : games.length === 0 && <li className="found-none">{data?.text === typed ? say.noSuchGame : say.looking}</li>}
         </ul>
       )}
     </div>

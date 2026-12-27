@@ -4,6 +4,7 @@ import type { Parts } from "./parts.ts";
 import { COLUMNS, WHEELS } from "./groups.ts";
 import { besideDie, isSpoilerWall } from "./place-die.ts";
 import { clamp, type Play, smooth } from "./play.ts";
+import * as say from "../texts/spoilers.ts";
 
 /** How large the eye and its glass are, in sizes of the die. */
 const [LONG, AROUND] = [1.22, 0.94];
@@ -99,7 +100,7 @@ export class SpoilerEye {
     button.hidden = false;
     if (button.ariaPressed !== String(isAllSeen)) {
       button.ariaPressed = String(isAllSeen);
-      button.title = button.ariaLabel = isAllSeen ? "Hide spoilers" : "Show spoilers";
+      button.title = button.ariaLabel = isAllSeen ? say.hideSpoilers : say.showSpoilers;
     }
     const place = `translate(${Math.round(x - long / 2)}px, ${Math.round(y - long / 2)}px)`;
     if (button.style.transform !== place) Object.assign(button.style, { transform: place, width: `${long}px`, height: `${long}px` });

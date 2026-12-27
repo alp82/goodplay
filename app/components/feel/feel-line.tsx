@@ -14,6 +14,8 @@ import { staysHere } from "./press.ts";
 import { type LikeGame, Sentence } from "./sentence";
 import type { useChanges } from "./use-changes.ts";
 import { useLineHigh } from "./use-line-high.ts";
+import * as say from "../../texts/feel.ts";
+import * as lists from "../../texts/line.ts";
 
 interface Props {
   ref: RefObject<HTMLElement | null>;
@@ -38,7 +40,7 @@ export function FeelLine({ ref, changes, like, says, side, options, offered, cou
   const takeAll = () => go(news.reduce((sum, { key }) => withWish(sum, { key, amount: "more" }), latest.current), { names: Object.fromEntries(news.map(({ key, text }) => [key, text])) });
   useRoom(ref, news.map(({ key }) => key).join(), says);
   return (
-    <search className="line feel-line" aria-label="What it should feel like" ref={ref}>
+    <search className="line feel-line" aria-label={say.howItShouldFeel} ref={ref}>
       <form onSubmit={(event) => event.preventDefault()}>
         <span className="line-sign">
           <Icon name="filter" />
@@ -46,7 +48,7 @@ export function FeelLine({ ref, changes, like, says, side, options, offered, cou
         <Sentence changes={changes} like={like} says={says} side={side} offer={news.length > 0 && <Offer words={news} onTake={takeAll} />} />
         <Slots among={mix.among} options={options} onPick={pick} />
         {!isEmptyMix(mix) && (
-          <Link to={mixPath({ like: [], wishes: [], among: mix.among }, { side })} className="line-all" aria-label="Start over" data-stop="" onClick={(event) => {
+          <Link to={mixPath({ like: [], wishes: [], among: mix.among }, { side })} className="line-all" aria-label={say.startOver} data-stop="" onClick={(event) => {
             if (!staysHere(event)) return;
             event.preventDefault();
             go({ like: [], wishes: [], among: latest.current.among }, { focus: null });
@@ -80,13 +82,13 @@ function useRoom(line: RefObject<HTMLElement | null>, offered: string, says: str
   }, [line, offered, says]);
 }
 
-const SLOTS: [Kind, name: string, any: Partial<Among>][] = [["platform", "Platform", { platform: null }], ["years", "Year", { from: null, to: null }], ["play", "With whom", { play: null }], ["age", "Age", { age: null }]];
+const SLOTS: [Kind, name: string, any: Partial<Among>][] = [["platform", lists.platform, { platform: null }], ["years", lists.year, { from: null, to: null }], ["play", lists.withWhom, { play: null }], ["age", lists.age, { age: null }]];
 
 /** Which games may hang there at all, chosen as on "All games". */
 function Slots({ among, options, onPick }: { among: Among; options: FilterOptions; onPick: (among: Among) => void }) {
   const { Panel, bring } = usePanel();
   const query: CatalogQuery = readCatalogQuery(new URLSearchParams(amongParams(among)));
-  const chosen: Partial<Record<Kind, string>> = { platform: nameOf(options.platforms, among.platform), years: [among.upcoming && "Upcoming", yearsText(among.from, among.to)].filter(Boolean).join(" "), play: among.play ? PLAYS[among.play][0] : "", age: among.age === null ? "" : `Age ${among.age}` };
+  const chosen: Partial<Record<Kind, string>> = { platform: nameOf(options.platforms, among.platform), years: [among.upcoming && say.Upcoming, yearsText(among.from, among.to)].filter(Boolean).join(" "), play: among.play ? PLAYS[among.play][0] : "", age: among.age === null ? "" : lists.ageIs(among.age) };
   const change = (choice: Partial<Among>) => {
     const next = { ...among, ...choice };
     if ("from" in choice || "to" in choice) delete next.upcoming;

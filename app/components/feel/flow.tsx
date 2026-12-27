@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
 import { EASE_OUT } from "../../wall/motion.ts";
+import * as say from "../../texts/frame.tsx";
 
 export const MOVE = { duration: 300, easing: EASE_OUT };
 const FLY = { duration: 420, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
@@ -85,7 +86,7 @@ export class Flow extends Component<FlowProps> {
 
   override render() {
     return (
-      <ul className={this.props.className} aria-label="Your search" ref={(list) => void (this.#list = list)}>
+      <ul className={this.props.className} aria-label={say.yourSearch} ref={(list) => void (this.#list = list)}>
         {this.props.children}
       </ul>
     );

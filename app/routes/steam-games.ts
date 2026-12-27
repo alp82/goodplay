@@ -4,6 +4,7 @@ import { withBody } from "../body.ts";
 import { sameCatalog } from "../database.server";
 import { bringSteam, canAsk, canBringSteam, finishSteam, returnFromSteam, visitSteam } from "../taste/steam.server.ts";
 import type { Route } from "./+types/steam-games";
+import { ROOT } from "../../core/language.ts";
 
 /** Only Valve supplies the OpenID query. Never render it, propagate it or send it as a referrer. */
 export async function loader({ request }: Route.LoaderArgs) {
@@ -16,7 +17,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   } catch {
     result = "offline";
   }
-  headers.set("location", "/for-you?steam=" + result);
+  headers.set("location", `${ROOT}/for-you?steam=` + result);
   return new Response(null, { status: 303, headers });
 }
 

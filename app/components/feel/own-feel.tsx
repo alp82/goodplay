@@ -14,6 +14,7 @@ import { colorOf, Sign } from "./area";
 import { useClosing } from "./closing.ts";
 import { staysHere } from "./press.ts";
 import { useAnswer } from "./use-answer.ts";
+import * as say from "../../texts/fits.ts";
 
 interface OwnFeelProps {
   game: { id: number };
@@ -42,7 +43,7 @@ export function OwnFeel({ game, areas, yours = [], off = [] }: OwnFeelProps) {
   return (
     <section ref={section as RefObject<HTMLElement>} className="own-feel" aria-labelledby="feel-heading">
       <h2 id="feel-heading" className="visually-hidden">
-        What it feels like
+        {say.whatFeel}
       </h2>
       <ul className="own-areas">
         {areas.map(({ area, words }) => (
@@ -82,7 +83,7 @@ function Mark({ kind }: { kind: "yours" | "off" }) {
   return (
     <span className="own-mark" data-kind={kind}>
       <Icon name={kind === "off" ? "close" : "heart"} />
-      <span className="visually-hidden">{kind === "off" ? " (puts you off)" : " (you go for it)"}</span>
+      <span className="visually-hidden">{kind === "off" ? say.putsOff : say.goesFor}</span>
     </span>
   );
 }
@@ -98,8 +99,8 @@ function Shared({ word, without, side }: { word: FeltWord; without: number; side
       <p>
         {word.area && <Sign area={word.area} />}
         <b>{word.text}</b>
-        <Link to={allWith(word, side)} aria-label={`All games with a lot of ${word.text}`} data-stop="">
-          More
+        <Link to={allWith(word, side)} aria-label={say.lotsOf(word.text)} data-stop="">
+          {say.more}
           <Icon name="next" />
         </Link>
       </p>

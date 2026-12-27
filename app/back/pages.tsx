@@ -10,6 +10,7 @@ import {
 import { fromOf, isHome } from "./from.ts";
 import { firstPile, keyOf, type Lying, type Pile, replaced, type Stop } from "./lying.ts";
 import type { Left, Moving } from "./moving.ts";
+import { withoutRoot } from "../../core/language.ts";
 
 interface Here {
   lying: Lying;
@@ -56,7 +57,7 @@ export function Pages() {
 /** The browser says at once that somebody goes back. The router says it once the server has answered, and nobody has to wait for that. */
 function useTurning(setPile: (change: (pile: Pile) => Pile) => void): void {
   useEffect(() => {
-    const turns = ({ state }: PopStateEvent) => setPile((pile) => two?.turnTo(pile, keyOf((state as { key?: string } | null)?.key ?? "default", location.pathname)) ?? pile);
+    const turns = ({ state }: PopStateEvent) => setPile((pile) => two?.turnTo(pile, keyOf((state as { key?: string } | null)?.key ?? "default", withoutRoot(location.pathname))) ?? pile);
     addEventListener("popstate", turns);
     return () => removeEventListener("popstate", turns);
   }, [setPile]);

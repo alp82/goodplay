@@ -11,6 +11,7 @@ import { bring } from "./bring.ts";
 import { CanFly } from "./can-fly";
 import { Sign } from "./sign";
 import "../planet-piece.css";
+import { allGames } from "../texts/frame.tsx";
 
 /** So many pixels before it is in sight its covers are asked for. Who never scrolls down to it needs none of them. */
 const SOON = "250px";
@@ -43,7 +44,7 @@ export function Piece({ game, region, on }: { game: Pick<GameCard, "id" | "cover
             {game.coverImageId && <SmallCover className="cover" imageId={game.coverImageId} loading="lazy" />}
           </span>
         </span>
-        <strong>{region.name ?? "All games"}</strong>
+        <strong>{region.name ?? allGames}</strong>
         <span className="piece-sign">
           <Sign name="planet" />
         </span>

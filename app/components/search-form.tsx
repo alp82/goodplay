@@ -4,6 +4,7 @@ import { HOME, isByFeel } from "../feel/path.ts";
 import { Icon } from "./icons";
 import { useLate } from "./late.ts";
 import { useSide } from "./side";
+import * as say from "../texts/frame.tsx";
 
 /** It comes when a hand nears the field or somebody goes there, so that no page waits for it. */
 const bringGamesNamed = () => import("./games-named");
@@ -61,17 +62,17 @@ export function SearchForm() {
   }, []);
 
   return (
-    <search aria-label="Find a game">
+    <search aria-label={say.findGame}>
       {/* A new form for every page, so that nothing stays behind in the field. The planet of words has a new address with each word, and is one page. */}
       <Form key={isByFeel(pathname) ? HOME : pathname} action="/games" className="search-form" onSubmit={onSubmit} onPointerEnter={bring}>
         <Icon name="search" />
-        <input ref={input} type="search" name="q" maxLength={100} aria-label="Find a game" placeholder="Find a game" enterKeyHint="go" autoComplete="off" autoCorrect="off" spellCheck={false} onFocus={bring} onInput={() => { waiting.current = null; }} />
+        <input ref={input} type="search" name="q" maxLength={100} aria-label={say.findGame} placeholder={say.findGame} enterKeyHint="go" autoComplete="off" autoCorrect="off" spellCheck={false} onFocus={bring} onInput={() => { waiting.current = null; }} />
         {side !== "both" && <input type="hidden" name="side" value={side} />}
         <button type="submit" className="visually-hidden">
-          Search
+          {say.search}
         </button>
         {/* Where the header has no room for the field, it lies over the header while it has the focus. */}
-        <button type="button" className="search-close" aria-label="Close the search" onMouseDown={(event) => event.preventDefault()} onClick={() => (document.activeElement as HTMLElement).blur()}>
+        <button type="button" className="search-close" aria-label={say.closeSearch} onMouseDown={(event) => event.preventDefault()} onClick={() => (document.activeElement as HTMLElement).blur()}>
           <Icon name="close" />
         </button>
         {GamesNamed && <GamesNamed input={input} side={side} />}

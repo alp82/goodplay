@@ -10,6 +10,8 @@ import { Icon } from "../icons";
 import { SideSwitch, useSide } from "../side";
 import { Strip } from "../strip";
 import { Wall } from "../wall";
+import * as say from "../../texts/feel.ts";
+import { allGames } from "../../texts/lists.ts";
 
 const BEFORE_BEST = 6;
 const LEAST_ON_WALL = 19;
@@ -38,22 +40,21 @@ export function FirstGames({ page: { games, scored, highest, best, newest, popul
   }
   return (
     <>
-      <section aria-label="Games" aria-busy={isBusy} className="results feel-wall">
+      <section aria-label={say.games} aria-busy={isBusy} className="results feel-wall">
         <Wall games={wall} forBoth={forBoth} />
       </section>
       <p className="more">
         <Link to={withSide("/games", side)} className="button">
-          All {games.toLocaleString("en")} games
+          {allGames(games)}
           <Icon name="next" />
         </Link>
       </p>
       {highest.length > 0 && (
         <section>
           <header className="section-head">
-            <h2>High scores</h2>
+            <h2>{say.highScores}</h2>
             <p>
-              <Link to={withSide(CHARTS.base, side)}>All {scored.toLocaleString("en")} games with a score</Link> from{" "}
-              {side === "both" ? "critics and players" : side}
+              <Link to={withSide(CHARTS.base, side)}>{say.withScore(scored)}</Link> {say.fromSide(side)}
             </p>
           </header>
           <Strip games={highest} name="best" large />
@@ -62,12 +63,12 @@ export function FirstGames({ page: { games, scored, highest, best, newest, popul
       {newest.length > 0 && (
         <section>
           <header className="section-head">
-            <h2>Just out</h2>
+            <h2>{say.justOut}</h2>
             <p>
-              <Link to={withSide(`${CHARTS.base}?sort=newest`, side)}>All new releases</Link>
+              <Link to={withSide(`${CHARTS.base}?sort=newest`, side)}>{say.allNew}</Link>
             </p>
           </header>
-          <SideSwitch label="Whose scores count for new games" />
+          <SideSwitch label={say.whoseNew} />
           <Wall games={newest} name="newest" />
         </section>
       )}

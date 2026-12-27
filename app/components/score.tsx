@@ -3,6 +3,7 @@ import { type Side, SIDES } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { missingScoreText, missingSideText, wholeScore } from "../../core/scoring/words.ts";
 import { useMadeUp } from "./made-up.ts";
+import { both } from "../../core/language.ts";
 
 type Scored = Pick<GameCard, "scoreState" | "combined" | "critics" | "players">;
 type ScoredCard = Scored & Partial<Pick<GameCard, "criticVotes" | "playerVotes">>;
@@ -13,7 +14,7 @@ export function MadeUp() {
     useMadeUp() && (
       <>
         {" "}
-        <small className="made-up">made up</small>
+        <small className="made-up">{both("made up", "erfunden")}</small>
       </>
     )
   );
@@ -77,7 +78,7 @@ export function Score({ game, look = "line", side: chosen = "both" }: { game: Sc
   const number =
     missing === null ? (
       <strong className="score-value">
-        <span className="visually-hidden">Score </span>
+        <span className="visually-hidden">{both("Score ", "Wertung ")}</span>
         {wholeScore(combined!)}
       </strong>
     ) : null;
@@ -89,7 +90,7 @@ export function Score({ game, look = "line", side: chosen = "both" }: { game: Sc
       </Ring>
       {look === "line" && (number ?? (
         <span className="score-missing">
-          {side === null ? missing : <span className="one-side">{`${critics === null ? "Players" : "Critics"} ${wholeScore(side)}`}</span>}
+          {side === null ? missing : <span className="one-side">{`${critics === null ? SIDES.players : SIDES.critics} ${wholeScore(side)}`}</span>}
         </span>
       ))}
       {(number || side !== null) && <MadeUp />}
@@ -129,8 +130,8 @@ export function Sides({ game, side = "both" }: { game: ScoredCard; side?: Side }
   if (game.critics !== null && game.players !== null) {
     return (
       <span className="sides-line">
-        <span className="critics" data-aside={side === "players" || undefined}>Critics {wholeScore(game.critics)}</span>{" "}
-        <span className="players" data-aside={side === "critics" || undefined}>Players {wholeScore(game.players)}</span>
+        <span className="critics" data-aside={side === "players" || undefined}>{SIDES.critics} {wholeScore(game.critics)}</span>{" "}
+        <span className="players" data-aside={side === "critics" || undefined}>{SIDES.players} {wholeScore(game.players)}</span>
       </span>
     );
   }

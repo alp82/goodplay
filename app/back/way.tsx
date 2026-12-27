@@ -12,6 +12,8 @@ import { type From, HOME } from "./from.ts";
 import { goesBack } from "./goes-back.ts";
 import { useIsAsleep, useLying } from "./pages";
 import "./way.css";
+import * as say from "../texts/game.ts";
+import { allGames } from "../texts/frame.tsx";
 
 const Row = lazy(() => import("./row"));
 
@@ -36,7 +38,7 @@ interface Way {
 export function useWayBack({ id }: Game, region: Region): Way {
   const [side, lying, isHere, navigate] = [useSide(), useLying(), useIsHere(), useNavigate()];
   const from = isHere ? (lying?.from ?? null) : null;
-  const place = region?.name ?? "All games";
+  const place = region?.name ?? allGames;
   const away = withSide(region ? `/games?at=${id}` : "/games", side);
   const goes = (event: MouseEvent) => {
     if (!from || event.button !== 0 || !staysHere(event)) return;
@@ -50,7 +52,7 @@ function Says({ way, children }: { way: Way; children?: ReactNode }) {
   return (
     <>
       {way.from ? <Icon name="back" /> : <Sign name="planet" />}
-      <span className="visually-hidden">{way.from ? "Back to " : "To "}</span>
+      <span className="visually-hidden">{way.from ? say.backTo : say.to}</span>
       {children}
     </>
   );

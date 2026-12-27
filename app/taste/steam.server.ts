@@ -1,12 +1,14 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { FRESH_FOR, readSteamAnswer, steamAddress } from "../../core/accounts/index.ts";
 import { readSecret } from "../../core/config.ts";
+import { inCommon } from "../../core/in-common.ts";
 import { takeLibraryCall } from "../../core/steam/allowance.ts";
 import { ownedGames } from "../../core/steam/client.ts";
 import { type Library, matchLibrary, steamCatalog } from "../../core/steam/library.ts";
 import { createCookie } from "react-router";
 import { steamTripSecret } from "../account/accounts.server.ts";
 import { pageCatalog, sql } from "../database.server";
+import { ROOT } from "../../core/language.ts";
 
 export function canBringSteam() {
   try {
@@ -17,30 +19,38 @@ export function canBringSteam() {
 }
 
 // Only the public catalog is shared, never an answer.
-let index: ReturnType<typeof steamCatalog> | undefined;
+const known = inCommon("Steam catalog", (): { index?: ReturnType<typeof steamCatalog> | undefined } => ({}));
 export async function bringSteam(id: string, network: string): Promise<Library> {
   const key = readSecret("STEAM_WEB_API_KEY");
   if (!mayCall(network) || !(await takeLibraryCall())) return { status: "busy" };
-  if (!index) {
-    index = steamCatalog(sql);
-    const forget = () => { index = undefined; };
-    index.then(() => setTimeout(forget, FRESH_FOR).unref(), forget);
+  if (!known.index) {
+    known.index = steamCatalog(sql);
+    const forget = () => { known.index = undefined; };
+    known.index.then(() => setTimeout(forget, FRESH_FOR).unref(), forget);
   }
-  const [answer, catalog] = await Promise.all([ownedGames(id, key), index]);
+  const [answer, catalog] = await Promise.all([ownedGames(id, key), known.index]);
   return matchLibrary(answer, catalog);
 }
 
 const random = () => randomBytes(24).toString("hex");
 const isTrip = (state: string) => /^[a-f0-9]{48}$/.test(state);
-const address = (origin: string, state: string) => `${origin}/steam-games?state=${state}`;
+const address = (origin: string, state: string) => `${origin}${ROOT}/steam-games?state=${state}`;
 const HANDOFF = 30_000;
 const CALLS_PER_NETWORK = 8;
 const HOUR = 3_600_000;
 
 // The site has one import worker. Count actual calls too, including a return
 // from a different network. Keep no address, even for these short windows.
-const salt = randomBytes(32);
-const tries = new Map<string, number>();
+const { salt, tries, used, waiting } = inCommon("Steam trips", () => ({
+  salt: randomBytes(32),
+  tries: new Map<string, number>(),
+  // Consume synchronously before the next await. A nonce can be dated up to
+  // five minutes ahead, so keep it until even that answer would be stale.
+  used: new Set<string>(),
+  // The Steam number never goes in a cookie. Only the worker that confirmed
+  // the answer can serve this one POST, and only with the fresh browser proof.
+  waiting: new Map<string, { id: string; until: number; timer: NodeJS.Timeout }>(),
+}));
 function within(network: string, window: string, limit: number, life: number) {
   const key = createHmac("sha256", salt).update(window + network).digest("hex");
   const count = tries.get(key) ?? 0;
@@ -75,9 +85,6 @@ export async function visitSteam(origin: string, headers: Headers) {
   return { login: steamAddress(address(origin, state)) };
 }
 
-// Consume synchronously before the next await. A nonce can be dated up to
-// five minutes ahead, so keep it until even that answer would be stale.
-const used = new Set<string>();
 function once(key: string) {
   if (used.has(key) || used.size >= 8192) return false;
   used.add(key);
@@ -85,9 +92,6 @@ function once(key: string) {
   return true;
 }
 
-// The Steam number never goes in a cookie. Only the worker that confirmed
-// the answer can serve this one POST, and only with the fresh browser proof.
-const waiting = new Map<string, { id: string; until: number; timer: NodeJS.Timeout }>();
 export async function returnFromSteam(request: Request, origin: string, headers: Headers) {
   const params = new URL(request.url).searchParams;
   const state = params.get("state") ?? "";

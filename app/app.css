@@ -278,6 +278,28 @@ section {
   font-weight: 640;
   text-align: center;
 }
+/* Quieter than that, and as high as a thumb needs it. */
+.language-offer:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 20px;
+  padding: 0 var(--gutter);
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+.language-offer :is(a, button) {
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.language-offer a {
+  color: var(--ink);
+  font-weight: 640;
+}
 
 .made-up {
   font-size: 0.75rem;
@@ -586,6 +608,18 @@ section {
 .end-words :is(.end-score, .ours a) {
   color: var(--ink);
   font-weight: 640;
+}
+.end-languages {
+  display: flex;
+}
+.end-languages > :not(:first-child)::before {
+  content: "/";
+  margin-inline: 8px;
+  color: var(--ink-3);
+}
+.end-languages [aria-current] {
+  padding-block: 10px;
+  color: var(--ink);
 }
 .end-credits {
   display: flex;
@@ -3022,7 +3056,16 @@ summary {
     margin-left: -11px;
   }
 }
+/* German words are longer. Our typeface gets narrower without getting smaller. */
+@media (max-width: 760px) {
+  .site-header nav:lang(de) {
+    font-stretch: 88%;
+  }
+}
 @media (max-width: 350px) {
+  .score-missing:lang(de) {
+    font-stretch: 85%;
+  }
   :root {
     --gutter: 10px;
   }

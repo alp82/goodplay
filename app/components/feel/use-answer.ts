@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ROOT } from "../../../core/language.ts";
 
 /** Null when the server can't be reached, and undefined when somebody typed on in the meantime. */
 type Asked<Answer> = Promise<Answer | null | undefined>;
 
 /** Null when the server can't be reached. */
 export const ask = <Answer>(path: string, signal: AbortSignal): Promise<Answer | null> =>
-  fetch(path, { signal }).then((response) => (response.ok ? (response.json() as Promise<Answer>) : null)).catch(() => null);
+  fetch(ROOT + path, { signal }).then((response) => (response.ok ? (response.json() as Promise<Answer>) : null)).catch(() => null);
 
 /**
  * Asks the server for a path, and again whenever it changes. The last answer

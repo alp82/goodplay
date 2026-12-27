@@ -4,14 +4,18 @@ import { gamePath } from "../../core/catalog/names.ts";
 import { wholeScore } from "../../core/scoring/words.ts";
 import { useMadeUp } from "./made-up.ts";
 import { PageHead } from "./page-head";
+import * as say from "../texts/game.ts";
+import { langOf, summaryOf } from "./summary.ts";
 
 /** As much as search engines show. */
 const LONGEST = 160;
 
 /** What everybody thinks of the game, and what it is about. A made-up score stays on the page, where a sign beside it says so. */
-function describe({ critics, players, summary }: GamePage["game"], madeUp: boolean): string | undefined {
-  const scores = madeUp ? [] : [critics !== null && `Critics: ${wholeScore(critics)} of 100.`, players !== null && `Players: ${wholeScore(players)} of 100.`];
-  const all = [...scores, summary].filter(Boolean).join(" ");
+function describe(game: GamePage["game"], madeUp: boolean): string | undefined {
+  const { critics, players } = game;
+  const summary = summaryOf(game);
+  const scores = madeUp ? [] : [critics !== null && say.criticsOf100(wholeScore(critics)), players !== null && say.playersOf100(wholeScore(players))];
+  const all = [...scores, summary && langOf(summary.language) ? say.inShort : summary?.text].filter(Boolean).join(" ");
   return (all.length > LONGEST ? `${all.slice(0, all.lastIndexOf(" ", LONGEST - 2))} …` : all) || undefined;
 }
 

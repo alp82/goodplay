@@ -5,13 +5,15 @@ import type { FoundPage, Let } from "../../core/find/index.ts";
 import type { Feels } from "../charts/charts.server.ts";
 import type { Address } from "../charts/address.ts";
 import { chosenFilters } from "./filters";
+import * as say from "../texts/lists.ts";
+import { inDigits, inQuotes } from "../../core/language.ts";
 
 /** "1,740" and "10,000+". */
-export const many = (count: number, isMore = false): string => `${count.toLocaleString("en")}${isMore ? "+" : ""}`;
+export const many = (count: number, isMore = false): string => `${inDigits(count)}${isMore ? "+" : ""}`;
 
 /** What it is called that somebody has to let go of. */
 export function goneOf({ what, words, word }: Let, query: CatalogQuery, options: FilterOptions, feels: Feels): string {
-  if (words !== null) return `“${words}”`;
+  if (words !== null) return inQuotes(words);
   return chosenFilters(query, options, feels).find((chosen) => chosen.what === what && (word === null || chosen.word === word))?.label ?? word?.replaceAll("-", " ") ?? "";
 }
 
@@ -27,7 +29,7 @@ interface WithoutProps {
 export function Without({ found: { without, total, hasMoreThanTotal }, query, options, feels, address }: WithoutProps) {
   return (
     <Link to={address.write({ ...without.query, sort: query.sort, side: query.side })} preventScrollReset>
-      {many(total, hasMoreThanTotal)} without {goneOf(without, query, options, feels)}
+      {say.manyWithout(many(total, hasMoreThanTotal), goneOf(without, query, options, feels))}
     </Link>
   );
 }
@@ -47,7 +49,7 @@ export function Others({ query, others, address, className }: OthersProps) {
   if (!others?.total) return null;
   return (
     <Link to={address.write({ ...query, perhaps: !query.perhaps, page: 1 })} className={className}>
-      {many(others.total, others.hasMoreThanTotal)} {query.perhaps ? "for sure" : "perhaps"}
+      {many(others.total, others.hasMoreThanTotal)} {query.perhaps ? say.forSure : say.perhaps}
     </Link>
   );
 }

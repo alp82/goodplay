@@ -18,6 +18,7 @@ import { type Offered, readOffered } from "./reader.ts";
 import { firstRelease, UNFINISHED } from "./releases.ts";
 import { cardColumns, type GameCard } from "./search.ts";
 import { readWays, type WayToPlay } from "./ways.ts";
+import { allSaid, said } from "./said.ts";
 
 export interface SourceScore {
   source: Source;
@@ -198,11 +199,12 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
     terms.filter((term) => kinds.includes(term.kind)).map(({ name, slug }) => ({ name, slug }));
   const names = (...kinds: string[]) => [...new Set(named(...kinds).map((term) => term.name))];
   const { erotic, entries: _, breakdown: _breakdown, perspective_ids, series_ids, franchise_ids, genre_ids, theme_ids, platform_ids, ...shown } = game;
+  const inOwnWords = { type: shown.type && said("type", shown.type), status: shown.status && said("status", shown.status) };
   return {
     found: "page",
     erotic,
     page: {
-      game: shown,
+      game: { ...shown, ...inOwnWords },
       sources,
       critics,
       awards,
@@ -210,9 +212,9 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
       offered,
       facts: {
         platforms: named("platform"),
-        genres: named("genre"),
-        themes: named("theme"),
-        perspectives: names("perspective"),
+        genres: allSaid("genre", named("genre")),
+        themes: allSaid("theme", named("theme")),
+        perspectives: allSaid("perspective", named("perspective")).map(({ name }) => name),
         series: names("series", "franchise"),
         developers: companies.filter((company) => company.developer).map((company) => company.name),
         publishers: companies.filter((company) => company.publisher).map((company) => company.name),
@@ -220,12 +222,12 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
           .filter((company) => !company.developer && !company.publisher)
           .map((company) => company.name),
       },
-      releases: [...releases],
-      websites: [...websites],
+      releases: releases.map((release) => ({ ...release, status: release.status && said("release", release.status), region: release.region && said("region", release.region) })),
+      websites: websites.map((link) => ({ ...link, type: said("link", link.type) })),
       stores: [...stores],
       wikidataLinks: linksToAdd(wikidata, { websites, stores }),
       folded: [...folded],
-      versions: [...versions],
+      versions: versions.map((version) => ({ ...version, type: version.type && said("type", version.type) })),
       mods,
       similar,
     },

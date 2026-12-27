@@ -93,6 +93,13 @@ describe("what leaves the browser", () => {
     expect(sent.slice(0, 2).map(({ body }) => body!.page_title)).toEqual(["GoodPlay", "GoodPlay"]);
   });
 
+  test("has none of a German page either", async () => {
+    const { says, sent, url } = await browserOn("/");
+    url.pathname = "/de/feel/scary/story-rich";
+    await says("pageview", { referrer: `${REAL}/de/feel/cozy` });
+    expect(sent.map(({ body }) => [body!.pathname, body!.referrer, body!.page_title])).toEqual([["/de/feel", `${REAL}/de/feel`, "GoodPlay"]]);
+  });
+
   test("is one view for each page, however often it is searched there", async () => {
     const { says, sent, url } = await browserOn("/games");
     await says("pageview");

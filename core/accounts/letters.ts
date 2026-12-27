@@ -1,4 +1,6 @@
-/** The mails that GoodPlay writes. Each says one thing and has at most one button. */
+import { both, LANGUAGE, ROOT } from "../language.ts";
+
+/** The mails that GoodPlay writes, in the language of the page that asked for them. Each says one thing and has at most one button. */
 export interface Letter {
   to: string;
   subject: string;
@@ -17,72 +19,72 @@ interface Content {
 
 /** The ways that somebody has used so far, in the words of the page. */
 const NAMES: Record<string, string> = { google: "Google", steam: "Steam", discord: "Discord" };
-const listed = (ways: string[]) => new Intl.ListFormat("en", { type: "disjunction" }).format(ways.flatMap((way) => NAMES[way] ?? []));
+const listed = (ways: string[]) => new Intl.ListFormat(LANGUAGE, { type: "disjunction" }).format(ways.flatMap((way) => NAMES[way] ?? []));
 
-const ONCE = "The link works once, and for half an hour.";
+const ONCE = both("The link works once, and for half an hour.", "Der Link gilt eine halbe Stunde lang und nur einmal.");
 
 /** For a link that signs somebody in. `ways` is null for an address that has no account yet. */
 export function linkLetter(to: string, address: string, { ways, withPassword }: { ways: string[] | null; withPassword: boolean }): Letter {
   if (ways === null) {
     return write(to, {
-      subject: "Welcome to GoodPlay",
-      title: "Welcome to GoodPlay",
-      lines: ["One click, and your games are on every device."],
-      button: { label: "Create my account", address },
-      small: `${ONCE} If you didn’t ask for an account, do nothing: without the click there is none.`,
+      subject: both("Welcome to GoodPlay", "Willkommen bei GoodPlay"),
+      title: both("Welcome to GoodPlay", "Willkommen bei GoodPlay"),
+      lines: [both("One click, and your games are on every device.", "Ein Klick, und deine Spiele sind auf jedem Gerät.")],
+      button: { label: both("Create my account", "Konto anlegen"), address },
+      small: `${ONCE} ${both("If you didn’t ask for an account, do nothing: without the click there is none.", "Wenn du kein Konto wolltest, brauchst du nichts zu tun: Ohne den Klick gibt es keins.")}`,
     });
   }
   const others = listed(ways);
   return write(to, {
-    subject: "Your link to GoodPlay",
-    title: withPassword ? "You have an account already" : "Welcome back",
-    lines: [others ? `This opens the account that you use with ${others}.` : "This opens your account."],
-    button: { label: "Sign in", address },
-    small: `${ONCE} If you didn’t ask for it, do nothing. Nobody can sign in without it.`,
+    subject: both("Your link to GoodPlay", "Dein Link zu GoodPlay"),
+    title: withPassword ? both("You have an account already", "Du hast schon ein Konto") : both("Welcome back", "Schön, dass du wieder da bist"),
+    lines: [others ? both(`This opens the account that you use with ${others}.`, `Damit kommst du in das Konto, das du mit ${others} nutzt.`) : both("This opens your account.", "Damit kommst du in dein Konto.")],
+    button: { label: both("Sign in", "Anmelden"), address },
+    small: `${ONCE} ${both("If you didn’t ask for it, do nothing. Nobody can sign in without it.", "Wenn du ihn nicht wolltest, brauchst du nichts zu tun. Ohne ihn kann sich niemand anmelden.")}`,
   });
 }
 
 /** For choosing a new password, or a first one. */
 export function passwordLetter(to: string, address: string, { isKnown }: { isKnown: boolean }): Letter {
   return write(to, {
-    subject: "Choose a password for GoodPlay",
-    title: "Choose a password",
-    lines: [isKnown ? "You will be signed out everywhere else." : "This address has no account yet. With a password it gets one."],
-    button: { label: "Choose a password", address },
-    small: `${ONCE} If you didn’t ask for it, do nothing: everything stays as it is.`,
+    subject: both("Choose a password for GoodPlay", "Dein Passwort für GoodPlay"),
+    title: both("Choose a password", "Passwort festlegen"),
+    lines: [isKnown ? both("You will be signed out everywhere else.", "Überall sonst wirst du abgemeldet.") : both("This address has no account yet. With a password it gets one.", "Zu dieser Adresse gibt es noch kein Konto. Mit einem Passwort bekommt sie eins.")],
+    button: { label: both("Choose a password", "Passwort festlegen"), address },
+    small: `${ONCE} ${both("If you didn’t ask for it, do nothing: everything stays as it is.", "Wenn du ihn nicht wolltest, brauchst du nichts zu tun: Alles bleibt, wie es ist.")}`,
   });
 }
 
 /** For adding an address to an account that has none. */
 export function addressLetter(to: string, address: string): Letter {
   return write(to, {
-    subject: "Add this address to GoodPlay",
-    title: "Is this your address?",
-    lines: ["With it you also get into your account by mail."],
-    button: { label: "Add this address", address },
-    small: `${ONCE} If you didn’t ask for it, do nothing: it won’t be added.`,
+    subject: both("Add this address to GoodPlay", "Diese Adresse bei GoodPlay hinzufügen"),
+    title: both("Is this your address?", "Ist das deine Adresse?"),
+    lines: [both("With it you also get into your account by mail.", "Damit kommst du auch per Mail in dein Konto.")],
+    button: { label: both("Add this address", "Adresse hinzufügen"), address },
+    small: `${ONCE} ${both("If you didn’t ask for it, do nothing: it won’t be added.", "Wenn du das nicht wolltest, brauchst du nichts zu tun: Sie wird nicht hinzugefügt.")}`,
   });
 }
 
 /** After a password was changed, so that nobody can do it unnoticed. */
 export function changedLetter(to: string, home: string): Letter {
   return write(to, {
-    subject: "Your password was changed",
-    title: "Your password was changed",
-    lines: ["All other devices are signed out."],
-    button: { label: "It wasn’t me", address: `${home}/sign-in?forgot` },
-    small: "If it was you, there is nothing to do.",
+    subject: both("Your password was changed", "Dein Passwort wurde geändert"),
+    title: both("Your password was changed", "Dein Passwort wurde geändert"),
+    lines: [both("All other devices are signed out.", "Alle anderen Geräte sind abgemeldet.")],
+    button: { label: both("It wasn’t me", "Das war ich nicht"), address: `${home}${ROOT}/sign-in?forgot` },
+    small: both("If it was you, there is nothing to do.", "Wenn du das warst, brauchst du nichts zu tun."),
   });
 }
 
 /** After Google, Steam or Discord was connected, so that nobody can add a way of their own unnoticed. */
 export function connectedLetter(to: string, way: string, home: string): Letter {
   return write(to, {
-    subject: `${NAMES[way]} was connected`,
-    title: `${NAMES[way]} was connected`,
-    lines: [`It opens your account from now on.`],
-    button: { label: "It wasn’t me", address: `${home}/account` },
-    small: "If it was you, there is nothing to do.",
+    subject: both(`${NAMES[way]} was connected`, `${NAMES[way]} wurde verbunden`),
+    title: both(`${NAMES[way]} was connected`, `${NAMES[way]} wurde verbunden`),
+    lines: [both("It opens your account from now on.", "Damit kommst du ab jetzt in dein Konto.")],
+    button: { label: both("It wasn’t me", "Das war ich nicht"), address: `${home}${ROOT}/account` },
+    small: both("If it was you, there is nothing to do.", "Wenn du das warst, brauchst du nichts zu tun."),
   });
 }
 
@@ -98,7 +100,7 @@ function write(to: string, { subject, title, lines, button, small }: Content): L
 function page(subject: string, title: string, lines: string[], button: Content["button"], small: string): string {
   const font = "font-family:'Helvetica Neue',Helvetica,Arial,sans-serif";
   return `<!doctype html>
-<html lang="en">
+<html lang="${LANGUAGE}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">

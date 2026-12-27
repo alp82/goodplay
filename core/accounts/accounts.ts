@@ -8,6 +8,8 @@ import type { Database } from "../db/client.ts";
 import { type Auth, BASE_PATH, FAILED_PATH, type Inside, isStandIn, LONGEST_PASSWORD, makeAuth, SHORTEST_PASSWORD, standIn, type Visit, visit, type Visitor } from "./auth.ts";
 import { AppAccess } from "./oauth.ts";
 import { joinAccounts } from "./join.ts";
+import { inCommon } from "../in-common.ts";
+import { type Language, LANGUAGE, languageOf, ROOT } from "../language.ts";
 import { addressLetter, changedLetter, connectedLetter, linkLetter, passwordLetter } from "./letters.ts";
 import { type Limit, Limits } from "./limits.ts";
 import type { Post } from "./mail.ts";
@@ -110,18 +112,19 @@ export class Accounts {
   async leaveFor(way: OutsideWay, caller: Caller, { to, connect }: { to: string; connect: boolean }): Promise<(WithCookies & { is: "leave"; address: string }) | TooOften> {
     const wait = await this.#limits.take("ways from", caller.network);
     if (wait) return { is: "wait", wait };
-    const back = connect ? "/account" : signInPath(to);
+    // They come back to the one address that Google and Discord know, whatever language they left from. So these have it in them.
+    const [back, goesTo] = [ROOT + (connect ? "/account" : signInPath(to)), ROOT + to];
     if (way === "steam") {
       return this.#inside(caller.headers, async (ctx) => {
         const me = connect ? await this.#sessionOf(caller.headers) : null;
         const { state } = await generateGenericState(ctx, {
-          callbackURL: to, errorURL: back, codeVerifier: "", expiresAt: Date.now() + 10 * MINUTE * 1000,
+          callbackURL: goesTo, errorURL: back, codeVerifier: "", expiresAt: Date.now() + 10 * MINUTE * 1000,
           ...(me && { link: { userId: me.id, email: me.email ?? "" } }),
         });
         return { is: "leave", address: steamAddress(this.#steamReturn(state)) };
       });
     }
-    const wish = { headers: caller.headers, body: { provider: way, callbackURL: to, errorCallbackURL: `${FAILED_PATH}?${new URLSearchParams({ back })}` }, returnHeaders: true } as const;
+    const wish = { headers: caller.headers, body: { provider: way, callbackURL: goesTo, errorCallbackURL: `${FAILED_PATH}?${new URLSearchParams({ back })}` }, returnHeaders: true } as const;
     const { response, headers } = connect ? await this.#auth.api.linkSocialAccount(wish) : await this.#auth.api.signInSocial(wish);
     if (!response.url) throw new Error("The library knows no way there.");
     return { is: "leave", address: response.url, headers: cookiesOf(headers) };
@@ -146,7 +149,7 @@ export class Accounts {
     const { visitor } = now;
     if (error !== "account_already_linked_to_different_user" || !visitor) return { to: back, problem: "failed", headers };
     // They have just shown that the other account is theirs as well.
-    return this.#inside(caller.headers, async (ctx) => ({ to: back, problem: me && (await this.#becomeOne(ctx, me, visitor)) ? null : "taken" }), headers);
+    return this.#inside(caller.headers, async (ctx) => ({ to: back, problem: me && (await this.#becomeOne(ctx, me, visitor, back)) ? null : "taken" }), headers);
   }
 
   /**
@@ -159,15 +162,16 @@ export class Accounts {
     if (!visitor || !isConnected || isFirst) return answer;
     return this.#inside(caller.headers, async (ctx) => {
       const owner = await this.#ownerOf(ctx, visitor);
-      if (owner) this.#tellAbout(visitor.way, owner);
+      if (owner) this.#tellAbout(visitor.way, owner, answer.to);
       if (me && owner?.id === me.id && me.email === null && visitor.email) await this.#addAddress(ctx, me, visitor.email);
       return { to: answer.to, problem: answer.problem };
     }, answer.headers);
   }
 
-  /** Nobody can add a way into somebody's account without their knowing. */
-  #tellAbout(way: string, { email }: Somebody): void {
-    if (email) this.#post?.add(async () => connectedLetter(email, way, this.origin));
+  /** Nobody can add a way into somebody's account without their knowing. `to` is where they go on, and says in which language they are here. */
+  #tellAbout(way: string, { email }: Somebody, to: string): void {
+    const letter = connectedLetters.get(languageOf(to)) ?? connectedLetter;
+    if (email) this.#post?.add(async () => letter(email, way, this.origin));
   }
 
   async #comeBackFromSteam(search: URLSearchParams, caller: Caller): Promise<Returned> {
@@ -187,10 +191,10 @@ export class Accounts {
       if (known.link) {
         const me = await this.#sessionOf(caller.headers);
         if (me?.id !== known.link.userId) return { to: back, problem: "failed" };
-        if (owner && owner.id !== me.id) return { to: back, problem: (await this.#becomeOne(ctx, me, visitor)) ? null : "taken" };
+        if (owner && owner.id !== me.id) return { to: back, problem: (await this.#becomeOne(ctx, me, visitor, back)) ? null : "taken" };
         if (!owner) {
           await internalAdapter.linkAccount({ userId: me.id, providerId: "steam", accountId: answer.steamId });
-          this.#tellAbout("steam", me);
+          this.#tellAbout("steam", me, back);
         }
         return { to: known.callbackURL, problem: null };
       }
@@ -207,12 +211,12 @@ export class Accounts {
   }
 
   /** Joins the account that somebody is in with the one that they have just signed in to. */
-  async #becomeOne(ctx: Inside, me: Somebody, visitor: Visitor): Promise<boolean> {
+  async #becomeOne(ctx: Inside, me: Somebody, visitor: Visitor, to: string): Promise<boolean> {
     const owner = await this.#ownerOf(ctx, visitor);
     const stays = owner && (await joinAccounts(this.#sql, me.id, owner.id));
     if (!stays) return false;
     if (stays !== me.id) await this.#signIn(ctx, stays, visitor.way);
-    this.#tellAbout(visitor.way, me);
+    this.#tellAbout(visitor.way, me, to);
     return true;
   }
 
@@ -255,7 +259,7 @@ export class Accounts {
       const cookie = ctx.context.createAuthCookie("asked", { maxAge: LINK_WORKS_FOR });
       await ctx.setSignedCookie(cookie.name, browser, ctx.context.secret, cookie.attributes);
       // After the "#", so that it is sent to no server, stands in no log and is used up by no program that only looks at links.
-      const link = `${this.origin}${BASE_PATH}/mail#${token}`;
+      const link = `${this.origin}${ROOT}${BASE_PATH}/mail#${token}`;
       post.add(async () => {
         if (what === "address") return addressLetter(email, link);
         const known = await this.#waysOf(email);
@@ -422,6 +426,10 @@ export class Accounts {
 
 const somebodyOf = ({ id, email }: { id: string; email: string }): Somebody => ({ id, email: isStandIn(email) ? null : email });
 const identifierOf = (token: string) => `mail:${token}`;
+/** Everybody comes back from Google, Steam and Discord to the English site, and the mail about it is in the language that they left from. */
+const connectedLetters = inCommon("letters about a new way in", () => new Map<Language, typeof connectedLetter>());
+connectedLetters.set(LANGUAGE, connectedLetter);
+
 const signInPath = (to: string) => `${BASE_PATH}${to === "/" ? "" : `?${new URLSearchParams({ to })}`}`;
 export const isPassword = (text: string) => text.length >= SHORTEST_PASSWORD && text.length <= LONGEST_PASSWORD;
 

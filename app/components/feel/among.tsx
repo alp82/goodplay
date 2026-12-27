@@ -3,6 +3,8 @@ import type { FilterOption } from "../../../core/catalog/overview.ts";
 import type { Side } from "../../../core/catalog/query.ts";
 import { type Among, type Mix, readAmong } from "../../feel/query.ts";
 import { AgePill, PlatformPill, PlayPill, useChoices, YearsPanel } from "../filters";
+import * as say from "../../texts/feel.ts";
+import { showGames } from "../../texts/lists.ts";
 
 interface AmongFiltersProps {
   mix: Mix;
@@ -18,7 +20,7 @@ export function AmongFilters({ mix, side, platforms, onChange, action = "/feel" 
   const { pill, onSubmit } = useChoices((params) => onChange(readAmong(params)));
   const { play, age, platform, from, to } = mix.among;
   return (
-    <search className="filters among" aria-label="Which games">
+    <search className="filters among" aria-label={say.whichGames}>
       <Form action={action} onSubmit={onSubmit}>
         {/* The sentence goes along where no script runs. */}
         {mix.like.map((id) => (
@@ -36,7 +38,7 @@ export function AmongFilters({ mix, side, platforms, onChange, action = "/feel" 
         <YearsPanel from={from} to={to} />
         <noscript>
           <button type="submit" className="pill">
-            Show games
+            {showGames}
           </button>
         </noscript>
       </Form>

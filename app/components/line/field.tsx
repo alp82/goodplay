@@ -3,6 +3,7 @@ import type { Completer, Completions } from "../../../core/find/complete.ts";
 import { useRouter } from "../../word-planet/use-router.ts";
 import { askCatalog } from "./ask.ts";
 import type { Wish } from "./use-wish.ts";
+import * as say from "../../texts/line.ts";
 
 /** So long the hand has to rest until the planet answers, in milliseconds. */
 const RESTS = { least: 450, most: 700 };
@@ -125,7 +126,7 @@ export function Field({ text: shown, wish }: { text: string; wish: Wish }) {
   return (
     <span className="line-field">
       <input
-        ref={input} id="search" type="search" name="q" defaultValue={shown} maxLength={100} placeholder="Cozy, dragons, PS5 …" enterKeyHint="search"
+        ref={input} id="search" type="search" name="q" defaultValue={shown} maxLength={100} placeholder={say.lineHint} enterKeyHint="search"
         autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} aria-autocomplete="inline" aria-describedby="line-rest"
         onPointerEnter={bring} onFocus={bring} onBlur={settle} onInput={({ currentTarget }) => {
           note();
@@ -139,7 +140,7 @@ export function Field({ text: shown, wish }: { text: string; wish: Wish }) {
           <button type="button" tabIndex={-1} aria-hidden="true" onPointerDown={(event) => event.preventDefault()} onClick={take}>{rest}</button>
         </span>
       )}
-      <output id="line-rest" className="visually-hidden">{rest && `${text}${rest}, Tab takes it`}</output>
+      <output id="line-rest" className="visually-hidden">{rest && say.tabTakes(text + rest)}</output>
     </span>
   );
 }

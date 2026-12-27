@@ -1,4 +1,5 @@
 import { type CatalogQuery, catalogPath, readCatalogQuery, type Sort, writeCatalogQuery } from "../../core/catalog/query.ts";
+import { ORDERS } from "../texts/orders.ts";
 
 /** How a page stands in an address: "All games" and "Top games" ask for games with the same names, and begin with another order. */
 export interface Address {
@@ -10,7 +11,6 @@ export interface Address {
 export const GAMES: Address = { base: "/games", read: readCatalogQuery, write: catalogPath };
 
 /** The orders of "Top games". How well a game fits is one of them only for a text that somebody has typed. */
-const ORDERS: Record<Sort, string> = { best: "Best", popular: "Most popular", newest: "Newest", name: "A to Z", relevance: "Best match" };
 export const ordersFor = ({ text }: Pick<CatalogQuery, "text">): [sort: Sort, name: string][] => (Object.entries(ORDERS) as [Sort, string][]).filter(([sort]) => sort !== "relevance" || text !== "");
 
 export const CHARTS: Address = {

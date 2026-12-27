@@ -152,16 +152,17 @@ export function findPart(parts: Part[], name: string): Part | null {
   return found.find((p) => p.kind !== "laptop") ?? found[0] ?? null;
 }
 
-function preset(name: string, card: string, cpu: string, memory: number) {
+function preset(card: string, cpu: string, memory: number) {
   const graphics = findPart(graphicsCards, card);
   const processor = findPart(processors, cpu);
-  if (!graphics || !processor) throw new Error(`Unknown part in ${name}`);
+  if (!graphics || !processor) throw new Error(`Unknown part: ${card} or ${cpu}`);
   const computer: Computer = { graphics: graphics.step, processor: processor.step, memory };
-  return { name, graphics, processor, computer };
+  return { graphics, processor, computer };
 }
+/** From an old laptop to a strong gaming PC. `app/computer/kinds.ts` has their names. */
 export const presets = [
-  preset("Old laptop", "UHD 620", "i5-8265U", 4),
-  preset("Everyday computer", "Iris Xe", "i5-1135G7", 8),
-  preset("Gaming PC", "GTX 1660", "Ryzen 5 3600", 16),
-  preset("Strong gaming PC", "RTX 4070", "Ryzen 7 7800X3D", 32),
+  preset("UHD 620", "i5-8265U", 4),
+  preset("Iris Xe", "i5-1135G7", 8),
+  preset("GTX 1660", "Ryzen 5 3600", 16),
+  preset("RTX 4070", "Ryzen 7 7800X3D", 32),
 ];

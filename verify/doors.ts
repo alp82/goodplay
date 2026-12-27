@@ -13,7 +13,7 @@ const DOORS: Record<string, string[]> = {
   // `ways` also runs in the browser, and `backup` every day. Neither needs the library for signing in.
   accounts: ["index", "ways", "backup"],
   // The pages' whole way into the catalog, and what a name or an address is.
-  catalog: ["share", "findable", "game", "known-words", "names", "overview", "filter", "query", "reader", "rebuild", "search", "releases", "spelling", "foldings", "same-game", "corrections", "ways", "charts"],
+  catalog: ["share", "findable", "game", "known-words", "names", "overview", "filter", "query", "reader", "rebuild", "search", "releases", "spelling", "foldings", "same-game", "corrections", "ways", "charts", "said"],
   // The chooser runs in the browser. The writer and daily backup need Node.
   computer: ["index", "backup", "write"],
   db: ["client", "locks", "migrate", "backup"],

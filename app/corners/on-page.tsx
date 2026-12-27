@@ -6,13 +6,14 @@ import type { Sayable } from "./held.ts";
 import { useHasPlayed } from "./has-played.ts";
 import { BY_KEY, type Corner, saidIn, wordsIn } from "./order.ts";
 import { Sign } from "./sign";
+import * as say from "../texts/fits.ts";
 
 /** The same signs on a game's own page, where there is room for all of them and their words. They stand beside its cover and never on it, because the cover leads back. */
 export function SignsOnPage({ game }: { game: Sayable }) {
   const hasPlayed = useHasPlayed(useOwnWords(game.id).state);
   return (
     <fieldset className="page-signs" data-five={hasPlayed || undefined} data-say-page={game.id} data-name={game.name}>
-      <legend className="visually-hidden">You and this game</legend>
+      <legend className="visually-hidden">{say.youAndThis}</legend>
       <div className="page-signs-rows">
         <PageRow corner="right" game={game} hasPlayed={hasPlayed} />
         <PageRow corner="left" game={game} hasPlayed={hasPlayed} />

@@ -647,7 +647,7 @@
   .page-signs small {
     white-space: nowrap;
   }
-  .page-signs[data-five] [data-say="no"] small {
+  :is(.page-signs[data-five], :lang(de)) [data-say="no"] small {
     white-space: normal;
   }
 }

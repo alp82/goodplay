@@ -3,6 +3,7 @@ import type { Feels } from "../../charts/charts.server.ts";
 import { useLate } from "../late.ts";
 import { Slot } from "./slot";
 import type { Change } from "./use-wish.ts";
+import * as say from "../../texts/line.ts";
 
 const bringWords = () => import("./words-panel");
 
@@ -36,7 +37,7 @@ export function WordsSlot({ query, chosen, isTooMuch, onTry, onChoose }: Props) 
   const says = first ? first.text + (others.length > 0 ? ` +${others.length}` : "") : "";
   return (
     <span className="line-words" onPointerEnter={bring} onFocus={bring} onPointerDown={bring}>
-      <Slot kind="words" name="Feel" chosen={says} isTooMuch={isTooMuch} onLetGo={first ? () => onChoose({ words: null, feel: null }) : null} onOpen={bring} onClose={() => onTry(null)}>
+      <Slot kind="words" name={say.feel} chosen={says} isTooMuch={isTooMuch} onLetGo={first ? () => onChoose({ words: null, feel: null }) : null} onOpen={bring} onClose={() => onTry(null)}>
         {() => Panel && <Panel query={query} chosen={chosen} onTry={onTry} onChoose={onChoose} />}
       </Slot>
     </span>

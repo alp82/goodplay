@@ -9,17 +9,7 @@ import { ownList, useTaste } from "../../taste/store.ts";
 import { askSteam } from "../../taste/ask-steam.ts";
 import { useAnswer } from "../../taste/ask.ts";
 import { SteamIcon } from "../steam-icon";
-
-const messages = {
-  private: "Your Steam games look private.",
-  empty: "Steam showed no games.",
-  hidden: "Steam showed no hours played.",
-  unmatched: "We couldn’t find those games here.",
-  offline: "Steam didn’t answer. Try again later.",
-  cancelled: "No games imported from Steam.",
-  busy: "Please try Steam again later.",
-  changed: "The catalog changed. Reload this page.",
-};
+import * as say from "../../texts/steam.tsx";
 
 // A different person can sign in to GoodPlay in another tab during OpenID.
 // The tab carries only its existing visit marker, never a Steam identifier.
@@ -121,16 +111,14 @@ export function useSteam(starts: boolean, ready: boolean) {
 
 export function SteamButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className="bring-steam" onClick={onClick} data-stop="" aria-label="Connect Steam to import my games" title="Save played games, hours and import date in Your games">
+    <button type="button" className="bring-steam" onClick={onClick} data-stop="" aria-label={say.connectSteamLabel} title={say.connectSteamTitle}>
       <SteamIcon />
-      <span>Connect Steam<small>Import my games</small></span>
+      <span>{say.connectSteam}<small>{say.importMine}</small></span>
     </button>
   );
 }
 
-export function hours(minutes: number) {
-  return minutes < 60 ? "<1 h" : Math.floor(minutes / 60).toLocaleString("en") + " h";
-}
+export const hours = say.hours;
 
 /** Fetch only the covers on display. The order and hours come from the same
  * saved list on the start and in Your games. No hours go to the cards route. */
@@ -146,7 +134,7 @@ export function useSteamCards(entries: Imported[]) {
 }
 
 export function SteamCredit() {
-  return <>Hours played on <a href="https://store.steampowered.com/" title="Hours from Valve’s Steam Web API, as provided and without warranty">Steam</a></>;
+  return <>{say.hoursOn}<a href="https://store.steampowered.com/" title={say.hoursFrom}>Steam</a></>;
 }
 
 export function useSteamPage(steam: ReturnType<typeof useSteam> | null, unwanted: ReadonlySet<number>, seats: number) {
@@ -160,14 +148,14 @@ export function useSteamPage(steam: ReturnType<typeof useSteam> | null, unwanted
   const { displayed: page } = useSteamCards(entries);
   const more = from + seats < played.length;
   const advance = () => setOffset(more ? from + seats : 0);
-  const label = !page.length ? "Other games" : more ? "More games" : from ? "First games" : null;
+  const label = !page.length ? say.otherGames : more ? say.moreGames : from ? say.firstGames : null;
   const button = page.length ? (
-    <button type="button" className="bring-steam" onClick={() => setUsual(true)} data-stop="">Usual games</button>
+    <button type="button" className="bring-steam" onClick={() => setUsual(true)} data-stop="">{say.usualGames}</button>
   ) : steam && (result === "waiting" ? (
-    <button type="button" className="bring-steam" onClick={steam.clear} data-stop="">Cancel</button>
+    <button type="button" className="bring-steam" onClick={steam.clear} data-stop="">{say.cancel}</button>
   ) : <SteamButton onClick={() => steam.bring()} />);
   const status = page.length ? <p className="from-steam"><SteamCredit /></p> : result ? (
-    <output className="from-steam">{result === "waiting" ? "Importing your Steam games …" : messages[result.status]}</output>
-  ) : steam && <p className="from-steam">Saves played games, hours and import date in Your games.</p>;
+    <output className="from-steam">{result === "waiting" ? say.importing : say.steam[result.status]}</output>
+  ) : steam && <p className="from-steam">{say.savesPlayed}</p>;
   return { page, button, status, advance, label };
 }

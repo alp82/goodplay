@@ -1,6 +1,7 @@
 import { type ComponentProps, type CSSProperties, type ReactNode, useCallback } from "react";
 import { COVER_SIZES, COVER_WIDTHS, type CoverSize, PANEL } from "../../core/pictures/address.ts";
 import { addressOf, useArriving } from "./arriving.ts";
+import { both } from "../../core/language.ts";
 
 export const coverAddress = (imageId: string, size: CoverSize = "cover_big"): string => addressOf(imageId, size);
 
@@ -45,7 +46,7 @@ export function Cover({ imageId, name, ...rest }: CoverProps) {
   const panel = (
     <span className="cover cover-missing">
       <span aria-hidden="true">{initials(name)}</span>
-      <small aria-hidden="true">No cover</small>
+      <small aria-hidden="true">{both("No cover", "Kein Cover")}</small>
     </span>
   );
   return imageId ? <Arriving imageId={imageId} panel={panel} {...rest} /> : panel;

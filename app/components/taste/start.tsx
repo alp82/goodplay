@@ -20,15 +20,9 @@ import { Shelf } from "./shelf";
 import { TakeBack } from "./take-back";
 import { useDealt } from "./use-dealt.ts";
 import "../../piles.css";
+import * as say from "../../texts/taste.tsx";
 
 /** The question that a tap on a cover answers. */
-const QUESTIONS: Record<Verdict, string> = {
-  loved: "What have you loved?",
-  fine: "What was just fine?",
-  no: "What wasn’t for you?",
-  want: "What do you want to play?",
-};
-
 /** So many covers lie in the row that asks, so many games for somebody below it, and so many loved ones on the shelf between them. The styles have the same steps. */
 const SEATS = { wide: { table: 8, row: 10, shelf: 24 }, middle: { table: 6, row: 9, shelf: 10 }, narrow: { table: 8, row: 6, shelf: 6 } };
 const isWider = (than: number) => matchMedia(`(min-width: ${than}px)`).matches;
@@ -144,8 +138,8 @@ export function Start({ steam, first, onward, onDone }: StartProps) {
   return (
     <div className="taste-start" ref={start} data-loved={Math.min(ENOUGH_LOVED, counted)}>
       <header className="ask">
-        <h1 key={question}>{QUESTIONS[question]}</h1>
-        <fieldset className="stamps" aria-label="What a tap on a cover says">
+        <h1 key={question}>{say.QUESTIONS[question]}</h1>
+        <fieldset className="stamps" aria-label={say.tapSays}>
           {VERDICTS.map((one) => (
             <button key={one} type="button" data-verdict={one} aria-pressed={question === one} onClick={() => setQuestion(one)} data-stop="">
               <Icon name={SAYS[one].icon} />
@@ -158,7 +152,7 @@ export function Start({ steam, first, onward, onDone }: StartProps) {
         <TakeBack covers={coversSeen} />
       </header>
       {status}
-      <ul key="covers" ref={covers} className="table" aria-label="Games to say something about">
+      <ul key="covers" ref={covers} className="table" aria-label={say.toSayAbout}>
         {Array.from({ length: places.length }, (_, at) => {
           const playedGame = page[at];
           const game = places[at];
@@ -180,7 +174,7 @@ export function Start({ steam, first, onward, onDone }: StartProps) {
         })}
         {label && <li className="other-end">{others}</li>}
       </ul>
-      <Failed answer={answer}>The next games</Failed>
+      <Failed answer={answer}>{say.nextGames}</Failed>
       <Shelf counted={counted} waiting={answer.data?.deal?.waiting} loved={loved} covers={coversSeen} most={seats.shelf} opened={opened} onTurn={() => setOpened(opened ? null : loved)}>
         <FindGame onPick={name} />
       </Shelf>

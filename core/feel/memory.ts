@@ -1,5 +1,6 @@
 import type { Database } from "../db/client.ts";
 import type { TraitList } from "../fingerprint/definition.ts";
+import { inCommon } from "../in-common.ts";
 import { readList } from "../fingerprint/lists.ts";
 import { type Commonness, countAspects } from "./commonness.ts";
 import { type Fingerprint, Fingerprints } from "./fingerprints.ts";
@@ -37,7 +38,7 @@ interface Kept {
 }
 
 /** One copy for each database, because tests and commands work with several. */
-const kept = new WeakMap<Database, Kept>();
+const kept = inCommon("fingerprints", () => new WeakMap<Database, Kept>());
 
 /**
  * The fingerprints of the newest list that has enough of them, or null when

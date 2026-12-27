@@ -2,6 +2,7 @@ import { type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode, us
 import { Icon } from "../icons";
 import { useLate } from "../late.ts";
 import "../../line.css";
+import * as say from "../../texts/lists.ts";
 
 /** A slot whose panel is in `panels.tsx`. */
 export type Kind = "kind" | "platform" | "years" | "play" | "age" | "score";
@@ -61,7 +62,7 @@ export function Slot({ kind, name, chosen, isTooMuch, onLetGo, onOpen, onClose, 
         {held}
       </section>
       {onLetGo && (
-        <button type="button" className="line-close" aria-label={`Without ${chosen}`} onClick={onLetGo}>
+        <button type="button" className="line-close" aria-label={say.without(chosen)} onClick={onLetGo}>
           <Icon name="close" />
         </button>
       )}

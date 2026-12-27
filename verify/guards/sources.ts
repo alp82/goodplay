@@ -59,7 +59,7 @@ const SITES = new Set([
 /** Where somebody has to write about a source by hand, and what has to stand there. */
 const WRITTEN: { file: string; from: string; to: string; what: (source: { title: string; url: string }) => string }[] = [
   { file: "docs/research/game-data-sources.md", from: "## Sources in use", to: "\n## ", what: ({ title }) => `### ${title}\n` },
-  { file: "app/routes/about.tsx", from: '<section id="sources">', to: "</section>", what: ({ url }) => `<a href="${url}">` },
+  { file: "app/routes/about.tsx", from: "const LINKS = {", to: "};", what: ({ url }) => `<a href="${url}">` },
   { file: "README.md", from: "## Data and credits", to: "\n## ", what: ({ title }) => title },
 ];
 

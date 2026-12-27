@@ -19,6 +19,7 @@ import type { CoverSize } from "../wall/cover-size.ts";
 import { longestPiece } from "../wall/letters.ts";
 import type { Route } from "./+types/which-game";
 import "../which-game.css";
+import * as say from "../texts/riddle.ts";
 
 export async function loader({ url }: Route.LoaderArgs) {
   const [side, asked] = [readSide(url.searchParams), readRound(url.searchParams)];
@@ -34,7 +35,7 @@ export default function WhichGame({ loaderData: { round, riddle } }: Route.Compo
   return (
     <>
       {/* One address for all rounds, or search engines would keep them without end. */}
-      <PageHead title="Which game is it?" description="Six cards say how a well-known game feels, and five covers hang below them. The fewer cards you need, the better." path="/which-game" />
+      <PageHead title={say.whichGame} description={say.riddleIs} path="/which-game" />
       <Round key={`${round.deck} ${round.number}`} round={round} riddle={riddle} />
     </>
   );
@@ -71,10 +72,10 @@ function Round({ round, riddle: { cards, games, answer } }: { round: RoundName; 
   /** Once it is found, the other cards turn over by themselves. */
   const order = isFound ? [...up, ...cards.map((_, place) => place).filter((place) => !up.includes(place))] : up;
   return (
-    <main id="content" data-place="Which game is it?" className="guess" data-found={isFound ? (isNews ? "now" : "before") : undefined} data-still={before !== null || undefined}>
-      <h1 aria-live="polite">{isFound ? <Name>{game.name}</Name> : "Which game is it?"}</h1>
+    <main id="content" data-place={say.whichGame} className="guess" data-found={isFound ? (isNews ? "now" : "before") : undefined} data-still={before !== null || undefined}>
+      <h1 aria-live="polite">{isFound ? <Name>{game.name}</Name> : say.whichGame}</h1>
       <output className="visually-hidden">
-        {!isFound && missed && `Not ${missed.name}. `}
+        {!isFound && missed && say.notThis(missed.name)}
         {!isFound && now && cards[up.length - 1]!.text}
       </output>
       <ul className="play-cards">
@@ -95,20 +96,20 @@ function Round({ round, riddle: { cards, games, answer } }: { round: RoundName; 
       <div className="guess-next">
         {isFound ? (
           <>
-            <p>{resultText(up.length, best)}</p>
+            <p>{say.riddleResult(up.length, best)}</p>
             <Link ref={further} to={guessPath(side, { ...round, number: round.number + 1 })} className="button" replace rel="nofollow" data-stop="">
-              Next game
+              {say.nextGame}
               <Icon name="next" />
             </Link>
             <GameLink game={game} list={LIST} hangs={() => right.current} className="button quiet" data-stop="">
-              See this game
+              {say.seeGame}
             </GameLink>
           </>
         ) : (
           up.length < cards.length && (
             <button type="button" className="button quiet" onClick={() => go(turnOver(play, cards.length))} data-stop="">
               <Icon name="plus" />
-              Another card
+              {say.anotherCard}
             </button>
           )
         )}
@@ -147,12 +148,6 @@ function Choice({ game }: { game: RiddleGame }) {
       </span>
     </>
   );
-}
-
-function resultText(cards: number, best: number | null): string {
-  const found = `Found with ${cards} ${cards === 1 ? "card" : "cards"}`;
-  if (best === null) return found;
-  return cards < best ? `${found}, your best so far` : `${found}. Your best: ${best}`;
 }
 
 /** The fewer cards, the more it sparks, as for a better score. */

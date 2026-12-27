@@ -3,6 +3,7 @@ import { GAME_TYPE } from "../igdb/terms.ts";
 import type { PLAY_MENU, Side } from "./query.ts";
 import { scoreOf } from "./filter.ts";
 import { bestFirst, cardColumns, type GameCard } from "./search.ts";
+import { allSaid } from "./said.ts";
 
 export interface FilterOption {
   name: string;
@@ -26,7 +27,7 @@ export async function getFilterOptions(sql: Database): Promise<FilterOptions> {
     where kind in ('genre', 'theme', 'platform') and game_count > 0 and slug is not null
     order by kind, name, slug`;
   const of = (kind: string) => terms.filter((term) => term.kind === kind).map(({ kind: _, ...option }) => option);
-  return { genres: of("genre"), themes: of("theme"), platforms: of("platform") };
+  return { genres: allSaid("genre", of("genre")), themes: allSaid("theme", of("theme")), platforms: of("platform") };
 }
 
 /** Before that hardly anybody made any. */

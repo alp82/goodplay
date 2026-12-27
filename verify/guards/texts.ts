@@ -7,18 +7,24 @@ import { allTexts, type InterfaceText } from "../interface-texts.ts";
 
 /** Measured: every longer text either explained the interface or was a credit. */
 const MOST_WORDS = 12;
+/** German takes a few more for the same. */
+const MOST_WORDS_IN_GERMAN = 15;
 /** What a text says when it is about how the page works and not about a game. */
 const TELLING = [
-  /\b(tap|click|press|pull|drag|swipe|scroll|hover|type)\b(?! on a cover)/i,
+  /(?<!-)\b(tap|click|press|pull|drag|swipe|scroll|hover|type)\b(?! on a cover)/i,
   /\bthe (bigger|smaller|larger|higher|more|closer)\b.*\bthe\b/i,
   /\b(you can|you may|allows? you|lets? you|here you|use (this|the|these)|in order to|so that you)\b/i,
   /\b(this|the) (page|wall|list|button|icon|heart|color|size) (is|shows?|means?|has|will|lets)\b/i,
+  /(?<!-)\b(tipp|klick|drück|wisch|scroll)(e|st|en)?\b(?! auf ein Cover)/i,
+  /\bje (größer|kleiner|höher|mehr|näher)\b.*\bdesto\b/i,
+  /\b(hier kannst du|damit kannst du|lässt dich|ermöglicht)\b/i,
+  /\bdiese[rs]? (Seite|Wand|Liste|Knopf|Zeichen|Herz|Farbe|Größe) (ist|zeigt|bedeutet|hat|lässt)\b/i,
   /\bto (change|remove|add|open|close|see|start|show|hide|undo) (it|them|this|a|the)\b/i,
 ];
 /** "How the score works" is about the score, and the law asks for the other one. Both take sentences. */
-const EXPLAINS = new Set(["app/routes/about.tsx", "app/routes/privacy.tsx"]);
+const EXPLAINS = new Set(["app/texts/about.tsx", "app/texts/privacy.tsx"]);
 /** The sources' terms ask for these words. */
-const CREDIT = /not affiliated with or endorsed by/i;
+const CREDIT = /not affiliated with or endorsed by|gehört nicht zu Valve/i;
 
 export const FROM_BEFORE = "verify/texts-from-before.json";
 const before = (): string[] => JSON.parse(read(FROM_BEFORE)) as string[];
@@ -32,7 +38,8 @@ export function explaining(): { text: InterfaceText; why: string }[] {
     const words = wordsOf(text.text);
     const telling = TELLING.map((pattern) => pattern.exec(text.text)?.[0]).find(Boolean);
     if (telling) return [{ text, why: `explains the page ("${telling}")` }];
-    return words > MOST_WORDS ? [{ text, why: `has ${words} words, and ${MOST_WORDS} are the most` }] : [];
+    const most = text.language === "de" ? MOST_WORDS_IN_GERMAN : MOST_WORDS;
+    return words > most ? [{ text, why: `has ${words} words, and ${most} are the most` }] : [];
   });
 }
 

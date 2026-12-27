@@ -3,6 +3,8 @@ import type { Among as Said } from "../../core/feel/index.ts";
 import { ASPECT_ADDRESS } from "../../core/feel/query.ts";
 import { HOME, SEARCH } from "./path.ts";
 import { WORDS } from "./words.ts";
+import * as say from "../texts/sentence.ts";
+import { LANGUAGE } from "../../core/language.ts";
 
 /** Which games can hang at all: what a sentence can say of that, and the age, which somebody chooses. */
 export interface Among extends Said {
@@ -135,18 +137,14 @@ const ONE_THING = /^(?:an?|the|one) /;
 
 /** The small words before the big one. */
 export function leadIn({ key, amount }: Wish, compared: boolean): string {
-  if (!byDegree(key)) return amount === "never" ? "not" : "";
-  if (ONE_THING.test(WORDS.get(key)?.text ?? "")) {
-    if (compared) return { never: "not", less: "less of", more: "more of", lots: "a lot more of" }[amount];
-    return { never: "not", less: "hardly", more: "", lots: "all about" }[amount];
-  }
-  if (compared) return { never: "no", less: "less", more: "more", lots: "a lot more" }[amount];
-  return { never: "no", less: "hardly any", more: "", lots: "a lot of" }[amount];
+  if (!byDegree(key)) return amount === "never" ? say.NOT : "";
+  if (ONE_THING.test(WORDS.get(key)?.text ?? "")) return say.LEAD[compared ? "oneCompared" : "onePlain"][amount];
+  return say.LEAD[compared ? "compared" : "plain"][amount];
 }
 
 /** The same where a word stands for itself, as in a list. */
 export function leadOf(wish: Wish, compared: boolean): string {
-  return leadIn(wish, compared) || (byDegree(wish.key) ? "with" : "");
+  return leadIn(wish, compared) || (byDegree(wish.key) ? say.withIt : "");
 }
 
 /** What somebody gets who types a word that means the opposite: "easy" is less of how hard it is. */
@@ -164,18 +162,17 @@ export function wishText(wish: Wish, compared: boolean, labels: Labels): string 
   return [leadIn(wish, compared), wordFor(wish.key, labels)].filter(Boolean).join(" ");
 }
 
-const and = new Intl.ListFormat("en", { type: "conjunction" });
+const and = new Intl.ListFormat(LANGUAGE, { type: "conjunction" });
 
 /** The whole search as a sentence. Empty when nothing is asked for. */
 export function sentence({ wishes }: Mix, like: string[], labels: Labels): string {
   const words = wishes.map((wish) => wishText(wish, like.length > 0, labels));
   const list = and.format(words);
-  if (like.length > 0) return `Like ${and.format(like)}${list && `, but ${list}`}`;
+  if (like.length > 0) return say.like(and.format(like), list);
   return list && list[0]!.toUpperCase() + list.slice(1);
 }
 
 /** Which games can hang, in words. Empty when all can. */
 export function amongText({ play, age = null, from, to, upcoming }: Said & Partial<Among>, platform: string | null): string {
-  const years = from === null ? to !== null && `until ${to}` : to === null ? `since ${from}` : from === to ? `of ${from}` : `from ${from} to ${to}`;
-  return [play && PLAYS[play][1].toLowerCase(), age !== null && ageText(age).toLowerCase(), upcoming && "upcoming", years, platform && `for ${platform}`].filter(Boolean).join(", ");
+  return [play && say.playSaid(PLAYS[play][1]), age !== null && say.playSaid(ageText(age)), upcoming && say.upcoming, say.yearsSaid(from, to), platform && say.forPlatform(platform)].filter(Boolean).join(", ");
 }

@@ -1,3 +1,5 @@
+import { both } from "./language.ts";
+
 /**
  * What there is to know about each source, in this one place. Whatever holds
  * for all of them reads it here: the score, how well a game is known, matches,
@@ -70,8 +72,10 @@ export const SOURCES = {
   steam: {
     title: "Steam",
     url: "https://store.steampowered.com/",
-    notice:
+    notice: both(
       "Steam review totals come from Valve's Steam Web API and are shown as they are, without any warranty. GoodPlay is not affiliated with or endorsed by Valve. Steam is a trademark of Valve Corporation.",
+      "Die Zahlen der Steam-Rezensionen kommen aus der Steam Web API von Valve und stehen hier unverändert und ohne Gewähr. GoodPlay gehört nicht zu Valve und wird nicht von Valve unterstützt. Steam ist eine Marke der Valve Corporation.",
+    ),
     numberAtIgdb: 1,
     matches: { each: "app", page: (id) => `https://store.steampowered.com/app/${id}/`, mostLost: 0.05 },
     votes: {

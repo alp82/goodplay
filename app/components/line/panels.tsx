@@ -5,6 +5,9 @@ import { yearsText } from "../chosen.ts";
 import { glideAside } from "./glide.ts";
 import type { Kind } from "./slot";
 import "../../line-panel.css";
+import * as say from "../../texts/lists.ts";
+import * as lineSay from "../../texts/line.ts";
+import { inDigits } from "../../../core/language.ts";
 
 type Change = Partial<CatalogQuery>;
 interface Props {
@@ -38,7 +41,7 @@ function Choice({ change, isOn, games, children, onTry, onChoose }: Pick<Props, 
       onClick={() => onChoose(change)}>
       {children}
       {games !== undefined && " "}
-      {games !== undefined && <small>{games.toLocaleString("en")}</small>}
+      {games !== undefined && <small>{inDigits(games)}</small>}
     </button>
   );
 }
@@ -46,10 +49,10 @@ function Choice({ change, isOn, games, children, onTry, onChoose }: Pick<Props, 
 const KINDS: Record<Kind, (props: Props) => ReactNode> = {
   kind: ({ query, options, ...rest }) => (
     <>
-      <Terms name="genre" title="Genre" list={options.genres} chosen={query.genre} {...rest} />
-      <Terms name="theme" title="Theme" list={options.themes} chosen={query.theme} {...rest} />
+      <Terms name="genre" title={lineSay.genre} list={options.genres} chosen={query.genre} {...rest} />
+      <Terms name="theme" title={lineSay.theme} list={options.themes} chosen={query.theme} {...rest} />
       <label className="check">
-        <input type="checkbox" defaultChecked={query.erotic} onChange={({ currentTarget }) => rest.onChoose({ erotic: currentTarget.checked })} /> Include erotic games
+        <input type="checkbox" defaultChecked={query.erotic} onChange={({ currentTarget }) => rest.onChoose({ erotic: currentTarget.checked })} /> {lineSay.includeErotic}
       </label>
     </>
   ),
@@ -57,8 +60,8 @@ const KINDS: Record<Kind, (props: Props) => ReactNode> = {
     const main = platforms.toSorted((a, b) => b.games - a.games).slice(0, MAIN_PLATFORMS);
     return (
       <>
-        <Terms name="platform" title="With the most games" list={main} chosen={query.platform} {...rest} />
-        <Terms name="platform" title="All others" list={platforms.filter((option) => !main.includes(option))} chosen={query.platform} {...rest} />
+        <Terms name="platform" title={lineSay.mostGames} list={main} chosen={query.platform} {...rest} />
+        <Terms name="platform" title={lineSay.allOthers} list={platforms.filter((option) => !main.includes(option))} chosen={query.platform} {...rest} />
       </>
     );
   },
@@ -85,13 +88,13 @@ const KINDS: Record<Kind, (props: Props) => ReactNode> = {
       <div className="line-choices">
         {SCORES.map((score) => (
           <Choice key={score} change={{ score: score === query.score ? null : score }} isOn={score === query.score} onTry={onTry} onChoose={onChoose}>
-            {score} and up
+            {lineSay.andUp(score)}
           </Choice>
         ))}
       </div>
-      <Numbers fields={[{ name: "score", label: "Score at least", min: 1, max: 100, value: query.score, placeholder: "80", note: "score-note" }]} onChoose={([score = null]) => onChoose({ score })} />
+      <Numbers fields={[{ name: "score", label: lineSay.scoreAtLeast, min: 1, max: 100, value: query.score, placeholder: "80", note: "score-note" }]} onChoose={([score = null]) => onChoose({ score })} />
       <p id="score-note" className="hint">
-        Only games that {query.side === "both" ? "both critics and players" : query.side} have scored
+        {lineSay.onlyScored(query.side)}
       </p>
     </>
   ),
@@ -147,7 +150,7 @@ function Numbers({ fields, onChoose }: { fields: NumberField[]; onChoose: (value
             }} />
         </Fragment>
       ))}
-      <button type="button" className="line-choice" onClick={send}>Show games</button>
+      <button type="button" className="line-choice" onClick={send}>{say.showGames}</button>
     </div>
   );
 }
@@ -177,7 +180,7 @@ function Years({ query, options: { years }, onTry, onChoose }: Props) {
   };
   return (
     <>
-      <p className="line-years" aria-hidden="true">{chosen ? yearsText(chosen.from, chosen.to) : "Any year"}</p>
+      <p className="line-years" aria-hidden="true">{chosen ? yearsText(chosen.from, chosen.to) : lineSay.anyYear}</p>
       {games.length > 0 && (
         <div className="line-bars" aria-hidden="true"
           onPointerDown={(event) => {
@@ -206,12 +209,12 @@ function Years({ query, options: { years }, onTry, onChoose }: Props) {
           const isOn = query.from === from && query.to === from + 9;
           return (
             <Choice key={from} change={isOn ? { from: null, to: null } : { from, to: from + 9 }} isOn={isOn} onTry={onTry} onChoose={onChoose}>
-              {from}s
+              {lineSay.decade(from)}
             </Choice>
           );
         })}
       </div>
-      <Numbers fields={[{ ...YEAR, name: "from", label: "From year", value: query.from, placeholder: "1950" }, { ...YEAR, name: "to", label: "To year", value: query.to, placeholder: "Now" }]} onChoose={([from = null, to = null]) => onChoose({ from, to })} />
+      <Numbers fields={[{ ...YEAR, name: "from", label: lineSay.fromYear, value: query.from, placeholder: "1950" }, { ...YEAR, name: "to", label: lineSay.toYear, value: query.to, placeholder: lineSay.now }]} onChoose={([from = null, to = null]) => onChoose({ from, to })} />
     </>
   );
 }

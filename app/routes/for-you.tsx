@@ -24,6 +24,10 @@ import { wantedIn } from "../taste/own-lists.ts";
 import { useWayBack } from "../taste/way-back.ts";
 import { useRouter } from "../word-planet/use-router.ts";
 import type { Route } from "./+types/for-you";
+import * as say from "../texts/taste.tsx";
+import * as frameSay from "../texts/frame.tsx";
+import { forYou } from "../texts/frame.tsx";
+import { inDigits, placeWithoutRoot } from "../../core/language.ts";
 
 /** The same for everybody: who they are is only known in the browser, and what is for them comes from `taste.ts`. */
 export async function loader() {
@@ -38,8 +42,7 @@ export const shouldRevalidate = () => false;
 const loadWall = () => import("../components/taste/own");
 const Own = typeof document !== "undefined" && document.querySelector(".for-you[data-known]") ? (await loadWall()).default : lazy(loadWall);
 
-const VIEWS = { games: "Games for you", want: "Want to play", rated: "Your games" } as const;
-type View = keyof typeof VIEWS;
+type View = keyof typeof say.VIEWS;
 
 /** Somebody else's list, or one that has just arrived from an account, begins the page anew. */
 export default function ForYou(props: Route.ComponentProps) {
@@ -87,17 +90,17 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
   };
 
   return (
-    <main id="content" data-place="For you" className="for-you" data-server={!isHere || undefined} suppressHydrationWarning>
-      <PageHead title="Games for you" description="Say what you think of a few games you have played, and GoodPlay finds the ones for you." path="/for-you" />
+    <main id="content" data-place={forYou} className="for-you" data-server={!isHere || undefined} suppressHydrationWarning>
+      <PageHead title={frameSay.gamesForYou} description={say.forYouIs} path="/for-you" />
       {!isHere && <KnownBefore />}
       {learns && (
         <noscript>
           <style>{".taste-start { display: none }"}</style>
           <EmptySpot>
-            <h1>Games for you need JavaScript</h1>
+            <h1>{say.needsScript}</h1>
             <p>
               <Link to="/" className="button">
-                Games by feel
+                {say.gamesByFeel}
               </Link>
             </p>
           </EmptySpot>
@@ -106,16 +109,16 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
       {!learns ? (
         <NothingToLearnFrom />
       ) : isArriving ? (
-        <h1 className="headline">Getting your games …</h1>
+        <h1 className="headline">{say.gettingGames}</h1>
       ) : starts ? (
         <>
           {isHere && <ViewsAtStart form={form} place={place} />}
-          <Start steam={loaderData.steam ? steam : null} first={first} onward={back?.says ?? "See all"} onDone={back?.go ?? (() => goOn(false))} />
+          <Start steam={loaderData.steam ? steam : null} first={first} onward={back?.says ?? say.seeAll} onDone={back?.go ?? (() => goOn(false))} />
         </>
       ) : (
         <Suspense>
           <Own asked={asked} pathOf={pathOf} bring={loaderData.steam && <SteamButton onClick={() => { goOn(true); steam.bring(); }} />} form={form} place={place} platforms={platforms} onRate={() => goOn(true)}>
-            <h1 className="visually-hidden">{VIEWS[place.view]}</h1>
+            <h1 className="visually-hidden">{say.VIEWS[place.view]}</h1>
             <Views form={form} place={place} />
           </Own>
         </Suspense>
@@ -161,12 +164,12 @@ function Views({ form, place: { view, among } }: { form: TasteForm; place: Place
   const imported = fromSteam(steam.games, form).length;
   const counts: Record<View, number> = { games: 0, want: wantedIn(form).length, rated: playedIn(form).size + imported };
   return (
-    <nav className="views" aria-label="What to show">
-      {(Object.keys(VIEWS) as View[]).filter((one) => one !== "want" || one === view || counts.want > 0).map((one) => (
+    <nav className="views" aria-label={say.whatToShow}>
+      {(Object.keys(say.VIEWS) as View[]).filter((one) => one !== "want" || one === view || counts.want > 0).map((one) => (
         <Link key={one} to={pathOf({ view: one, among, kind: null }, side)} preventScrollReset aria-current={one === view ? "page" : undefined} data-stop="">
           {one === "games" && <Mark />}
-          {VIEWS[one]}
-          {counts[one] > 0 && <small>{counts[one].toLocaleString("en")}</small>}
+          {say.VIEWS[one]}
+          {counts[one] > 0 && <small>{inDigits(counts[one])}</small>}
         </Link>
       ))}
     </nav>
@@ -183,7 +186,7 @@ const hasMoreThanLoved = ({ games, states = [] }: TasteForm) => states.length > 
 function NothingToLearnFrom() {
   return (
     <EmptySpot>
-      <h1>Nobody has described these games yet</h1>
+      <h1>{say.nothingDescribed}</h1>
     </EmptySpot>
   );
 }
@@ -206,8 +209,8 @@ function useAsked() {
   const router = useRouter();
   const here = useLocation();
   return () => {
-    const { location: at, navigation } = router.state;
-    const next = navigation.location ?? at;
+    const at = placeWithoutRoot(router.state.location);
+    const next = placeWithoutRoot(router.state.navigation.location ?? at);
     const { pathname, search } = next.pathname === here.pathname ? next : here;
     const params = new URLSearchParams(search);
     return { at: createPath(at), next: createPath(next), path: pathname + search, place: readPlace(params), side: readSide(params) };

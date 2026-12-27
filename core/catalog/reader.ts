@@ -1,4 +1,6 @@
 import type { Queryable } from "../db/client.ts";
+import { LANGUAGE } from "../language.ts";
+import { allSaid } from "./said.ts";
 
 /** Which languages and age ratings a game has. Nobody's own language is known in here. */
 export interface Offered {
@@ -66,7 +68,7 @@ export async function readOffered(sql: Queryable, entries: number[]): Promise<Of
       join terms board on board.kind = 'age-board' and board.id = (rating.details->>'organization')::int
       order by entry.place, rating.id desc`,
   ]);
-  return { languages: [...languages], ratings: ratings.filter(({ sign }) => !NO_RATING.includes(sign)).map(({ board, sign }) => ({ board, sign, from: ageOf(board, sign) })) };
+  return { languages: allSaid("language", languages), ratings: ratings.filter(({ sign }) => !NO_RATING.includes(sign)).map(({ board, sign }) => ({ board, sign, from: ageOf(board, sign) })) };
 }
 
 /** "MA 15+" is 15, and an American "M" is 17. Null for a sign that names no age. */
@@ -103,7 +105,7 @@ function findLanguage(languages: Language[], reader: Intl.Locale): NonNullable<F
   if (!first) {
     const known = languages.find(({ locale }) => locale.startsWith("en")) ?? languages[0];
     if (known && languages.length < WHOLE_LIST) return known;
-    return { missing: new Intl.DisplayNames("en", { type: "language" }).of(reader.language) ?? reader.language };
+    return { missing: new Intl.DisplayNames(LANGUAGE, { type: "language" }).of(reader.language) ?? reader.language };
   }
   const nearest = same.find(({ locale }) => new Intl.Locale(locale).region === own.region);
   return {
@@ -117,7 +119,7 @@ function findLanguage(languages: Language[], reader: Intl.Locale): NonNullable<F
 /** IGDB has one Norwegian, and browsers name three. */
 const family = ({ language }: Intl.Locale) => (["no", "nn"].includes(language) ? "nb" : language);
 
-/** "de-DE,de;q=0.9,en;q=0.8", the most wanted first. Whoever says nothing reads English, as this page is written. */
+/** "de-DE,de;q=0.9,en;q=0.8", the most wanted first. Whoever says nothing reads the language of this page. */
 function readLocales(accepts: string | null): Intl.Locale[] {
   const wanted = (accepts ?? "").slice(0, 200).split(",").flatMap((part) => {
     const [tag, ...rest] = part.trim().split(";");

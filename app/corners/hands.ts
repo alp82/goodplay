@@ -108,8 +108,8 @@ function move(event: PointerEvent): void {
   goesThrough(false);
   const on = signUnder(x, y);
   pointAt(wordOn(on));
-  // On a planet the next cover would come closer under a sign that reaches over the edge.
-  if ((on || isAmongSigns(x, y)) && planetAt(target)) event.stopImmediatePropagation();
+  // On a planet the next cover would come closer under a sign that reaches over the edge. Signs that the keys have opened don't hold a mouse up: it takes over, wherever it comes down.
+  if (heldNow()?.by !== "keys" && (on || isAmongSigns(x, y)) && planetAt(target)) event.stopImmediatePropagation();
 }
 function isAmongSigns(x: number, y: number): boolean {
   const held = heldNow();

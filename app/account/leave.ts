@@ -2,6 +2,8 @@ import { ownList } from "../taste/store.ts";
 import { forgetInvited } from "./invited.ts";
 import { syncNow } from "./keep.ts";
 import { forgetWay } from "./last-way.ts";
+import * as say from "../texts/account.tsx";
+import { ROOT } from "../../core/language.ts";
 
 export type Leaving = "out" | "delete";
 
@@ -13,16 +15,16 @@ export type Leaving = "out" | "delete";
  * Gives what went wrong, or null.
  */
 export async function leaveHere(how: Leaving, account: string): Promise<string | null> {
-  if (how === "out" && !(await syncNow())) return "There’s no connection, and your last changes aren’t saved yet. Try again in a moment.";
+  if (how === "out" && !(await syncNow())) return say.leaving.unsaved;
   const { link } = ownList.state;
-  if (link?.is === "in" && link.account !== account) return "Another account is signed in here now. Nothing was deleted.";
+  if (link?.is === "in" && link.account !== account) return say.leaving.another;
   try {
-    const { ok, status } = await fetch("/account/leave", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: how, account }), cache: "no-store" });
-    if (status === 401) return "You’re signed out already. Sign in to delete your account.";
-    if (status === 409) return "Another account is signed in here now. Nothing was deleted.";
-    if (!ok) return "That didn’t work. Try it again.";
+    const { ok, status } = await fetch(`${ROOT}/account/leave`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: how, account }), cache: "no-store" });
+    if (status === 401) return say.leaving.already;
+    if (status === 409) return say.leaving.another;
+    if (!ok) return say.failed;
   } catch {
-    return "There’s no connection. Try again in a moment.";
+    return say.leaving.offline;
   }
   await ownList.turn(() => {
     if (ownList.current(link)) ownList.leave(how);

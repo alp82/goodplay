@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigate, useNavigation } from "react-router";
 import { type CatalogQuery, changed } from "../../../core/catalog/query.ts";
 import { type Address, GAMES } from "../../charts/address.ts";
+import { withoutRoot } from "../../../core/language.ts";
 
 /** What somebody changes. What depends on the wish so far asks for that one, because several changes can come before the page follows. */
 export type Change = Partial<CatalogQuery> | ((last: CatalogQuery) => Partial<CatalogQuery>);
@@ -25,7 +26,7 @@ export function useWish(shown: CatalogQuery, { base, read, write }: Address = GA
   const navigate = useNavigate();
   const here = useLocation();
   const next = useNavigation().location;
-  const query = next?.pathname === base ? read(new URLSearchParams(next.search)) : shown;
+  const query = next && withoutRoot(next.pathname) === base ? read(new URLSearchParams(next.search)) : shown;
   const last = useRef(query);
   const now = useRef(here);
   const typed = useRef(0);

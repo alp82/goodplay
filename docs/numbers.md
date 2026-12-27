@@ -626,6 +626,13 @@ After a change of `LIST` `FORMAT` goes up as well.
 |---|---|---|---|
 | `LIST` | 240 | Games on the wall of a word | eye |
 
+### `app/word-planet/hall.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SMALLER`, `LARGER` | 0.8, 1.2 | How much covers of a wall may change their size so that whole rows fill the sky. Three rows make them 4 to 15% larger in usual windows | word-planet-hall |
+| `AIR` | 14 | Pixels between the page's head and the highest row. A cover under a hand grows into it, and so does the wall when it gives at the end of the way nearer | word-planet-hall |
+
 ### `app/word-planet/loop.ts`
 
 | Name | Value | Why | Held by |

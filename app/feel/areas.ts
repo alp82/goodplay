@@ -1,3 +1,5 @@
+import { AREAS as NAMES } from "../texts/areas.ts";
+
 /**
  * The six areas of a game's feel. A fingerprint has 26 groups, and nobody can
  * tell 26 colors apart. Each area has a name, a color and a sign, and the
@@ -19,12 +21,12 @@ export interface AreaLook {
 }
 
 export const AREA: Record<Area, AreaLook> = {
-  mood: { name: "Mood", color: "#bb74f7", sign: "M4.500 5c4.700 1.700 10.300 1.700 15 0v7c0 4.500-3.500 8.500-7.500 8.500S4.500 16.500 4.500 12zM8.200 10.700h1.600M14.200 10.700h1.600M9.500 15.200h5" },
-  action: { name: "Action", color: "#faee5a", sign: "M13.500 3 5.500 13.500H11L10 21l8.500-11H13z" },
-  brains: { name: "Brains", color: "#6ff6ee", sign: "M12 3.500a6 6 0 0 0-3.700 10.700c.7.600 1 1.300 1 2.300h5.400c0-1 .3-1.700 1-2.300A6 6 0 0 0 12 3.500M10 20.200h4" },
-  building: { name: "Building", color: "#edcdb8", sign: "M13 9 5 17a1.900 1.900 0 0 0 0 2.700 1.900 1.900 0 0 0 2.700 0L15.500 12M9.500 5.500C12 3.500 15 3.300 17 5l2 2 1.500-.500 1 2.500-4 4-2.500-1 .5-1.500-3-3c-.8-.8-1.800-1.300-3-2z" },
-  story: { name: "Story", color: "#828cc0", sign: "M12 6.500C10.200 5.200 7.500 4.700 4 4.800v13c3.500-.1 6.200.4 8 1.700 1.800-1.300 4.500-1.800 8-1.700v-13c-3.500-.1-6.200.4-8 1.700v13" },
-  world: { name: "World", color: "#3db35a", sign: "M2.500 19 9 8l4 6.500 2.500-4L21.500 19zM17.500 4.800v.3" },
+  mood: { name: NAMES.mood, color: "#bb74f7", sign: "M4.500 5c4.700 1.700 10.300 1.700 15 0v7c0 4.500-3.500 8.500-7.500 8.500S4.500 16.500 4.500 12zM8.200 10.700h1.600M14.200 10.700h1.600M9.500 15.200h5" },
+  action: { name: NAMES.action, color: "#faee5a", sign: "M13.500 3 5.500 13.500H11L10 21l8.500-11H13z" },
+  brains: { name: NAMES.brains, color: "#6ff6ee", sign: "M12 3.500a6 6 0 0 0-3.700 10.700c.7.600 1 1.300 1 2.300h5.400c0-1 .3-1.700 1-2.300A6 6 0 0 0 12 3.500M10 20.200h4" },
+  building: { name: NAMES.building, color: "#edcdb8", sign: "M13 9 5 17a1.900 1.900 0 0 0 0 2.700 1.900 1.900 0 0 0 2.700 0L15.500 12M9.500 5.500C12 3.500 15 3.300 17 5l2 2 1.500-.500 1 2.500-4 4-2.500-1 .5-1.500-3-3c-.8-.8-1.800-1.300-3-2z" },
+  story: { name: NAMES.story, color: "#828cc0", sign: "M12 6.500C10.200 5.200 7.500 4.700 4 4.800v13c3.500-.1 6.200.4 8 1.700 1.800-1.300 4.500-1.800 8-1.700v-13c-3.500-.1-6.200.4-8 1.700v13" },
+  world: { name: NAMES.world, color: "#3db35a", sign: "M2.500 19 9 8l4 6.500 2.500-4L21.500 19zM17.500 4.800v.3" },
 };
 
 /** Where a group belongs. What a game asks of somebody or is good for is practical, and has no area. */

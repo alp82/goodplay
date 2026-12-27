@@ -64,6 +64,7 @@ export const PAGES: Record<string, Visit[]> = {
     { address: "/games", shows: "All games" },
     { address: "/games?q=nothing-like-this", shows: 'Games for "nothing-like-this"' },
     { address: "/games?play=two-on-one-screen", shows: "For two on one screen" },
+    { address: "/games?age=12", shows: "For 12-year-olds" },
     { address: "/games", shows: "All games", planet: true },
     { address: "/games?q=skerry", shows: 'Games for "skerry"', planet: true },
   ],
@@ -75,6 +76,7 @@ export const PAGES: Record<string, Visit[]> = {
     { address: "/top-games?sort=newest", shows: "The newest games", after: { what: "read to its end", does: toTheEnd } },
     { address: "/top-games?q=nothing-like-this", shows: "The best games for “nothing-like-this”" },
     { address: "/top-games?play=two-on-one-screen&genre=adventure", shows: "The best adventure games for two on one screen" },
+    { address: "/top-games?age=6", shows: "The best games for 6-year-olds" },
     { address: "/top-games?words=farming", shows: "The best games with farming", planet: true },
   ],
   "routes/game.tsx": [

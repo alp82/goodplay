@@ -1,5 +1,6 @@
 import { type InputHTMLAttributes, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../icons";
+import * as say from "../../texts/fields.ts";
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -45,7 +46,7 @@ export function PasswordField({ isNew, shortest, longest, hasFocus, problem }: P
   const [shown, setShown] = useState(false);
   return (
     <Field
-      label={isNew ? `Password, ${shortest} characters or more` : "Password"}
+      label={isNew ? say.passwordOf(shortest) : say.password}
       name="password"
       type={shown ? "text" : "password"}
       autoComplete={isNew ? "new-password" : "current-password"}
@@ -59,7 +60,7 @@ export function PasswordField({ isNew, shortest, longest, hasFocus, problem }: P
       hasFocus={hasFocus}
       problem={problem}
     >
-      <button type="button" className="field-eye" aria-pressed={shown} aria-label="Show the password" onClick={() => setShown(!shown)}>
+      <button type="button" className="field-eye" aria-pressed={shown} aria-label={say.showPassword} onClick={() => setShown(!shown)}>
         <Icon name={shown ? "eyeOff" : "eye"} />
       </button>
     </Field>

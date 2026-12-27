@@ -14,10 +14,11 @@ import { type Kind, Slot, usePanel } from "./slot";
 import { chosenNow, WordsSlot } from "./words-slot";
 import type { Change, Wish } from "./use-wish.ts";
 import "../../line.css";
+import * as say from "../../texts/line.ts";
 
 const WithoutScripts = lazy(() => import("./without-scripts"));
 
-const KINDS: [Kind, name: string][] = [["kind", "Kind"], ["platform", "Platform"], ["years", "Year"], ["play", "With whom"], ["age", "Age"], ["score", "Score"]];
+const KINDS: [Kind, name: string][] = [["kind", say.kind], ["platform", say.platform], ["years", say.year], ["play", say.withWhom], ["age", say.age], ["score", say.score]];
 /** Which of them a filter belongs to. */
 export const kindOf = (what: string): Kind | null => ({ genre: "kind", theme: "kind", platform: "platform", from: "years", play: "play", age: "age", score: "score" } as const)[what] ?? null;
 
@@ -55,11 +56,11 @@ export function Line({ ref, found, text, wish, options, feels, address, onTry = 
     ask(replaces === undefined ? change : { ...change, text: replaces });
   };
   return (
-    <search className="line" aria-label="Filter the games" ref={ref}>
+    <search className="line" aria-label={say.filterGames} ref={ref}>
       <Form action={address.base} onSubmit={(event) => event.preventDefault()}>
         <label htmlFor="search">
           <Icon name="filter" />
-          <span className="visually-hidden">Filter the games</span>
+          <span className="visually-hidden">{say.filterGames}</span>
         </label>
         <Field text={text} wish={wish} />
         <div className="line-slots" onPointerEnter={bring} onFocus={bring}>
@@ -80,7 +81,7 @@ export function Line({ ref, found, text, wish, options, feels, address, onTry = 
           ))}
         </div>
         {isAsked && (
-          <button type="button" className="line-all" aria-label="Let go of everything" onClick={() => {
+          <button type="button" className="line-all" aria-label={say.letGoOfAll} onClick={() => {
             chooseComputer(null);
             choose({ text: "", genre: null, theme: null, platform: null, from: null, to: null, score: null, play: null, age: null, words: null, feel: null }, undefined);
           }}>
@@ -118,8 +119,8 @@ function slotsFor(query: CatalogQuery, { said, unsaid }: Props["found"], options
     platform: nameOf(options.platforms, query.platform ?? said?.platform ?? null),
     years: yearsText(from, to) ?? "",
     play: play ? PLAYS[play][0] : "",
-    age: query.age === null ? "" : `Age ${query.age}`,
-    score: query.score === null ? "" : `${query.score} and up`,
+    age: query.age === null ? "" : say.ageIs(query.age),
+    score: query.score === null ? "" : say.andUp(query.score),
   };
   const without: Record<Kind, Partial<CatalogQuery>> = { kind: { genre: null, theme: null }, platform: { platform: null }, years: { from: null, to: null }, play: { play: null }, age: { age: null }, score: { score: null } };
   return KINDS.map(([kind, name]) => {

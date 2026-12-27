@@ -7,6 +7,9 @@ import type { Feels } from "../charts/charts.server.ts";
 import { noteHand } from "../wall/regrow.ts";
 import { nameOf, yearsText } from "./chosen.ts";
 import { Icon } from "./icons";
+import * as say from "../texts/lists.ts";
+import * as lineSay from "../texts/line.ts";
+import { inDigits } from "../../core/language.ts";
 
 /** The largest platforms come first. Nobody looks for a console among two hundred names. */
 const MAIN_PLATFORMS = 14;
@@ -51,7 +54,7 @@ export function Order({ query, onOrder }: { query: CatalogQuery; onOrder: (sort:
   });
   return (
     <form className="filters">
-      <Pill name="sort" label="Order" value={query.sort} usual={query.text ? "relevance" : "popular"} shown={SORTS[query.sort]} {...pill}>
+      <Pill name="sort" label={say.order} value={query.sort} usual={query.text ? "relevance" : "popular"} shown={SORTS[query.sort]} {...pill}>
         {Object.entries(SORTS).map(([sort, label]) => (sort !== "relevance" || query.text) && <option key={sort} value={sort}>{label}</option>)}
       </Pill>
     </form>
@@ -63,9 +66,9 @@ interface PlayPillProps extends Pick<PillProps, "onChange" | "onKeyDown"> {
 }
 
 export function PlayPill({ chosen, ...pill }: PlayPillProps) {
-  const anyhow = "Alone or together";
+  const anyhow = lineSay.alone;
   return (
-    <Pill name="play" label="With whom" value={chosen} shown={chosen ? PLAYS[chosen][0] : anyhow} {...pill}>
+    <Pill name="play" label={lineSay.withWhom} value={chosen} shown={chosen ? PLAYS[chosen][0] : anyhow} {...pill}>
       <option value="">{anyhow}</option>
       {Object.entries(PLAYS).map(([play, [name]]) => (play in PLAY_MENU || play === chosen) && <option key={play} value={play}>{name}</option>)}
     </Pill>
@@ -73,9 +76,9 @@ export function PlayPill({ chosen, ...pill }: PlayPillProps) {
 }
 
 export function AgePill({ chosen, ...pill }: Pick<PillProps, "onChange" | "onKeyDown"> & { chosen: number | null }) {
-  const any = "Any age";
+  const any = lineSay.anyAge;
   return (
-    <Pill name="age" label="Age" value={chosen === null ? null : String(chosen)} shown={chosen === null ? any : ageText(chosen)} {...pill}>
+    <Pill name="age" label={lineSay.age} value={chosen === null ? null : String(chosen)} shown={chosen === null ? any : ageText(chosen)} {...pill}>
       <option value="">{any}</option>
       {[...new Set([...AGES, ...(chosen === null ? [] : [chosen])])].map((age) => <option key={age} value={age}>{ageText(age)}</option>)}
     </Pill>
@@ -92,12 +95,12 @@ interface PlatformPillProps extends Pick<PillProps, "onChange" | "onKeyDown"> {
 export function PlatformPill({ platforms, chosen, counted = false, ...pill }: PlatformPillProps) {
   const main = platforms.toSorted((a, b) => b.games - a.games).slice(0, MAIN_PLATFORMS);
   return (
-    <Pill name="platform" label="Platform" value={chosen} shown={nameOf(platforms, chosen) || "Any platform"} {...pill}>
-      <option value="">Any platform</option>
-      <optgroup label="With the most games">
+    <Pill name="platform" label={lineSay.platform} value={chosen} shown={nameOf(platforms, chosen) || lineSay.anyPlatform} {...pill}>
+      <option value="">{lineSay.anyPlatform}</option>
+      <optgroup label={lineSay.mostGames}>
         <Options options={main} chosen={chosen} counted={counted} />
       </optgroup>
-      <optgroup label="All others">
+      <optgroup label={lineSay.allOthers}>
         <Options options={platforms.filter((option) => !main.includes(option))} chosen={chosen} counted={counted} />
       </optgroup>
     </Pill>
@@ -110,9 +113,9 @@ export function YearsPanel({ from, to }: Pick<CatalogQuery, "from" | "to">) {
   const last = useRef<HTMLInputElement>(null);
   const isOne = useRef(false);
   return (
-    <Panel id="years" title={years ?? "Any year"} active={years !== null}>
+    <Panel id="years" title={years ?? lineSay.anyYear} active={years !== null}>
       <p className="fields">
-        <label htmlFor="from">From year</label>
+        <label htmlFor="from">{lineSay.fromYear}</label>
         <input
           key={`from ${from}`}
           id="from"
@@ -129,7 +132,7 @@ export function YearsPanel({ from, to }: Pick<CatalogQuery, "from" | "to">) {
             if (isOne.current) last.current!.value = currentTarget.value;
           }}
         />
-        <label htmlFor="to">To year</label>
+        <label htmlFor="to">{lineSay.toYear}</label>
         <input
           key={`to ${to}`}
           ref={last}
@@ -139,7 +142,7 @@ export function YearsPanel({ from, to }: Pick<CatalogQuery, "from" | "to">) {
           min={1950}
           max={2100}
           defaultValue={to ?? ""}
-          placeholder="Now"
+          placeholder={lineSay.now}
           onClick={({ currentTarget }) => currentTarget.select()}
         />
       </p>
@@ -147,16 +150,11 @@ export function YearsPanel({ from, to }: Pick<CatalogQuery, "from" | "to">) {
   );
 }
 
-/** "80 points and up", and whose points when a side is picked. */
-function scoreText(score: number, side: Side): string {
-  return `${score} points and up${side === "both" ? "" : ` from ${side}`}`;
-}
-
 /** How many games each choice has. The chosen one goes without, because the page says how many it found. */
 function Options({ options, chosen, counted = true }: { options: FilterOption[]; chosen: string | null; counted?: boolean }) {
   return options.map((option) => (
     <option key={option.slug} value={option.slug}>
-      {option.slug === chosen || !counted ? option.name : `${option.name} (${option.games.toLocaleString("en")})`}
+      {option.slug === chosen || !counted ? option.name : `${option.name} (${inDigits(option.games)})`}
     </option>
   ));
 }
@@ -221,7 +219,7 @@ function Panel({ id, title, active, children }: { id: string; title: string; act
       <div id={`${id}-panel`} popover="auto" className="panel" onBeforeToggle={place}>
         {children}
         <button type="submit" className="button">
-          Show games
+          {say.showGames}
         </button>
       </div>
     </>
@@ -231,7 +229,7 @@ function Panel({ id, title, active, children }: { id: string; title: string; act
 /** "For two on one screen", and "Perhaps for two on one screen" where nobody knows. */
 function playText(play: Play, perhaps: boolean): string {
   const [, text] = PLAYS[play];
-  return perhaps ? `Perhaps ${text[0]!.toLowerCase()}${text.slice(1)}` : text;
+  return perhaps ? lineSay.perhapsPlay(text) : text;
 }
 
 interface Chosen {
@@ -253,7 +251,7 @@ export function chosenFilters(query: CatalogQuery, options: FilterOptions, { wor
     query.genre && { what: "genre", label: nameOf(options.genres, query.genre), without: without({ genre: null }) },
     query.theme && { what: "theme", label: nameOf(options.themes, query.theme), without: without({ theme: null }) },
     years && { what: "from", label: years, without: without({ from: null, to: null }) },
-    query.score !== null && { what: "score", label: scoreText(query.score, query.side), without: without({ score: null }) },
+    query.score !== null && { what: "score", label: lineSay.points(query.score, query.side), without: without({ score: null }) },
     feeling && { what: "feel", label: feeling, without: without({ feel: null }) },
     ...words.map(({ slug, text }) => ({ what: "words", label: text, word: slug, without: without({ words: withoutWord(query.words, slug) }) })),
   ].filter((entry) => Boolean(entry)) as Chosen[];
@@ -268,7 +266,7 @@ export function WithoutFilters({ query, options, feels, address }: { query: Cata
         <li key={label}>
           <Link to={address.write(without)} className="pill">
             <Icon name="close" />
-            <span className="visually-hidden">Without </span>
+            <span className="visually-hidden">{say.withoutThis}</span>
             {label}
           </Link>
         </li>
@@ -278,6 +276,4 @@ export function WithoutFilters({ query, options, feels, address }: { query: Cata
 }
 
 /** A list can include games that lack one or both scores. */
-export function listDescription(title: string, side: Side): string {
-  return `${title}. Scores from ${side === "both" ? "critics and players" : side} where available.`;
-}
+export const listDescription = (title: string, side: Side): string => lineSay.listDescription(title, side);

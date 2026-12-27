@@ -7,6 +7,7 @@ import { Brick } from "./brick";
 import { Failed } from "./failed";
 import { comeFrom } from "./flight.ts";
 import { useSeatKeys } from "./seat-keys.ts";
+import * as say from "../../texts/taste.tsx";
 
 interface OpenedProps {
   /** What lay there when it was opened, and what somebody loves now. */
@@ -35,7 +36,7 @@ export function Opened({ were, loved, covers }: OpenedProps) {
   useSeatKeys(list, EMPTY_TABLE);
   return (
     <>
-      <ul ref={list} className="opened" aria-label="Games you loved">
+      <ul ref={list} className="opened" aria-label={say.gamesLoved}>
         {games.map((id) => {
           const coverImageId = covers.get(id);
           // Its cover is known before its name is. A game that has left the catalog has neither.
@@ -44,7 +45,7 @@ export function Opened({ were, loved, covers }: OpenedProps) {
           return <Brick key={id} game={game} pile="shelf" data-off={verdicts.get(id) !== "loved" || undefined} />;
         })}
       </ul>
-      <Failed answer={answer}>The names</Failed>
+      <Failed answer={answer}>{say.theNames}</Failed>
     </>
   );
 }

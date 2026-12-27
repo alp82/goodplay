@@ -38,6 +38,8 @@ import type { Route } from "./+types/charts";
 import "../planet.css";
 import "../veil.css";
 import "../charts.css";
+import * as say from "../texts/lists.ts";
+import { topGames } from "../texts/frame.tsx";
 
 export async function loader({ request, url }: Route.LoaderArgs) {
   const options = await readFilterOptions();
@@ -100,13 +102,13 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
   );
   const nobody = (
     <EmptySpot>
-      <h2>Nobody here but a ghost</h2>
+      <h2>{say.onlyGhost}</h2>
       <WithoutFilters query={query} options={options} feels={feels} address={CHARTS} />
-      <p><Link to={withSide(CHARTS.base, side)} className="button">The best of all games</Link></p>
+      <p><Link to={withSide(CHARTS.base, side)} className="button">{say.bestOfAll}</Link></p>
     </EmptySpot>
   );
   return (
-    <main id="content" data-place="Top games" className="charts">
+    <main id="content" data-place={topGames} className="charts">
       <PageHead title={title} description={listDescription(title, side)} path={first ? plainPath(query) : null} />
       <CanFly />
       <Early />
@@ -118,7 +120,7 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
             <Found data={{ found: shown, count, others, options, feels }} query={query} />
             {veil && <SpoilerEye isAll={veil.isAll} onPress={() => seeAll(!veil.isAll)} />}
             <div className="charts-tools">
-              <nav aria-label="Order">
+              <nav aria-label={say.order}>
                 {ordersFor(wish.query).map(([sort, name]) => <Link key={sort} to={to({ sort })} aria-current={sort === wish.query.sort || undefined} preventScrollReset data-stop="">{name}</Link>)}
               </nav>
               <SideSwitch onPick={() => noteHand(false)} />
@@ -127,13 +129,13 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
           </header>
           <Years years={years} at={wish.query.from !== null && wish.query.from === wish.query.to ? wish.query.from : null} isAll={wish.query.from === null && wish.query.to === null} isShut={(id) => veil?.isShut(id) ?? false} pc={own.name} to={(year) => to({ from: year, to: year })} />
           {pc && <Results pc={pc} path={CHARTS.write(query)} held={own.held} hold={own.hold} isShut={isShut} veil={veiled} nobody={nobody} />}
-          {!own.held && <section className="charts-usual" data-one-row="" aria-label="Results" aria-busy={isBusy}>
+          {!own.held && <section className="charts-usual" data-one-row="" aria-label={say.results} aria-busy={isBusy}>
             {onPodium > 0 && first && <Podium games={found.games.slice(0, onPodium)} side={side} isShut={isShut} veil={veiled} />}
             {wallOf(found.games.slice(onPodium), "charts", isInOrder ? (query.page - 1) * PAGE_SIZE + onPodium + 1 : null)}
             {more.pages.map((games, at) => wallOf(games, `charts-${at}`, isInOrder ? (query.page + at) * PAGE_SIZE + 1 : null))}
             <div ref={more.end} />
             <noscript><Pages page={query.page} count={found.pageCount} more={found.hasMoreThanTotal} to={(page) => CHARTS.write({ ...query, page })} /></noscript>
-            {rest.games.length > 0 && <h2 className="charts-rest">Without a complete score</h2>}
+            {rest.games.length > 0 && <h2 className="charts-rest">{say.withoutScore}</h2>}
             {wallOf(rest.games, "charts-rest", null)}
             {found.games.length === 0 && rest.games.length === 0 && nobody}
           </section>}
@@ -151,10 +153,10 @@ type AroundList = Pick<Route.ComponentProps["loaderData"], "count" | "others" | 
 function Found({ data: { found, count, others, options, feels }, query }: { data: AroundList; query: CatalogQuery }) {
   return (
     <p>
-      <output>{found.without ? "Nothing is all of that." : `${many(count.count, count.isMore)} ${count.count === 1 ? "game" : "games"}`}</output>{" "}
-      {others && !found.without && "and "}
+      <output>{found.without ? say.nothingIsAll : `${many(count.count, count.isMore)} ${say.gamesLeft(count.count, false)}`}</output>{" "}
+      {others && !found.without && say.and}
       <Others query={query} others={others} address={CHARTS} />
-      {others && found.without && " or "}
+      {others && found.without && say.or}
       {found.without && <Without found={{ ...found, without: found.without }} query={query} options={options} feels={feels} address={CHARTS} />}
     </p>
   );
@@ -165,7 +167,7 @@ function Title({ parts, without }: { parts: Part[]; without: (slug: string) => s
   return (
     <h1>
       {parts.map(({ text, word }, at) => (word ? (
-        <Link key={word.slug} to={without(word.slug)} style={colorOf(word.area === "good" ? null : word.area)} title={`Without ${word.text}`} preventScrollReset data-stop="">
+        <Link key={word.slug} to={without(word.slug)} style={colorOf(word.area === "good" ? null : word.area)} title={say.without(word.text)} preventScrollReset data-stop="">
           {text}
           <Icon name="close" />
         </Link>

@@ -2,21 +2,24 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { type ChildProcess, fork } from "node:child_process";
 import { networkOf } from "../../core/accounts/index.ts";
+import { inCommon } from "../../core/in-common.ts";
+import { withoutRoot } from "../../core/language.ts";
 import { NETWORK_HEADER } from "../account/network.ts";
 import { readAddress, version } from "./address.server.ts";
 import { Kept } from "./kept.server.ts";
 import { Line } from "./line.server.ts";
 import { listRevision, prepare } from "./prepare.server.ts";
-import type { Subject } from "./subject.ts";
+import { pictureNames, veiledGame } from "../texts/pages.ts";
+import type { Spoken, Subject } from "./subject.ts";
 
 const file = import.meta.env?.PROD ? new URL("./drawing.js", import.meta.url) : resolve("app/share/worker.ts");
 const fallback = new Uint8Array(readFileSync("app/share.png"));
 const disk = new Kept(resolve(process.env.GOODPLAY_SHARE || "shared"));
-const line = new Line(disk);
+const line = inCommon("shared pictures", () => new Line(disk));
 
 // The unbundled server can wait for this child after closing its last connection.
 const drawing = globalThis as { goodplayDrawing?: ChildProcess };
-let idle: NodeJS.Timeout | undefined;
+const rest = inCommon("rest of drawing", (): { idle?: NodeJS.Timeout | undefined } => ({}));
 
 /** Keep the font and the compiled drawing code between requests in a burst. */
 function start() {
@@ -36,7 +39,7 @@ function start() {
 
 async function draw(subject: Subject, signal: AbortSignal) {
   signal.throwIfAborted();
-  clearTimeout(idle);
+  clearTimeout(rest.idle);
   const child = drawing.goodplayDrawing ??= start();
   return new Promise<Buffer | null>((done) => {
     const stop = () => {
@@ -48,7 +51,7 @@ async function draw(subject: Subject, signal: AbortSignal) {
       child.off("message", finish);
       child.off("exit", failed);
       child.off("error", failed);
-      if (drawing.goodplayDrawing === child) idle = setTimeout(stop, 30_000).unref();
+      if (drawing.goodplayDrawing === child) rest.idle = setTimeout(stop, 30_000).unref();
       done(bytes);
     };
     const failed = () => finish(null);
@@ -56,13 +59,13 @@ async function draw(subject: Subject, signal: AbortSignal) {
     child.once("exit", failed);
     child.once("error", failed);
     signal.addEventListener("abort", stop, { once: true });
-    child.send(subject);
+    child.send({ ...subject, says: { ...pictureNames, veiled: veiledGame } } satisfies Spoken);
   });
 }
 
 export async function pictureFor(request: Request) {
   const url = new URL(request.url);
-  const address = readAddress(url.pathname);
+  const address = readAddress(withoutRoot(url.pathname));
   if (!address || url.search || !["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 404 });
   const network = networkOf(request.headers.get(NETWORK_HEADER));
   const stale = address.page.kind !== "game" && version(address.key, null, Date.now(), listRevision()) !== address.stamp;

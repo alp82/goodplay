@@ -6,6 +6,8 @@ import { kinds } from "./kinds.ts";
 import { fields, press } from "./parts.ts";
 import { choose, useComputer } from "./store.ts";
 import "./panel.css";
+import * as say from "../texts/computer.ts";
+import { close as closeIt } from "../texts/lists.ts";
 
 export default function Panel({ close }: { close: () => void }) {
   const pc = useComputer();
@@ -19,7 +21,7 @@ export default function Panel({ close }: { close: () => void }) {
   }, []);
   const finish = () => dialog.current?.close();
   return <dialog ref={dialog} className="pc-dialog" aria-labelledby={title} onClose={close}>
-    <div className="pc-head"><h2 id={title}>Your computer</h2><button type="button" aria-label="Close" onClick={finish}>×</button></div>
+    <div className="pc-head"><h2 id={title}>{say.yours}</h2><button type="button" aria-label={closeIt} onClick={finish}>×</button></div>
     {kinds.map((name, kind) => <div key={name} className="pc-kind">
       <button type="button" aria-pressed={pc?.kind === kind} onClick={() => {
         if (pc?.kind !== kind) choose(press(kind, pc, own));
@@ -33,8 +35,8 @@ export default function Panel({ close }: { close: () => void }) {
     </div>}
     <output className="visually-hidden">{pc && [kinds[pc.kind], ...pc.parts].join(", ")}</output>
     {!!(pc || own) && <div className="pc-actions">
-      <button type="button" onClick={() => { forget(); finish(); }}>Forget computer</button>
-      <button type="button" onClick={finish}>Done</button>
+      <button type="button" onClick={() => { forget(); finish(); }}>{say.forget}</button>
+      <button type="button" onClick={finish}>{say.done}</button>
     </div>}
   </dialog>;
 }

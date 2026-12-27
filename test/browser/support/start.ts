@@ -5,12 +5,14 @@ import { whyNoWebKit } from "./webkit.ts";
 /** Where a run finds its site. */
 export interface Site {
   address: string;
+  /** The same site with the German pages below /de. */
+  german: string;
   /** The same site with so many games that they make a planet. */
   planet: string;
   /** Has the mails that the site sent. */
   mails: string;
-  /** Where the browser's files of the build are. */
-  files: string;
+  /** Where the browser's files of the build are, one folder for each language. */
+  files: string[];
 }
 /** Says which network a visitor comes from, so that all tests together don't look like one person who tries too often. */
 export const NETWORK = "x-made-up-network";

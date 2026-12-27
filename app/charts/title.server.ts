@@ -4,6 +4,8 @@ import { nameOf } from "../components/chosen.ts";
 import { type Labels, readMix, sentence } from "../feel/query.ts";
 import { WORDS } from "../feel/words.ts";
 import type { ChosenWord, Part } from "./title.ts";
+import { both, inQuotes, LANGUAGE } from "../../core/language.ts";
+import { playSaid, yearsSaid } from "../texts/sentence.ts";
 import { type Word, wordAt, wordCalled } from "../word-planet/words.ts";
 
 /** Words that stand before "games", with what they say there. */
@@ -43,7 +45,22 @@ function roleOf(word: Word): Role {
 
 const said = (...texts: (string | false | null)[]): Part[][] => texts.flatMap((text) => (text ? [[{ text }]] : []));
 
-const FIRST: Record<Sort, string> = { best: "The best", popular: "The most popular", newest: "The newest", name: "All", relevance: "All" };
+const FIRST: Record<Sort, string> = both(
+  { best: "The best", popular: "The most popular", newest: "The newest", name: "All", relevance: "All" },
+  { best: "Die besten", popular: "Die beliebtesten", newest: "Die neuesten", name: "Alle", relevance: "Alle" },
+);
+/** What a genre's games are called in German. One that isn't here is "Spiele", with the genre behind it. */
+const GERMAN_GENRES: Record<string, string> = both({}, {
+  "point-and-click": "Point-and-Click-Spiele", fighting: "Kampfspiele", shooter: "Shooter", music: "Musikspiele", platform: "Jump ’n’ Runs", puzzle: "Rätselspiele", racing: "Rennspiele", "real-time-strategy-rts": "Echtzeitstrategiespiele",
+  "role-playing-rpg": "Rollenspiele", simulator: "Simulationen", sport: "Sportspiele", strategy: "Strategiespiele", "turn-based-strategy-tbs": "Rundenstrategiespiele", tactical: "Taktikspiele",
+  "hack-and-slash-beat-em-up": "Hack-and-Slash-Spiele", "quiz-trivia": "Quizspiele", pinball: "Flipperspiele", adventure: "Adventures", indie: "Indie-Spiele", arcade: "Arcade-Spiele", "visual-novel": "Visual Novels",
+  "card-and-board-game": "Karten- und Brettspiele", moba: "MOBAs",
+});
+/** What stands before those for a theme. */
+const GERMAN_THEMES: Record<string, string> = both({}, {
+  action: "Action", fantasy: "Fantasy", "science-fiction": "Science-Fiction", horror: "Horror", thriller: "Thriller", survival: "Survival", historical: "Geschichts", stealth: "Stealth", comedy: "Comedy", business: "Wirtschafts", drama: "Drama",
+  "non-fiction": "Doku", sandbox: "Sandbox", educational: "Lern", kids: "Kinder", "open-world": "Open-World", warfare: "Kriegs", party: "Party", "4x-explore-expand-exploit-and-exterminate": "4X", erotic: "Erotik", mystery: "Mystery", romance: "Romantik",
+});
 
 const shown = ({ slug, address, text, area }: Word): ChosenWord => ({ slug, address, text, area });
 export const chosenWords = (slugs: string[] | null): ChosenWord[] =>
@@ -60,11 +77,11 @@ export function feelingOf(feel: string | null, names: ReadonlyMap<number, string
   const like = mix.like.flatMap((id) => names.get(id) ?? []);
   const says = sentence(mix, like, labels);
   if (says === "") return "";
-  return like.length > 0 ? `like${says.slice("Like".length)}` : `with ${says.charAt(0).toLowerCase()}${says.slice(1)}`;
+  return both(like.length > 0 ? `like${says.slice("Like".length)}` : `with ${says.charAt(0).toLowerCase()}${says.slice(1)}`, like.length > 0 ? `wie${says.slice("Wie".length)}` : `mit ${says.charAt(0).toLowerCase()}${says.slice(1)}`);
 }
 
 /** Everything that somebody has chosen as one sentence: "The best cozy games of 2020 on Nintendo Switch with farming". `feeling` is what `feelingOf` says. */
-export function titleOf(query: CatalogQuery, options: FilterOptions, feeling = ""): Part[] {
+function englishTitle(query: CatalogQuery, options: FilterOptions, feeling = ""): Part[] {
   const { genre, theme, platform, from, to, play, age, perhaps, text, score } = query;
   const words = (query.words ?? []).flatMap((slug) => wordCalled(slug) ?? []).map((word) => ({ ...roleOf(word), word: shown(word) }));
   const some = (as: Role["as"]) => words.filter((one) => one.as === as).map(({ text: says, word }): Part => ({ text: says, word }));
@@ -82,7 +99,7 @@ export function titleOf(query: CatalogQuery, options: FilterOptions, feeling = "
       from === null ? to !== null && `until ${to}` : to === null ? `since ${from}` : from === to ? `of ${from}` : `from ${from} to ${to}`,
       platform && `on ${nameOf(options.platforms, platform)}`,
       play && (perhaps ? "perhaps " : "") + PLAYS[play][1].charAt(0).toLowerCase() + PLAYS[play][1].slice(1),
-      age !== null && ageText(age).toLowerCase(),
+      age !== null && playSaid(ageText(age)),
     ),
     ...some("after").map((part) => [part]),
     ...(some("with").length > 0 ? [[{ text: "with " }, ...between(some("with"))]] : []),
@@ -90,3 +107,30 @@ export function titleOf(query: CatalogQuery, options: FilterOptions, feeling = "
   ];
   return phrases.flatMap((phrase, at) => (at === 0 ? phrase : [{ text: " " }, ...phrase]));
 }
+
+/** "Horror-Adventures", and what has no such word yet: "Spiele mit Quiz". */
+function germanGames(genre: string | null | undefined, theme: string | null | undefined, options: FilterOptions): { games: string; besides: string } {
+  const [kind, before] = [genre && GERMAN_GENRES[genre], theme && GERMAN_THEMES[theme]];
+  const besides = [theme && !before && nameOf(options.themes, theme), genre && !kind && nameOf(options.genres, genre)].filter(Boolean).join(" und ");
+  return { games: before ? `${before}-${kind || "Spiele"}` : kind || "Spiele", besides };
+}
+
+/** The same in German, where only a genre and a theme go into the word for the games: "Die besten Horror-Adventures aus 2020 für Switch mit farming". */
+function germanTitle(query: CatalogQuery, options: FilterOptions, feeling = ""): Part[] {
+  const { genre, theme, platform, play, age, perhaps, text, score } = query;
+  const words = (query.words ?? []).flatMap((slug) => wordCalled(slug) ?? []).map((word): Part => ({ text: word.text, word: shown(word) }));
+  const { games, besides } = germanGames(genre, theme, options);
+  const wish = play && PLAYS[play][1];
+  const phrases: Part[][] = [
+    ...said(
+      FIRST[query.sort], games, besides && `mit ${besides}`, text && `zu ${inQuotes(text)}`, yearsSaid(query.from, query.to), platform && `für ${nameOf(options.platforms, platform)}`,
+      wish && `${perhaps ? "vielleicht " : ""}${wish.charAt(0).toLowerCase()}${wish.slice(1)}`,
+      age !== null && playSaid(ageText(age)),
+    ),
+    ...(words.length > 0 ? [[{ text: "mit " }, ...words.flatMap((part, at) => (at === 0 ? [part] : [{ text: at === words.length - 1 ? " und " : ", " }, part]))]] : []),
+    ...said(feeling, score !== null && `ab ${score} Punkten`, query.sort === "name" && "von A bis Z"),
+  ];
+  return phrases.flatMap((phrase, at) => (at === 0 ? phrase : [{ text: " " }, ...phrase]));
+}
+
+export const titleOf = LANGUAGE === "de" ? germanTitle : englishTitle;

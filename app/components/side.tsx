@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigation, useSearchParams } from "react-router"
 import { readSide, type Side, SIDES, withSide } from "../../core/catalog/query.ts";
 import { isSamePage } from "../feel/path.ts";
 import { noteHand } from "../wall/regrow.ts";
+import { both, placeWithoutRoot } from "../../core/language.ts";
 
 /** Whose scores count on this page. The address says it, so it lasts and can be shared. */
 export function useSide(): Side {
@@ -13,7 +14,8 @@ export function useSide(): Side {
 /** The same, but at once: also while the page that says it is still on its way. */
 export function useNextSide(): Side {
   const { pathname } = useLocation();
-  const next = useNavigation().location;
+  const going = useNavigation().location;
+  const next = going && placeWithoutRoot(going);
   const shown = useSide();
   return next && isSamePage(next.pathname, pathname) ? readSide(new URLSearchParams(next.search)) : shown;
 }
@@ -35,9 +37,10 @@ function Halves({ side }: { side: Side }) {
  * a page that knows sooner than its address what else was asked for, and a
  * second switch on a page has a `label` of its own.
  */
-export function SideSwitch({ onPick, label = "Whose scores count" }: { onPick?: (event: MouseEvent, side: Side) => void; label?: string }) {
+export function SideSwitch({ onPick, label = both("Whose scores count", "Wessen Wertung zählt") }: { onPick?: (event: MouseEvent, side: Side) => void; label?: string }) {
   const here = useLocation();
-  const next = useNavigation().location;
+  const going = useNavigation().location;
+  const next = going && placeWithoutRoot(going);
   // Whoever changes something else on the page at the same time gets both.
   const { pathname, search, state } = next && isSamePage(next.pathname, here.pathname) ? next : here;
   const isOnlySide = withSide(pathname + search, "both") === withSide(here.pathname + here.search, "both");

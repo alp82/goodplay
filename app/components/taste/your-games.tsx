@@ -17,6 +17,9 @@ import { Icon } from "../icons";
 import { Wall } from "../wall";
 import { Failed } from "./failed";
 import { Words } from "./portrait";
+import * as say from "../../texts/taste.tsx";
+import * as steamSay from "../../texts/steam.tsx";
+import { both, inDigits } from "../../../core/language.ts";
 
 /** A game that somebody says something about keeps its place in the lists while a hand is on a cover. So "Finished" doesn't take it away before they can say how it was. */
 export function useHung(form: TasteForm): TasteForm {
@@ -40,15 +43,15 @@ export function YourGames({ bring, form, wanted, portrait, onRate }: { bring: Re
             {bring}
             <button type="button" className="pill rate-more" onClick={onRate} data-stop="">
               <Icon name="plus" />
-              Rate more games
+              {say.rateMore}
             </button>
           </div>
           <SaveThem />
           <FromSteam form={form} />
         </>
       )}
-      <Failed answer={answer}>Your games</Failed>
-      {answer.waiting && !answer.data && <output>Getting your games …</output>}
+      <Failed answer={answer}>{say.yourGames}</Failed>
+      {answer.waiting && !answer.data && <output>{say.gettingGames}</output>}
       {wanted ? <SaidList name="want" cards={cards} said={wanted} /> : OWN_LISTS.map((name) => <SaidList key={name} cards={cards} name={name} said={lists[name]} words={name === "no" ? portrait?.against : undefined} />)}
     </>
   );
@@ -76,7 +79,7 @@ function SaidList({ cards, name, said, words = [] }: SaidListProps) {
       {name !== "want" && (
         <h2 data-verdict={name}>
           <Icon name={SAYS[name].icon} />
-          {name === "loved" ? YOU_LOVED : SAYS[name].text} <small>{said.length.toLocaleString("en")}</small>
+          {name === "loved" ? YOU_LOVED : SAYS[name].text} <small>{inDigits(said.length)}</small>
         </h2>
       )}
       {words.length > 0 && (
@@ -88,7 +91,7 @@ function SaidList({ cards, name, said, words = [] }: SaidListProps) {
       {said.length > MOST_IN_A_LIST && !all && (
         <p className="more">
           <button type="button" className="button quiet" onClick={() => setAll(true)}>
-            All {said.length.toLocaleString("en")}
+            {say.allOf(said.length)}
           </button>
         </p>
       )}
@@ -111,22 +114,22 @@ function FromSteam({ form }: { form: TasteForm }) {
   if (!games.length) return null;
   const latest = games.reduce((last, [, , at]) => Math.max(last, at), 0);
   const earliest = games.reduce((first, [, , at]) => Math.min(first, at), latest);
-  const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).formatRange(earliest, latest);
+  const date = new Intl.DateTimeFormat(both("en-GB", "de"), { day: "numeric", month: "short", year: "numeric" }).formatRange(earliest, latest);
   return (
-    <section className="said-list steam-list" aria-label="From Steam">
-      <h2><SteamIcon /> From Steam <small>{remaining.length.toLocaleString("en")}</small></h2>
+    <section className="said-list steam-list" aria-label={say.fromSteam}>
+      <h2><SteamIcon /> {say.fromSteam} <small>{inDigits(remaining.length)}</small></h2>
       <div className="steam-details">
-        <p><SteamCredit /> · Imported <time>{date}</time></p>
-        <button type="button" className="pill" onClick={() => void sync.steam([], "remove", list)} data-stop="">Remove Steam games</button>
+        <p><SteamCredit /> · {say.imported} <time>{date}</time></p>
+        <button type="button" className="pill" onClick={() => void sync.steam([], "remove", list)} data-stop="">{say.removeSteam}</button>
       </div>
-      {!remaining.length && <p>All your Steam games are already on your list.</p>}
+      {!remaining.length && <p>{say.allListed}</p>}
       {Array.from({ length: batches }, (_, at) => (
         <SteamBatch key={at} entries={remaining.slice(at * STEAM_BATCH, Math.min(limit, (at + 1) * STEAM_BATCH))} at={at} />
       ))}
       {remaining.length > limit && (
         <p className="more">
           <button type="button" className="button quiet" onClick={() => setLimit(next)}>
-            {remaining.length <= next ? "All " + remaining.length.toLocaleString("en") : "More games"}
+            {remaining.length <= next ? say.allOf(remaining.length) : steamSay.moreGames}
           </button>
         </p>
       )}
@@ -138,8 +141,8 @@ function SteamBatch({ entries, at }: { entries: Imported[]; at: number }) {
   const { displayed, answer } = useSteamCards(entries);
   return (
     <>
-      <Failed answer={answer}>Steam games</Failed>
-      {answer.waiting && !displayed.length && <output>Getting your games …</output>}
+      <Failed answer={answer}>{say.steamGames}</Failed>
+      {answer.waiting && !displayed.length && <output>{say.gettingGames}</output>}
       {displayed.length > 0 && <Wall games={displayed} name={`from-steam-${at}`} inOrder sizeOf={() => 1} sign={({ minutes }) => <span className="hours">{hours(minutes)}</span>} />}
     </>
   );

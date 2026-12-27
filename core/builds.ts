@@ -1,10 +1,14 @@
 import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
+import { type Language, LANGUAGES, rootOf } from "./language.ts";
 
 /** The one that runs, the one to go back to, and one more, whose pages may still be open somewhere. */
 const KEPT = 3;
 const CURRENT = "current";
 const isVersion = (name: string) => /^\d{8}-\d{6}/.test(name);
+
+/** Each language is a build of its own in the folder of its version: the English one as it always was, and the German one below de/. */
+export const partOf = (build: string, language: Language): string => join(build, rootOf(language));
 
 /** Each version of the site lies in a folder of its own, named after its time. Nothing changes under a site that runs. */
 export const buildsFolder = (env: NodeJS.ProcessEnv = process.env): string => resolve(env.GOODPLAY_BUILDS || "builds");
@@ -58,7 +62,10 @@ export function shareFiles(shared: string, build: string): void {
   if (!existsSync(own)) {
     const next = join(shared, `next-${basename(build)}`);
     rmSync(next, { recursive: true, force: true });
-    cpSync(join(build, "client"), join(next, "client"), { recursive: true });
+    for (const language of LANGUAGES) {
+      const files = join(partOf(build, language), "client");
+      if (existsSync(files)) cpSync(files, join(partOf(next, language), "client"), { recursive: true });
+    }
     renameSync(next, own);
   }
   const now = new Date();
@@ -71,6 +78,7 @@ export function shareFiles(shared: string, build: string): void {
 /** What the browser may ask for: the files of this version, and of all others that are there now. */
 export const clientFolders = (build: string, shared: string | null): string[] => {
   const beside = shared ?? resolve(build, "..");
-  const others = versions(beside).filter((version) => version !== basename(build)).map((version) => join(beside, version, "client"));
-  return [join(build, "client"), ...others.filter((folder) => existsSync(folder))];
+  const others = versions(beside).filter((version) => version !== basename(build)).map((version) => join(beside, version));
+  const all = [build, ...others].flatMap((one) => LANGUAGES.map((language) => join(partOf(one, language), "client")));
+  return all.filter((folder, at) => at === 0 || existsSync(folder));
 };

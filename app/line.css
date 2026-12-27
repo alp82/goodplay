@@ -367,6 +367,10 @@ main:has(> .line) {
 }
 
 @media (min-width: 1000.02px) {
+  /* German names are longer, and have to fit beside each other as the English ones do. */
+  .line-slots:lang(de) {
+    font-stretch: 94%;
+  }
   /* Beside the field, where there is no room for all of it, a chosen name gives way before anything glides. A year cut short would be another one. */
   .line-words:has(> [data-on]),
   .line-slot[data-on]:not(:has([popovertarget="line-years"])) {

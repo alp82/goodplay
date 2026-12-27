@@ -88,7 +88,7 @@ export const privacy: Rule[] = [
     mend: "Send it in the body with app/taste/ask.ts. Addresses end up in logs and in the history.",
     find: () => atLeast(20, "addresses", callsOf(/\b(?:URLSearchParams|navigate|load|submit|encodeURIComponent|pushState|replaceState|withSide|mixPath|catalogPath|gamePath|fetch)\(/g))
       // A form that is sent as a POST is in no address.
-      .filter(({ call }) => !/^submit\([\s\S]*method: "post"/i.test(call)).filter(({ call }) => SAID.test(call.replace(/body: [^,}]+|"[^"]*"|`\/taste\/\$\{what\}`|FormData\(form\)/g, ""))).map(({ at, call }) => `${at} puts it into one: ${call.replace(/\s+/g, " ").slice(0, 100)}`),
+      .filter(({ call }) => !/^submit\([\s\S]*method: "post"/i.test(call)).filter(({ call }) => SAID.test(call.replace(/body: [^,}]+|"[^"]*"|`\$\{ROOT\}\/taste\/\$\{what\}`|FormData\(form\)/g, ""))).map(({ at, call }) => `${at} puts it into one: ${call.replace(/\s+/g, " ").slice(0, 100)}`),
   },
   {
     says: "Only the answers and the browser's own store read what somebody said",

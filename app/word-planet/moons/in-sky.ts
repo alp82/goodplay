@@ -1,10 +1,12 @@
 import { colorOf, sayTogether } from "../draw-words.ts";
 import { COLUMNS, OPEN, WALL, WHEELS } from "../groups.ts";
+import { lineOf } from "../hall.ts";
 import { type Look, seat } from "../look.ts";
 import type { Band, Color } from "../paint/looks.ts";
 import { clamp, type Hit, type Play, smooth } from "../play.ts";
 import { roomBefore } from "../place-arrows.ts";
 import type { Round } from "../round.ts";
+import type { Wall } from "../walls.ts";
 import { drawBall } from "./ball.ts";
 import type { Orb } from "./moon.ts";
 import type { Foot, Inside, Opening } from "./opened.ts";
@@ -83,10 +85,10 @@ export class InSky implements Opening {
     this.foot = { ...at, ...sayTogether(this.#play, list.map(({ word }) => word), { ...at, size: 50 * s, alpha: smooth(0.35, 0.9, m), room: Math.min(wide * 0.8, 2 * (roomBefore(this.#play, look)?.word ?? wide)) }) };
   }
   foot: Foot | null = null;
-  coverAt(row: number): Hit | null {
+  coverAt(row: number, { loop }: Wall): Hit | null {
     const { look: { x, y, r, s }, tile } = this.#arc();
     const top = y - r;
-    return this.#play.hit({ x, y: top - 4 * s - (2.5 - clamp(row, 0, 2)) * tile * 1.4083 }) ?? this.#play.hit({ x, y: top - tile * 0.7 });
+    return this.#play.hit({ x, y: top - 4 * s - (lineOf(loop, row) + 0.5) * tile * 1.4083 }) ?? this.#play.hit({ x, y: top - tile * 0.7 });
   }
 }
 const mixed = (colors: Color[]): Color => {

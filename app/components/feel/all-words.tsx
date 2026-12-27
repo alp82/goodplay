@@ -4,6 +4,8 @@ import { type Side, withSide } from "../../../core/catalog/query.ts";
 import { GROUPS, groupPath, LOOK, type Place, PLACES, slugOf, wordPath } from "../../word-planet/groups.ts";
 import type * as Words from "../../word-planet/words.ts";
 import { staysHere } from "./press.ts";
+import * as say from "../../texts/feel.ts";
+import { ROOT, withoutRoot } from "../../../core/language.ts";
 
 /** An area of the planet with its sign, in its color. */
 const AreaName = ({ area, children }: { area: Place; children?: ReactNode }) => (
@@ -23,7 +25,7 @@ function PlaceLinks({ className, label, children }: { className: string; label: 
     const link = (event.target as Element).closest("a");
     if (!link || event.button !== 0 || !staysHere(event)) return;
     event.preventDefault();
-    void navigate(link.pathname + link.search, { preventScrollReset: "planet" in document.documentElement.dataset });
+    void navigate(withoutRoot(link.pathname) + link.search, { preventScrollReset: "planet" in document.documentElement.dataset });
   };
   return (
     // One ear for all of them. The links themselves take the keyboard.
@@ -37,13 +39,13 @@ function PlaceLinks({ className, label, children }: { className: string; label: 
 /** The very end of the page: all groups of words, for whoever can't see the planet or looks for a word by reading. */
 export function AllGroups({ side }: { side: Side }) {
   return (
-    <PlaceLinks className="all-groups" label="All words">
+    <PlaceLinks className="all-groups" label={say.allWords}>
       {PLACES.map((area) => (
         <section key={area} style={inColor(area)}>
           <h2>{LOOK[area].name}</h2>
           <ul>
             {GROUPS.find(([one]) => one === area)?.[1].map((name) => (
-              <li key={name}><a href={withSide(groupPath(name), side)}>{name}</a></li>
+              <li key={name}><a href={ROOT + withSide(groupPath(name), side)}>{name}</a></li>
             ))}
           </ul>
         </section>
@@ -65,7 +67,7 @@ export function Group({ group: { name, area, words }, side }: { group: GroupShow
       <PlaceLinks className="group-words" label={name}>
         <ul>
           {words.map(({ slug, text, isFirst }) => (
-            <li key={slug}><a href={withSide(wordPath([slug]), side)} data-first={isFirst || undefined}>{text}</a></li>
+            <li key={slug}><a href={ROOT + withSide(wordPath([slug]), side)} data-first={isFirst || undefined}>{text}</a></li>
           ))}
         </ul>
       </PlaceLinks>
@@ -80,7 +82,7 @@ export function WordList({ side }: { side: Side }) {
   useEffect(() => void import("../../word-planet/words.ts").then(setWords).catch(() => {}), []);
   if (!words) return <div className="words" />;
   return (
-    <PlaceLinks className="words" label="Words">
+    <PlaceLinks className="words" label={say.words}>
       {PLACES.map((area) => (
         <details key={area} name="area" style={inColor(area)}>
           <summary><AreaName area={area} /></summary>
@@ -89,7 +91,7 @@ export function WordList({ side }: { side: Side }) {
               <h3 id={slugOf(name)}>{name}</h3>
               <ul aria-labelledby={slugOf(name)}>
                 {words.ROUND_OF_WORDS.slice(from, to).map(({ slug, text, isFirst }) => (
-                  <li key={slug}><a href={withSide(wordPath([slug]), side)} data-first={isFirst || undefined}>{text}</a></li>
+                  <li key={slug}><a href={ROOT + withSide(wordPath([slug]), side)} data-first={isFirst || undefined}>{text}</a></li>
                 ))}
               </ul>
             </section>

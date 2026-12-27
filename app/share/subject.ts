@@ -10,3 +10,8 @@ export interface Subject {
   game?: { name: string; file: Uint8Array | null };
   around: One[];
 }
+
+/** With the words that stand on it. One process draws for the English and the German site, so they come along each time. */
+export interface Spoken extends Subject {
+  says: { all: string; you: string; top: string; veiled: string };
+}

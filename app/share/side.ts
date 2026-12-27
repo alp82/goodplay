@@ -1,4 +1,4 @@
-import type { Subject, One } from "./subject.ts";
+import type { One, Spoken } from "./subject.ts";
 import type { Canvas } from "./paint.ts";
 import { type Art, artOf, H, hang, inBox, logo, type Said, saidOn, say, setIn, shade, sharedCover } from "./work.ts";
 
@@ -19,7 +19,7 @@ export async function cut(one: One, w: number, h: number, { ground = "#33284f", 
 
 export interface Left { own: Art | null; said: Said | null }
 /** What is shared, in a room as wide as a cover, or in letters in one of these rooms. A long word gets a wider one, and the wheel moves by whole covers. */
-export async function leftOf(subject: Subject, rooms: number[], biggest = 176): Promise<Left & { room: number }> {
+export async function leftOf(subject: Spoken, rooms: number[], biggest = 176): Promise<Left & { room: number }> {
   const parts = saidOn(subject);
   const own = await sharedCover(subject, OWN, LOW - TOP);
   if (own) return { own, said: null, room: 0 };

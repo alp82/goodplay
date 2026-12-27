@@ -28,6 +28,9 @@ export class NoAnswer extends Error {
   }
 }
 
+/** Whether to ask again. The crew may be of the other language's build, whose `NoAnswer` is another class. */
+export const canAskAgain = (error: unknown): boolean => error instanceof Error && (error as Partial<NoAnswer>).isPassing === true;
+
 export interface CrewOptions {
   workers: number;
   /** So many questions wait at most. For the next one somebody is turned away. */

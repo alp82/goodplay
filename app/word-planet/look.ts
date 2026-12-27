@@ -39,7 +39,7 @@ const BELOW = 560;
 export const [GROUPS_AT, WHEELS_AT] = [0.29, 0.55];
 /** Where the edge stands when a tower is open, and before the wall, in parts of the window. */
 export const [OPEN_AT, OPEN_AT_LOW] = [0.628, 0.82];
-const [WALL_AT, WALL_AT_LOW] = [0.832, 0.84];
+export const [WALL_AT, WALL_AT_LOW] = [0.832, 0.84];
 
 /** A round that has its edge there. */
 export const seat = (edge: Point, r: number, front = 0) => ({ x: edge.x - Math.sin(front) * r, y: edge.y + Math.cos(front) * r, r, front });

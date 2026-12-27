@@ -2,9 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import type { ForReader, Offered } from "../../core/catalog/reader.ts";
 import type { WayToPlay } from "../../core/catalog/ways.ts";
 import { Icon } from "./icons";
-
-const NAMES = { alone: "Alone", together: "Together", against: "Against each other", others: "With others", crowd: "With many others" } as const;
-const PLACES = { screen: "on one screen", room: "in one room", online: "online", unknown: "" } as const;
+import * as say from "../texts/game.ts";
 
 /** With whom, in which language, and from what age. A sign for each, and nothing for what nobody knows. */
 export function HowToPlay({ ways, offered, forReader: { language, rating } }: { ways: WayToPlay[]; offered: Offered; forReader: ForReader }) {
@@ -12,15 +10,15 @@ export function HowToPlay({ ways, offered, forReader: { language, rating } }: { 
   return (
     <section aria-labelledby="playing-heading" className="playing">
       <h3 id="playing-heading" className="visually-hidden">
-        How to play it
+        {say.howToPlay}
       </h3>
       <ul className="signs">
         {[...Map.groupBy(ways, ({ way }) => way)].map(([way, places]) => (
-          <Sign key={way} icon={<Icon name={way === "alone" ? "person" : way} />} name={NAMES[way]} more={whereTexts(places)} />
+          <Sign key={way} icon={<Icon name={way === "alone" ? "person" : way} />} name={say.ways[way]} more={whereTexts(places)} />
         ))}
         {language && <Spoken language={language} offered={offered.languages} />}
         {rating && (
-          <Sign icon={<b className="rating">{rating.sign.replace(/ |\+$/g, "")}</b>} name={ageText(rating.from)} more={[rating.board === "CLASS_IND" ? "ClassInd" : rating.board]} />
+          <Sign icon={<b className="rating">{rating.sign.replace(/ |\+$/g, "")}</b>} name={say.age(rating.from)} more={[rating.board === "CLASS_IND" ? "ClassInd" : rating.board]} />
         )}
       </ul>
     </section>
@@ -49,9 +47,9 @@ function Sign({ icon, name, more }: { icon: ReactNode; name: string; more: React
 /** "2 on one screen" and "up to 4 online", or "2 on one screen or online" where it is the same number. */
 function whereTexts(ways: WayToPlay[]): string[] {
   return [...Map.groupBy(ways, ({ players }) => players)].flatMap(([players, same]) => {
-    const places = same.flatMap(({ place }) => PLACES[place] || []).join(" or ");
+    const places = same.flatMap(({ place }) => say.places[place] || []).join(say.or);
     if (players === null) return places || [];
-    return `${players === 2 ? "" : "up to "}${players.toLocaleString("en")} ${places}`;
+    return say.upTo(players, places);
   });
 }
 
@@ -60,13 +58,13 @@ function Spoken({ language, offered }: { language: NonNullable<ForReader["langua
   const others = offered.length - (isMissing ? 0 : 1);
   const more = others > 0 && (
     <a href="#languages">
-      {others} other {others === 1 ? "language" : "languages"}
+      {say.otherLanguages(others)}
     </a>
   );
   return (
     <Sign
       icon={<Icon name="language" />}
-      name={isMissing ? `No ${language.missing} known` : `In ${language.name}`}
+      name={isMissing ? say.notKnown(language.missing) : say.inLanguage(language.name)}
       more={[...(isMissing ? [] : heardTexts(language, offered)), more].filter(Boolean)}
     />
   );
@@ -74,9 +72,8 @@ function Spoken({ language, offered }: { language: NonNullable<ForReader["langua
 
 /** Voices in other languages are worth a word only to those who won't hear their own. */
 function heardTexts({ voices, texts }: { voices: boolean; texts: boolean }, offered: Offered["languages"]): string[] {
-  if (voices) return [texts ? "voices and texts" : "voices"];
+  if (voices) return [texts ? say.voicesAndTexts : say.voices];
   const heard = offered.filter((other) => other.voices).map(({ name }) => name);
-  return heard.length === 0 ? ["texts"] : ["texts", `voices in ${heard.find((name) => name === "English") ?? heard[0]}`];
+  const best = heard.find((name) => name === say.english) ?? heard[0];
+  return best === undefined ? [say.texts] : [say.texts, say.voicesIn(best)];
 }
-
-const ageText = (from: number | null) => (from === null ? "With a parent" : from <= 3 ? "For everyone" : `Ages ${from}+`);
