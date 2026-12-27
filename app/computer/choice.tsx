@@ -14,9 +14,6 @@ export default function Button({ game, fixed, pc }: { game?: number; fixed?: boo
   const button = (text?: string) => (
     <button type="button" className={game ? "pc-game" : "pc-open"} aria-haspopup="dialog" data-picked={!!pc || undefined}
       aria-label={pc && !game ? "Change computer, " + name : undefined} onClick={() => show(true)}>
-      <svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-        <rect x="2" y="4" width="20" height="14" rx="2" /><path d="M12 18v3m-5 0h10" />
-      </svg>
       {text ? <span>On your computer · <strong>{text}</strong></span> : fixed ? "Computer" : name}
     </button>
   );

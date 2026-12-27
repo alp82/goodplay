@@ -139,6 +139,12 @@
 .feel-line .found {
   left: calc(var(--big) * -0.6);
 }
+@media (min-width: 1000.02px) {
+  /* What is chosen beside it leaves it room for two words. */
+  .feel-line .sentence {
+    min-width: 11.5em;
+  }
+}
 /* On a phone what is offered lies over the whole line. Beside words that stand before the field it would stick out of the window. */
 @media (max-width: 760px) {
   .feel-line .field {

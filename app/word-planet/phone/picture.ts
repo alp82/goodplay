@@ -247,18 +247,13 @@ export class Picture {
     // Above everything else, because this is what somebody reads now.
     for (const { g, place } of marks.names()) if (g !== this.#flying?.g && place.seen > 0.01) this.#writes({ what: "group", id: g }, place, { alpha: place.seen, halo: 0.7 });
   }
+  /** What the sign of a group has to know: the name that it stands beside, and every word. The fan has the names of many, and no sign. */
   #writes({ what, id }: Lies, place: Place, { alpha, halo = 0, color }: { alpha: number; halo?: number; color?: Color }): Written {
     const { text, area, at } = what === "word" ? this.#side.words[id]! : { text: this.#frame.land(id).name, area: this.#frame.land(id).area, at: undefined };
     const own = write(this.#frame, at === undefined ? { key: `n${text}` } : { key: `n${at}`, word: at }, text, place, { color: color ?? colorOf(area), alpha, halo });
-    if (this.#isCounted(what, place)) this.#side.play.label({ what: what === "word" ? "word" : "group", text, area, x: own.x, y: own.y, half: own.half, size: place.size, turn: place.turn, seen: alpha });
+    if (what === "word" || this.#side.count >= 1.5) this.#side.play.label({ what: what === "word" ? "word" : "group", text, area, x: own.x, y: own.y, half: own.half, size: place.size, high: own.high - 0.15 * place.size, turn: place.turn, seen: alpha });
     if (alpha > 0.4) this.pressed.name({ what, id }, own);
     return own;
-  }
-  /** The sign of a group stands beside its name. The fan has the names of many, and the words that leave below the one at the top never come to it. */
-  #isCounted(what: Lies["what"], { y }: Place): boolean {
-    const { count } = this.#side;
-    if (count < 1.5) return what === "word";
-    return what === "group" || y > this.#frame.ceil + 78 * this.#frame.s;
   }
   /** The names of areas at their marks, and that of the one that is open at the top. */
   #drawBesideMarks(alpha: number): void {
