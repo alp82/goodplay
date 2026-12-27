@@ -70,7 +70,8 @@ main:has(> .line) {
 
 .line-field {
   position: relative;
-  flex: 1 0 7em;
+  /* As wide as its example, whatever is chosen beside it. */
+  flex: 1 0 calc(var(--big) * 10.4);
   min-width: 0;
   height: 100%;
 }
@@ -131,28 +132,36 @@ main:has(> .line) {
 /* What can be chosen */
 
 .line-slots {
-  /* Many chosen ones can be wider than the line. Then they glide. */
+  /* Many chosen ones can be wider than the line. Then they glide, and fade where they go on. */
+  --begins: 16px;
+  --ends: 14px;
   flex: 0 1 auto;
   display: flex;
   align-items: center;
-  gap: calc(var(--small) * 1.5);
+  gap: clamp(13px, 5px + 0.57vw, 22px);
   min-width: 0;
   height: 100%;
-  margin-left: calc(var(--big) * 0.8);
-  padding-inline: calc(var(--big) * 0.9) 4px;
+  /* The cross that lets go of everything has its place from the beginning, so it moves nothing when it comes. */
+  margin: 0 34px 0 10px;
+  padding-inline: var(--begins) var(--ends);
+  scroll-padding-inline: var(--begins) var(--ends);
   overflow: auto hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   background: linear-gradient(rgb(214 196 246 / 0.2) 0 0) 0 50% / 1px 48% no-repeat;
-  font-size: var(--small);
+  /* The first pixel is the thin line before them. */
+  mask-image: linear-gradient(90deg, #000 1px, transparent 0, #000 var(--begins) calc(100% - var(--ends)), transparent);
+  font-size: max(1rem, var(--small) * 0.92);
 }
 .line-slot {
   flex: none;
   display: flex;
   align-items: center;
 }
-.line-slot > button:first-child {
+.line-slot > button:first-child,
+.line-slots > .pc-open {
   position: relative;
+  display: block;
   max-width: 16em;
   min-height: 46px;
   padding: 0;
@@ -160,11 +169,45 @@ main:has(> .line) {
   border: 0;
   background: none;
   color: #cfc5dc;
+  font: inherit;
   font-weight: 560;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
   transition: color 140ms ease;
+}
+/* The sign of each, in the color of its word. It is drawn here and not on the page, so no page brings a script for it, and nobody hears it read. */
+:is(.line-slot > button:first-child, .line-slots > .pc-open)::before {
+  content: "";
+  display: inline-block;
+  width: 1.24em;
+  height: 1.24em;
+  margin-right: 0.36em;
+  background: currentColor;
+  mask: var(--sign) center / contain no-repeat;
+  vertical-align: -0.27em;
+}
+.line [popovertarget="line-words"] {
+  --sign: var(--feel-sign);
+}
+.line [popovertarget="line-kind"] {
+  --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.2 16.3 10.2H7.7zM5 13.8h4.2a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4.2a1 1 0 0 1 1-1zM17 13.6a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6'/%3E%3C/svg%3E");
+}
+.line [popovertarget="line-platform"] {
+  --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.2 5.8h11.6a3.7 3.7 0 0 1 3.7 3.7v5a3.7 3.7 0 0 1-3.7 3.7H6.2a3.7 3.7 0 0 1-3.7-3.7v-5a3.7 3.7 0 0 1 3.7-3.7zM8.7 5.8v12.4M15.3 5.8v12.4M5.6 10h.01M18.4 14h.01'/%3E%3C/svg%3E");
+}
+.line [popovertarget="line-years"] {
+  --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 5.5h13A1.5 1.5 0 0 1 20 7v11.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5V7a1.5 1.5 0 0 1 1.5-1.5zM4 10.5h16M8.5 3.5V7M15.5 3.5V7'/%3E%3C/svg%3E");
+}
+.line [popovertarget="line-play"] {
+  --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M2.5 19.5c.5-3.3 2.9-5 6.5-5s6 1.7 6.5 5M16 4.9a3.5 3.5 0 0 1 0 6.3M18.3 15c1.8.7 2.9 2.2 3.2 4.5'/%3E%3C/svg%3E");
+}
+.line [popovertarget="line-score"] {
+  --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 20.1A8.3 8.3 0 0 1 10 3.9M14 20.1A8.3 8.3 0 0 0 14 3.9'/%3E%3C/svg%3E");
+}
+/* The ring of critics and players, in their colors. */
+.line-slot > button[popovertarget="line-score"]::before {
+  background: linear-gradient(90deg, var(--critics) 50%, var(--players) 0);
 }
 /* What glides cuts off what lies outside. */
 .line-slots button:focus-visible {
@@ -181,15 +224,16 @@ main:has(> .line) {
   transform: scaleX(0.4);
   transition: opacity 180ms ease, transform 220ms var(--ease-out);
 }
-.line-slot > button[aria-expanded="true"],
-.line-slot[data-on] > button:first-child {
+.line-slot > button[aria-expanded="true"] {
   color: #fff;
 }
-.line-slot[data-on] > button:first-child {
-  font-weight: 680;
+.line-slot[data-on] > button:first-child,
+.line-slots > .pc-open[data-picked] {
+  color: var(--you);
+  font-weight: 660;
 }
-.line-slot > button[aria-expanded="true"]::after,
-.line-slot[data-on] > button:first-child::after {
+/* The line below is for the one that is open. */
+.line-slot > button[aria-expanded="true"]::after {
   opacity: 1;
   transform: none;
 }
@@ -211,36 +255,39 @@ main:has(> .line) {
   transition: color 140ms ease, transform 140ms var(--ease-out);
 }
 .line-close {
-  width: 34px;
+  width: 30px;
   height: 46px;
-  margin-right: -14px;
+  margin-right: -10px;
 }
 .line-close .icon {
   width: 0.9em;
   height: 0.9em;
 }
 .line-all {
-  width: 46px;
+  width: 42px;
   height: 46px;
-  margin: 0 -12px 0 calc(var(--small) * 0.7);
+  margin: 0 -10px 0 -32px;
   font-size: calc(var(--small) * 1.25);
 }
 .line :is(.line-close, .line-all):active {
   transform: scale(0.94);
 }
-/* How many games are left. Quiet, because nobody presses it. */
+/* How many games are left. Quiet, because nobody presses it. It stands above its noun, so that what can be chosen gets the rest, and is as wide with few games as with many. */
 .line-count {
   flex: none;
-  max-width: 15em;
-  margin: 0 0 0 calc(var(--small) * 2);
+  min-width: 3.9em;
+  max-width: 11em;
+  margin: 0 0 0 calc(var(--small) * 0.55);
   overflow: hidden;
   color: #a095b2;
   font-size: calc(var(--small) * 0.92);
+  line-height: 1.2;
+  text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .line-count b {
-  display: inline-block;
+  display: block;
   color: #cfc5dc;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -309,11 +356,29 @@ main:has(> .line) {
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  .line :is(.line-slot > button, .line-close, .line-all):hover {
+  .line :is(.line-slot > button, .pc-open, .line-close, .line-all):hover {
     color: #fff;
+  }
+  .line :is(.line-slot[data-on] > button:first-child, .pc-open[data-picked]):hover {
+    color: #ffb8e6;
   }
 }
 
+@media (min-width: 1000.02px) {
+  /* Beside the field, where there is no room for all of it, a chosen name gives way before anything glides. A year cut short would be another one. */
+  .line-words:has(> [data-on]),
+  .line-slot[data-on]:not(:has([popovertarget="line-years"])),
+  .line-slots > .pc-open[data-picked] {
+    flex: 0 1 auto;
+    min-width: 6.6em;
+  }
+}
+/* Here not all of them have room, and it has to be plain that they go on. */
+@media (max-width: 1240px) {
+  .line-slots {
+    --ends: 34px;
+  }
+}
 /* Two rows, where the field and everything that can be chosen don't fit beside each other. */
 @media (max-width: 1000px) {
   main:has(> .line) {
@@ -334,18 +399,24 @@ main:has(> .line) {
     flex: 1 1 0;
     height: 48px;
   }
+  .line-all {
+    margin-left: 2px;
+  }
   .line-slots {
+    --begins: 18px;
+    --ends: 48px;
     order: 1;
     flex: 0 0 calc(100% + 36px);
-    gap: 26px;
+    gap: 24px;
     height: 44px;
     margin: 0 -18px;
-    padding: 0 18px;
     background: none;
     box-shadow: inset 0 1px 0 rgb(214 196 246 / 0.13);
+    mask-image: linear-gradient(90deg, transparent, #000 var(--begins) calc(100% - var(--ends)), transparent);
     font-size: 0.9375rem;
   }
-  .line-slot > button:first-child {
+  .line-slot > button:first-child,
+  .line-slots > .pc-open {
     min-height: 44px;
   }
   .line-count {
@@ -355,16 +426,12 @@ main:has(> .line) {
 }
 @media (max-width: 760px) {
   .line-slots {
-    gap: 15px;
+    gap: 18px;
   }
-  /* On a phone the number stands above its noun, and the field gets the rest. */
   .line-count {
+    min-width: 0;
     max-width: 7.5em;
     line-height: 1.15;
-    text-align: right;
-  }
-  .line-count b {
-    display: block;
   }
   .line-close {
     width: 44px;

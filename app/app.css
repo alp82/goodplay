@@ -93,6 +93,8 @@
   --head: calc(40px + var(--head-row));
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* What a game feels like: in the header, and in the line on a planet. */
+  --feel-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.8 14V7.4a1.7 1.7 0 0 1 3.4 0v4.3l4 .8a2.3 2.3 0 0 1 1.8 2.6l-.5 3.2a2.5 2.5 0 0 1-2.5 2.1h-3.3a3.2 3.2 0 0 1-2.4-1.1L5.8 14.8M5.3 9.2a6.3 6.3 0 1 1 12.4-.6'/%3E%3C/svg%3E");
   accent-color: var(--players);
 }
 /* On a part of a pixel Chrome sometimes leaves a bright upright line beside a large shadow. */
@@ -354,6 +356,22 @@ section {
   color: var(--ink-2);
   text-decoration: none;
   transition: color 150ms ease;
+}
+/* The heart beside "For you" is one of <Icon>. These are drawn here, so that no page brings a script for them. */
+.site-header nav a:not(.nav-you)::before {
+  content: "";
+  flex: none;
+  width: 1.1875em;
+  height: 1.1875em;
+  margin-right: 0.5em;
+  background: currentColor;
+  mask: var(--feel-sign) center / contain no-repeat;
+}
+.site-header nav a:nth-child(2)::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3.8h4a1 1 0 0 1 1 1v4.9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4.8a1 1 0 0 1 1-1zM15 3.8h4a1 1 0 0 1 1 1v4.9a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V4.8a1 1 0 0 1 1-1zM5 14.3h4a1 1 0 0 1 1 1v3.9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3.9a1 1 0 0 1 1-1zM15 14.3h4a1 1 0 0 1 1 1v3.9a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-3.9a1 1 0 0 1 1-1z'/%3E%3C/svg%3E");
+}
+.site-header nav a:nth-child(3)::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 19.5V5.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v14M9 10.5H4a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V15a1 1 0 0 0-1-1h-5'/%3E%3C/svg%3E");
 }
 .site-header nav [aria-current] {
   color: var(--ink);
@@ -2645,9 +2663,15 @@ summary {
  * that sign, unseen, so that a press goes right into it and a phone brings its
  * keyboard. While it has the focus it covers the row, and nothing moves.
  */
-@media (max-width: 58em) {
+@media (max-width: 64em) {
   .site-header {
     gap: 14px;
+  }
+  .site-header nav {
+    gap: 1.125em;
+  }
+  .site-header .nav-you {
+    margin-left: 0;
   }
   .site-header search {
     flex: none;
@@ -2929,7 +2953,7 @@ summary {
   }
 }
 
-/* On a phone the mark stands for the name and the heart for its words. Each takes a finger, and all of them one line. */
+/* On a phone the mark stands for the name, and the signs of the places stand above their words. Each takes a finger, and all of them one line. */
 @media (max-width: 48em) {
   .site-header .site-name {
     gap: 0;
@@ -2946,32 +2970,32 @@ summary {
     width: var(--thumb);
   }
   /*
-   * The words are 13.4 of their own type wide, or a thumb and 10.15 where a
-   * thumb is wider than "By feel". They get what the four signs leave, less
-   * the air between them. So they are as large as fits, also where somebody has
-   * chosen large type. A pixel more or less never makes a second line of it.
+   * The four words are 16.6 of their own type wide. They get what the other
+   * signs leave, less the air between them. So they are as large as fits, also
+   * where somebody has chosen large type. A pixel more or less never makes a
+   * second line of it.
    */
   .site-header nav {
     flex: 1 1 0;
-    justify-content: flex-end;
+    justify-content: space-around;
     min-width: 0;
-    --room: calc(var(--reach) - var(--mark, var(--thumb)) - 3 * var(--thumb));
-    --air: 0.6;
-    gap: calc(var(--air) * 1em);
-    font-size: min(1rem, var(--room) / (13.4 + 2 * var(--air)), (var(--room) - var(--thumb)) / (10.15 + 2 * var(--air)));
+    --room: calc(var(--reach) - var(--mark, var(--thumb)) - 2 * var(--thumb));
+    gap: 0;
+    font-size: min(0.78125rem, var(--room) / 20.3);
+    line-height: 1.2;
   }
-  .site-header nav a {
-    min-width: var(--thumb);
-  }
+  .site-header nav a,
   .site-header .nav-you {
-    margin-left: calc(var(--air) * -1em);
+    flex-direction: column;
+    gap: 2px;
+    min-width: var(--thumb);
+    padding-bottom: 3px;
   }
-  .nav-you span {
-    display: none;
-  }
+  .site-header nav a:not(.nav-you)::before,
   .nav-you .icon {
-    width: 22px;
-    height: 22px;
+    width: 1.65em;
+    height: 1.65em;
+    margin: 0;
   }
   .site-header nav + .door {
     min-width: var(--thumb);
@@ -2985,7 +3009,7 @@ summary {
     --bar: 16px;
   }
 }
-/* The words would be too small beside four signs. The mark leads where "By feel" does, so it is the one that goes. */
+/* The words would be too small beside three signs. The mark leads where "By feel" does, so it is the one that goes. */
 @media (max-width: 404px) {
   .site-header {
     --mark: -11px;
@@ -3001,9 +3025,6 @@ summary {
 @media (max-width: 350px) {
   :root {
     --gutter: 10px;
-  }
-  .site-header nav {
-    --air: 0.5;
   }
 }
 /* So narrow is a phone only where everything on it is larger, a thumb's place too. */

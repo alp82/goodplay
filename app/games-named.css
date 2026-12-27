@@ -16,7 +16,7 @@
 .found-all .icon {
   margin-left: auto;
 }
-@media (max-width: 58em) {
+@media (max-width: 64em) {
   .search-form .found {
     left: 0;
     right: auto;
