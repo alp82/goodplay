@@ -1,0 +1,26 @@
+.pc-game {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: .45em;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #d6cce3;
+  font: inherit;
+  font-weight: 580;
+  text-align: left;
+  cursor: pointer;
+}
+.pc-game::before {
+  content: "";
+  flex: none;
+  width: 21px;
+  height: 21px;
+  background: currentColor;
+  mask: var(--sign) center / contain no-repeat;
+}
+.pc-game::before { color: var(--you); }
+.pc-game strong, .pc-game:hover { color: white; }

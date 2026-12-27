@@ -1,12 +1,13 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { part } from "./part";
 import { useComputer } from "./store.ts";
 
-const Button = lazy(() => import("./choice"));
-const Estimate = lazy(() => import("./estimate"));
-export function ComputerChoice({ game, fixed }: { game?: number; fixed?: boolean }) {
+const Button = part(() => import("./choice"));
+const Estimate = part(() => import("./estimate"));
+/** In the line. */
+export function ComputerChoice() {
   const pc = useComputer();
-  if (game && !pc) return null;
-  return <Suspense fallback={null}><Button fixed={fixed} game={game} pc={pc} /></Suspense>;
+  return <Suspense fallback={null}><Button pc={pc} /></Suspense>;
 }
 export function PlanetHint({ game }: { game: number }) {
   const pc = useComputer();

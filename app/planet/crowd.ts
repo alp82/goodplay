@@ -21,6 +21,8 @@ export interface Space {
   high: number;
   lat: number;
   lon: number;
+  /** So many of the first that were found hang together in the middle of it, also where there are too many for that. */
+  front?: number;
 }
 
 /**
@@ -108,7 +110,7 @@ export class Crowd {
 
   /** What was found becomes a planet of its own, and everything else goes. */
   #gather(found: readonly number[], camera: Camera, space: Space): void {
-    const { wide, tall, high, lon } = space;
+    const { wide, tall, high } = space;
     // The largest one that can be seen as a whole, and a little less with few.
     const most = Math.min(wide * 0.46, tall * 0.455);
     const focal = camera.scaleAt(camera.view.high);
@@ -119,7 +121,7 @@ export class Crowd {
       this.#goals[index * 4 + 3] = 0;
     }
     if (found.length <= FEW) this.#hang(found, camera, radius, space);
-    else this.#wrap(found, lon, radius);
+    else this.#wrap(found, radius, space);
   }
 
   #place(index: number, lat: number, lon: number, half: number, out: number): void {
@@ -127,24 +129,34 @@ export class Crowd {
     this.#wants.set([1, out, 0, 0], index * 4);
   }
 
-  /** Around the smaller planet, ring by ring from its top. Whoever was a neighbour stays one. */
-  #wrap(found: readonly number[], lon: number, radius: number): void {
+  /** Around the smaller planet, ring by ring from its top. Whoever was a neighbour stays one, but for those in front. */
+  #wrap(all: readonly number[], radius: number, { lat: look, lon, front = 0 }: Space): void {
     const home = this.#home;
-    const rings = ringsFor(found.length);
+    const rings = ringsFor(all.length);
     const half = (Math.PI / rings.length / 2) * radius * 0.95;
+    const share = all.length / roomIn(rings);
+    let [from, sum] = [0, 0];
+    const rows = rings.map(({ lat, room }, ring) => {
+      sum += room * share;
+      const to = ring === rings.length - 1 ? all.length : Math.round(sum);
+      const count = to - from;
+      from = to;
+      return Array.from({ length: count }, (_, place) => ({ lat, lon: lon + ((place + 0.5 + (ring % 2) * 0.25 - count / 2) * 2 * Math.PI) / count }));
+    });
+    const taken = new Set(front > 0 ? closest(rows.flat(), { lat: clamp(look, -0.4, 0.4), lon }, front) : []);
+    for (const [turn, spot] of [...taken].entries()) this.#place(all[turn]!, spot.lat, spot.lon, half, radius);
+    const found = taken.size > 0 ? all.slice(taken.size) : all;
     const byLat = found.toSorted((a, b) => home[b * 4 + 1]! - home[a * 4 + 1]!);
     // Where most of them are is in the middle of what one sees, and the seam behind.
     const [x, z] = found.reduce(([sx, sz], index) => [sx + home[index * 4]!, sz + home[index * 4 + 2]!], [0, 0]);
     const middle = Math.atan2(x, z);
-    const lons = new Map(found.map((index) => [index, turned(Math.atan2(home[index * 4]!, home[index * 4 + 2]!) - middle)]));
-    const share = found.length / roomIn(rings);
-    let [from, sum] = [0, 0];
-    for (const [ring, { lat, room }] of rings.entries()) {
-      sum += room * share;
-      const to = ring === rings.length - 1 ? found.length : Math.round(sum);
-      const row = byLat.slice(from, to).toSorted((a, b) => (lons.get(a) ?? 0) - (lons.get(b) ?? 0));
-      from = to;
-      for (const [place, index] of row.entries()) this.#place(index, lat, lon + ((place + 0.5 + (ring % 2) * 0.25 - row.length / 2) * 2 * Math.PI) / row.length, half, radius);
+    const lons = new Float64Array(this.count);
+    for (const index of found) lons[index] = turned(Math.atan2(home[index * 4]!, home[index * 4 + 2]!) - middle);
+    let next = 0;
+    for (const row of rows) {
+      const free = taken.size > 0 ? row.filter((spot) => !taken.has(spot)) : row;
+      const own = byLat.slice(next, (next += free.length)).toSorted((a, b) => lons[a]! - lons[b]!);
+      for (const [place, index] of own.entries()) this.#place(index, free[place]!.lat, free[place]!.lon, half, radius);
     }
   }
 
@@ -262,6 +274,17 @@ export class Crowd {
 
 const at = (points: Float32Array, index: number): Point => [points[index * 4]!, points[index * 4 + 1]!, points[index * 4 + 2]!];
 const turned = (lon: number): number => Math.atan2(Math.sin(lon), Math.cos(lon));
+
+interface Spot {
+  lat: number;
+  lon: number;
+}
+/** So many that are the closest to a place, and the closest first. */
+function closest(spots: Spot[], { lat, lon }: Spot, count: number): Spot[] {
+  const by = Float64Array.from(spots, (spot) => Math.sin(spot.lat) * Math.sin(lat) + Math.cos(spot.lat) * Math.cos(lat) * Math.cos(spot.lon - lon));
+  const least = by.toSorted().at(-count) ?? -1;
+  return spots.flatMap((spot, k) => (by[k]! < least ? [] : { spot, by: by[k]! })).toSorted((a, b) => b.by - a.by).slice(0, count).map(({ spot }) => spot);
+}
 
 interface Ring {
   lat: number;

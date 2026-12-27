@@ -1,7 +1,8 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
-import { askCatalog } from "../components/line/ask.ts";
-import type { PlanetData, PlanetGround } from "./stage";
+import { useComputer } from "../computer/store.ts";
+import { bringFound } from "./bring-found.ts";
+import type { PlanetData } from "./stage";
 import type { Listener, Planet } from "./start.ts";
 
 /** Milliseconds until an open tab asks the server again for a newer map. */
@@ -10,6 +11,7 @@ const ASKS_AGAIN = 60_000;
 /** What the page says about the planet. Once the server has a newer map, that one says what was found instead, because both number the games in their own way. */
 export function useNewest(data: PlanetData): [newest: PlanetData, asks: () => void] {
   const { search } = useLocation();
+  const pc = useComputer();
   const [came, setCame] = useState<{ instead: PlanetData; data: PlanetData } | null>(null);
   const askedAt = useRef(-Infinity);
   const newest = came?.instead === data ? came.data : data;
@@ -17,12 +19,12 @@ export function useNewest(data: PlanetData): [newest: PlanetData, asks: () => vo
   const asks = useCallback(() => {
     if (performance.now() - askedAt.current < ASKS_AGAIN) return;
     askedAt.current = performance.now();
-    askCatalog<PlanetGround | null>(`/games/found${search}`).then(
+    bringFound(search, pc).then(
       (ground) => ground && ground.file !== file && setCame({ instead: data, data: { ...ground, from: null } }),
       // The next one who misses something asks again.
       () => {},
     );
-  }, [search, data, file]);
+  }, [search, pc, data, file]);
   return [newest, asks];
 }
 

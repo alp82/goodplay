@@ -26,8 +26,14 @@ async function load() {
     if (!current) delete document.documentElement.dataset.pc;
   }
 }
+/** For whoever must not begin without it: it is there as soon as the browser has read it. */
+let known: Promise<void> | undefined;
+export const computerNow = async () => {
+  await known;
+  return current;
+};
 if (typeof window !== "undefined") {
-  void load();
+  known = load();
   window.addEventListener("storage", (e) => {
     if (!e.key || e.key === key) void load();
   });
@@ -42,12 +48,16 @@ export function choose(value: Choice | null) {
     // Still available in this tab.
   }
 }
+/** What belongs to the computer didn't load. Then this page goes on without one, and the choice is still there for the next. */
+export const goesWithout = () => change(null);
+
 function subscribe(hear: () => void) {
   listeners.add(hear);
   return () => void listeners.delete(hear);
 }
 export const useComputer = () => useSyncExternalStore(subscribe, () => current, () => null);
 
+/** The three numbers, and nothing else of the choice, go in the body. */
 export function ask<T>(path: string, choice: Choice, signal: AbortSignal): Promise<T> {
   const { graphics, processor, memory } = choice.computer;
   return askCatalog<T>("/computer" + path, {

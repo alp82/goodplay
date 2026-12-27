@@ -212,6 +212,10 @@ export class Scene {
   turnsTo = (from: Hit, to: Point): Point => turnTo(this.#parts, from, to);
   /** The planet before its wall, as large as it stands there. */
   around = (): Around => this.#parts.round.at(WALL);
+  /** Before a wall, of a word or of a moon. */
+  get isAtWall(): boolean {
+    return this.#parts.approach.zoom.to === WALL || this.#parts.sky.opened.isIn;
+  }
   /** So near that a press on a cover opens its game. */
   get isNear(): boolean {
     return this.#parts.approach.zoom.at > OPEN - 0.25 || this.#parts.sky.opened.hasHand;

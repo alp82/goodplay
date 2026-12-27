@@ -1,10 +1,11 @@
-import { lazy, useRef } from "react";
+import { lazy, useMemo, useRef } from "react";
 import { redirect, type ShouldRevalidateFunctionArgs } from "react-router";
-import { type CatalogQuery, catalogPath, looksFor, readCatalogQuery } from "../../core/catalog/query.ts";
-import { normalizeName } from "../../core/catalog/names.ts";
-import { cardsOf, type GameCard } from "../../core/catalog/search.ts";
+import { type CatalogQuery, catalogPath, readCatalogQuery } from "../../core/catalog/query.ts";
+import { cardsOf } from "../../core/catalog/search.ts";
 import { CHARTS, GAMES, movedToCharts } from "../charts/address.ts";
 import { chosenFeel } from "../charts/charts.server.ts";
+import { useComputer } from "../computer/store.ts";
+import { useForComputer } from "../computer/use-for.ts";
 import { Credits } from "../components/credits";
 import { chosenFilters, listDescription } from "../components/filters";
 import { goneOf } from "../components/found-count";
@@ -14,14 +15,14 @@ import { useWish } from "../components/line/use-wish.ts";
 import { PageHead } from "../components/page-head";
 import { useSide } from "../components/side";
 import { Named, Nothing, Unplaced } from "../components/unplaced";
-import { onPlanet, planet } from "../planet.server";
+import { planet } from "../planet.server";
 import { CanFly } from "../planet/can-fly";
 import { OnGround, usePlanet } from "../planet/on-ground";
 import { type PlanetData, Stage } from "../planet/stage";
 import { useTried } from "../planet/tried.ts";
 import { sql } from "../database.server";
 import { readFilterOptions } from "../filter-options.server.ts";
-import { findWished } from "../wished.server.ts";
+import { readFound } from "../found.server.ts";
 import type { Route } from "./+types/games";
 
 const GamesList = lazy(() => import("../components/games-list"));
@@ -30,24 +31,13 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   const query = readCatalogQuery(url.searchParams);
   const moved = movedToCharts(query);
   if (moved) throw redirect(moved, 301);
-  const isWanted = planet.shown !== null && looksFor(query);
-  const [{ placed, ...result }, options, feels, from] = await Promise.all([
-    findWished(query, request, { withPlaces: isWanted }),
+  const [{ planet: ground, ...found }, options, feels, from] = await Promise.all([
+    readFound(query, request),
     readFilterOptions(),
     chosenFeel(query),
     comesFrom(url.searchParams.get("at")),
   ]);
-  const ground = onPlanet(isWanted ? placed : null);
-  const named = isWanted && query.page === 1 ? namedWithoutPlace(query.text, result.games[0], placed) : null;
-  // The wall shows only the year. The order of matches has already been decided.
-  const games = result.games.map(({ releaseLabel: _label, typeId: _type, comesBehind: _behind, ...card }) => card);
-  return { query, result: { ...result, games }, options, feels, left: { count: result.listed ?? result.total, isMore: result.listed === null && result.hasMoreThanTotal }, named, hasPlaces: !isWanted || placed.length > 0, planet: ground && { ...ground, from } };
-}
-
-/** What was typed is the name of a game that isn't on the planet. Whoever typed it shouldn't see only others there. */
-function namedWithoutPlace(text: string, first: GameCard | undefined, placed: number[]): GameCard | null {
-  const name = normalizeName(text);
-  return first && placed.length > 0 && !placed.includes(first.id) && name !== "" && normalizeName(first.name).includes(name) ? first : null;
+  return { query, ...found, options, feels, planet: ground && { ...ground, from } };
 }
 
 /** The game whose page somebody comes from, when it has a place. */
@@ -68,13 +58,17 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
 }
 
 export default function Games({ loaderData }: Route.ComponentProps) {
-  const { result, options, feels, hasPlaces, named } = loaderData;
-  const { ground, switcher } = usePlanet(loaderData.planet);
+  const { options, feels } = loaderData;
+  const pc = useComputer();
+  const { own, shown, waits } = useForComputer<Awaited<ReturnType<typeof readFound>>>(catalogPath(loaderData.query));
+  const data = useMemo(() => (own ? { ...loaderData, ...own, planet: own.planet && { ...own.planet, from: loaderData.planet?.from ?? null } } : loaderData), [own, loaderData]);
+  const { result, hasPlaces, named } = data;
+  const { ground, switcher } = usePlanet(data.planet);
   const line = useRef<HTMLElement>(null);
   const side = useSide();
   const query = { ...loaderData.query, side };
   const wish = useWish(query);
-  const { tried, onTry, onChoose } = useTried(wish.query, catalogPath(query));
+  const { tried, onTry, onChoose } = useTried(wish.query, own ? shown : catalogPath(query), pc);
   const title = titleOf(query, chosenFilters(query, options, feels).map(({ label }) => label));
   const without = result.without && goneOf(result.without, query, options, feels);
   return (
@@ -82,13 +76,13 @@ export default function Games({ loaderData }: Route.ComponentProps) {
       <PageHead title={title} description={listDescription(title, side)} path={result.games.length > 0 ? knownAs(query) : null} />
       <CanFly />
       {switcher}
-      {ground && <Stage data={ground} tried={tried} line={line} />}
-      <Line ref={line} found={result} text={query.text} wish={wish} options={options} feels={feels} address={GAMES} onTry={onTry} onChoose={onChoose} count={<Count left={loaderData.left} without={without} />} />
+      {ground && <Stage data={ground} waits={waits} tried={tried} line={line} />}
+      <Line ref={line} found={result} text={query.text} wish={wish} options={options} feels={feels} address={GAMES} onTry={onTry} onChoose={onChoose} count={<Count left={data.left} without={without} />} />
       {ground && !hasPlaces && result.games.length > 0 && <Unplaced games={result.games} />}
       {ground && named && <Named game={named} />}
       {ground && result.games.length === 0 && <Nothing text={query.text} />}
       <h1 className="planet-title">{title}</h1>
-      <OnGround hasPlanet={ground !== null}><GamesList data={loaderData} query={query} order={wish.query.sort} /></OnGround>
+      <OnGround hasPlanet={ground !== null}><GamesList data={data} query={query} order={wish.query.sort} /></OnGround>
       {ground && <Credits />}
     </main>
   );

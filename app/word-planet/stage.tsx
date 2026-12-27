@@ -4,6 +4,8 @@ import { useLocation } from "react-router";
 import type { Side } from "../../core/catalog/query.ts";
 import { useOpens } from "../back/game-link";
 import { useIsAsleep } from "../back/pages";
+import { words as inWords } from "../computer/hint.ts";
+import { computerNow, useComputer } from "../computer/store.ts";
 import { addressOf } from "../components/arriving.ts";
 import { Name } from "../components/name";
 import { Score } from "../components/score";
@@ -88,6 +90,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
   const opens = useOpens();
   const side = useSide();
   const cameBack = useComesBack();
+  const pc = useComputer();
 
   const open = useEffectEvent((from: WordPlanet, game: Told, hit: Hit) => {
     const { x, y, w, turn = 0 } = hit;
@@ -97,10 +100,10 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
     if (hanging) hang(ghost.current!, hanging);
     opens(game, { list: "words", name: from.called, beside: from.beside(hit) });
   });
-  const beginning = useEffectEvent((standAt: typeof StandAt) => {
+  const beginning = useEffectEvent((standAt: typeof StandAt, computer: typeof pc) => {
     // Another planet in the same place goes on where the one before was.
     const spot = cameBack || hadOne.current ? readSpot() : null;
-    const stand = { ...ground, filter, ...standAt(spot, { search, at, group, staysOpen: hadOne.current && spot?.search === search }) };
+    const stand = { ...ground, wanted: { filter, pc: computer }, ...standAt(spot, { search, at, group, staysOpen: hadOne.current && spot?.search === search }) };
     return { stand, here };
   });
   const keep = useEffectEvent((from: WordPlanet) => keepSpot({ search, place: from.place }));
@@ -152,9 +155,9 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
       again: () => setTurned((times) => times + 1),
       gone: () => setPlanet(null),
     });
-    void bringStart()
-      .then(async ({ startWords, standAt }) => {
-        const { stand, here: began } = beginning(standAt);
+    void Promise.all([bringStart(), computerNow()])
+      .then(async ([{ startWords, standAt }, computer]) => {
+        const { stand, here: began } = beginning(standAt, computer);
         const started = await startWords({ element, canvas, plate: plate.current!, button: eye.current!, arrows: [left.current!, right.current!], ...measure(), effects: () => import("./effects/effects.ts"), ...stand }, page);
         if (!isHere) return started.leave();
         // Whoever has gone elsewhere meanwhile is there, and it follows as soon as the page knows it.
@@ -217,6 +220,7 @@ function LookedAt({ game, side }: { game: Told; side: Side }) {
       <span>
         {game.releaseYear} <Score game={game} side={side} />
       </span>
+      {game.hint && <small>{inWords(game.hint)}</small>}
     </div>
   );
 }
@@ -241,10 +245,11 @@ function useAlong(planet: WordPlanet | null, { path, at, group, wasLed, returns,
   const lit = words.join(" ");
   useEffect(() => planet?.light(lit.split(" ")), [planet, lit]);
   const isAsleep = useIsAsleep();
+  const pc = useComputer();
   // Also when somebody comes back from another page, because "Your taste" may mean other games since then.
   useEffect(() => {
-    if (!isAsleep) void planet?.only(filter);
-  }, [planet, filter, isAsleep]);
+    if (!isAsleep) void planet?.only({ filter, pc });
+  }, [planet, filter, pc, isAsleep]);
   return { here, begins: useCallback((there: string) => void (heard.current = there), []) };
 }
 

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { FilterOptions } from "../../../core/catalog/overview.ts";
 import { type CatalogQuery, PLAYS, readCatalogQuery, type Side } from "../../../core/catalog/query.ts";
 import { type Among, amongParams, isEmptyMix, mixPath, withWish } from "../../feel/query.ts";
+import { ComputerChoice } from "../../computer/lazy";
 import { nameOf, yearsText } from "../chosen.ts";
 import { Icon } from "../icons";
 import { type Kind, Slot, usePanel } from "../line/slot";
@@ -93,6 +94,7 @@ function Slots({ among, options, onPick }: { among: Among; options: FilterOption
   };
   return (
     <div className="line-slots" onPointerEnter={bring} onFocus={bring}>
+      <ComputerChoice />
       {SLOTS.map(([kind, name, any]) => (
         <Slot key={kind} kind={kind} name={name} chosen={chosen[kind] ?? ""} isTooMuch={false} onLetGo={chosen[kind] ? () => change(any) : null} onOpen={bring}>
           {(close) => Panel && (

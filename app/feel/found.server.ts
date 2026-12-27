@@ -1,8 +1,9 @@
 import { countLeft, type Left, passing } from "../../core/catalog/charts.ts";
-import { type CatalogQuery, MOST_WORDS, readCatalogQuery, type Side } from "../../core/catalog/query.ts";
+import { type CatalogQuery, looksFor, MOST_WORDS, readCatalogQuery, type Side } from "../../core/catalog/query.ts";
 import { MOST_RESULTS } from "../../core/feel/index.ts";
 import type { TasteForm } from "../../core/taste/verdicts.ts";
 import { calculate, type Visitor } from "../calculating/ask.server.ts";
+import { countAllForPc } from "../computer/count.server.ts";
 import { sql } from "../database.server.ts";
 import { gamesThatFeel, hasMoreThatFeel } from "../wished.server.ts";
 import { gamesWith } from "../word-planet.server.ts";
@@ -25,20 +26,20 @@ export function queryOf(mix: Mix, open: string[], side: Side): CatalogQuery {
 }
 
 /** How many games are left on the planet of words. Null while nobody can say which games have a word. */
-export async function leftByFeel(query: CatalogQuery, visitor: Visitor): Promise<Left | null> {
+export async function leftByFeel(query: CatalogQuery, visitor: Visitor, forPc = false): Promise<Left | null> {
   if (query.words && (await gamesWith(query.words)) === null) return null;
-  if (!query.words && !query.feel) return countLeft(sql, query);
-  const [left, isMore] = await Promise.all([gamesThatFeel(query, visitor).then((only) => countLeft(sql, query, { only })), hasMoreThatFeel(query, visitor)]);
+  if (!query.words && !query.feel) return forPc && !looksFor(query) ? countAllForPc() : countLeft(sql, query, { forPc });
+  const [left, isMore] = await Promise.all([gamesThatFeel(query, visitor).then((only) => countLeft(sql, query, { only, forPc })), hasMoreThatFeel(query, visitor)]);
   return { ...left, isMore: left.isMore || (isMore && left.count > 0) };
 }
 
 /** Of what the line leaves only the games that suit somebody, the best first. Null while too little is known about them. */
-export async function ownByFeel(mix: Mix, form: TasteForm, visitor: Visitor): Promise<{ games: number[]; isMore: boolean } | null> {
+export async function ownByFeel(mix: Mix, form: TasteForm, visitor: Visitor, forPc = false): Promise<{ games: number[]; isMore: boolean } | null> {
   const query = queryOf(mix, [], "both");
   const [suits, having] = await Promise.all([calculate("allForMe", { mix, form }, visitor), query.words && gamesWith(query.words)]);
   if (!suits) return null;
   const has = having && new Set(having);
-  const passes = new Set(await passing(sql, query, has ? suits.filter((id) => has.has(id)) : suits));
+  const passes = new Set(await passing(sql, query, has ? suits.filter((id) => has.has(id)) : suits, { forPc }));
   return { games: suits.filter((id) => passes.has(id)), isMore: suits.length >= MOST_RESULTS };
 }
 

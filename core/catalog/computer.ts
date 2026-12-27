@@ -24,6 +24,20 @@ export async function groupByComputer(sql: Database, computer: Computer): Promis
   return groups;
 }
 
+/** Where a game belongs in every list for that computer: what runs well first, then just about, then what nobody knows, and the too demanding ones last. */
+export type Turn = 0 | 1 | 2 | 3;
+const TURN = { well: 0, enough: 1, short: 3 } as const;
+const [UNKNOWN] = [2] as const;
+
+/** The turn of a game, for whoever orders games outside of the database. */
+export async function turnsFor(sql: Database, computer: Computer): Promise<(id: number) => Turn> {
+  const needs = await readNeeds(sql);
+  return (id) => {
+    const verdict = catalogHint(needs.get(id), computer);
+    return verdict ? TURN[verdict] : UNKNOWN;
+  };
+}
+
 /** For names and planet places the set to order is already small. */
 export function computerFirst(sql: Queryable, groups: Groups | undefined, order: Fragment): Fragment {
   return groups
