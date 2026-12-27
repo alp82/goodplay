@@ -111,11 +111,56 @@ The container checks its own server at `/live`, outside the line for pages. A fu
 | Back to the one before | **Rollback** at the site, and at upkeep. The database stays as it is, so a migration has to work with the version before it |
 | What is wrong? | `npm run upkeep -- status` in upkeep's **Terminal** says it, and what to do. Then **Runtime Logs** at both. A version that didn't start says why under **Deployment Logs** |
 | More fingerprints at home | `npm run online -- you@server goodplay.gg --fingerprints` adds them. Accounts and all else stay |
+| What the games need of a computer | No new version brings it. [Once](#what-the-games-need-once), from a backup |
 | Mended versions of Node | Once a month **Redeploy (without cache)** both, and **Restart** the database |
 
 **What a new version does:** upkeep's new container waits until the old one has ended its step and made a backup. Then it migrates, and the site's new container gets visitors once that is done, it has read all fingerprints and it has put the games of every word in order. For those it waits two minutes at most, and after a restart of the server not at all. Those two minutes begin only after the site has confirmed its migrations. After 30 seconds without the database the server starts anyway, but only the last container that had visitors can take traffic before the database returns. The old containers go only after that. When the migration fails or a new version doesn't start, both old ones stay.
 
 The site and upkeep aren't one Compose file, because Coolify stops all of one first. They follow two branches, because it deploys the applications of one in any order.
+
+### What the games need, once
+
+The hints about somebody's computer come from the table `computer_needs`. A new version makes it, but empty, and nothing can fetch what belongs into it. **Until these steps are done** a computer can be chosen, and Top games then stands in its usual order. No page says how a game should run.
+
+First wait until upkeep and the site both run the version that asks for a computer. `<file>` is the newest backup of the needs. Where they were written, `npm run computer -- backup <file>` makes one.
+
+1. **Take it there.** At home, in the project. It goes into upkeep's own `/tmp`, because that is who may write to the table:
+
+   ```sh
+   ssh you@server 'docker exec -i "$(docker inspect --format "{{.Id}} {{.Config.Env}}" $(docker ps --quiet --filter health=healthy) | grep GOODPLAY_PART=upkeep | head -n 1 | cut -c 1-12)" sh -c "cat > /tmp/needs.gz"' < <file>
+   ```
+
+2. **Put it in.** In upkeep's **Terminal**. It takes a second, and with a damaged file nothing is changed:
+
+   ```sh
+   npm run computer -- restore /tmp/needs.gz
+   ```
+
+   *Check:* it ends with `{"added":10055,"alreadyThere":0,"missing":0}`. **Type it once more**, and it ends with `{"added":0,"alreadyThere":10055,"missing":0}`: all 10,055 rows are in the table. A minute later Top games puts first what should run on the chosen computer, and says so below the covers. Nothing has to be rebuilt or started again.
+
+3. **Let upkeep back it up**, in the same place. When it says that it is busy, try again later. It does so every day by itself, too:
+
+   ```sh
+   npm run upkeep -- backup
+   ```
+
+   ```sh
+   rm /tmp/needs.gz
+   ```
+
+**To step back**, empty the table. Every page is again as it was before step 1, a minute later and without a new version. In the database's **Terminal**:
+
+```sh
+psql -U goodplay_owner -d goodplay -c "truncate computer_needs"
+```
+
+Then in upkeep's **Terminal**. With its own copies still there, upkeep would take the empty table for a loss and `/health` would call you. Your file at home stays:
+
+```sh
+rm -f /kept/backups/goodplay/computer-*
+```
+
+A **Rollback** to the version before needs none of this: it doesn't know the table, and the rows can stay. Whoever puts [another catalog](#rarely) in the place of this one does steps 1 to 3 again, unless that one has the rows.
 
 ### Rarely
 

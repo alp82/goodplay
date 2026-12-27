@@ -1,5 +1,5 @@
 import type { Request } from "@playwright/test";
-import { expect, journey, open, type Page, test } from "../support/test.ts";
+import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 const geometry = (page: Page) => page.getByRole("dialog").evaluate((panel) =>
   [panel, ...panel.querySelectorAll("input, label, button:not([role=option]), svg, h2")].map((element) => {
@@ -40,6 +40,94 @@ journey("changing parts keeps the panel still and the names in this browser", ["
   await expect(graphics).toHaveValue(/1060/);
   await page.getByRole("button", { name: "Forget computer" }).click();
   await expect(page.locator(".pc-open[data-picked]")).toHaveCount(0);
+});
+
+/** Says that this is a gaming computer, as somebody does who comes for the first time. */
+async function haveComputer(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Computer", exact: true }).click();
+  await page.getByRole("button", { name: "Gaming PC", exact: true }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Change computer/ })).toBeVisible();
+  await still(page);
+}
+const scrolled = (page: Page) => page.evaluate(() => scrollY);
+/** So many games hang there before anybody reads on. The made-up catalog has some more. */
+const FIRST = 24;
+/** Scrolls until as many games hang there as the page says that it has. */
+async function readToTheEnd(page: Page): Promise<void> {
+  const all = Number((await page.locator(".charts-head output").textContent())!.replaceAll(/\D/g, ""));
+  expect(all).toBeGreaterThan(FIRST);
+  await expect(async () => {
+    await covers(page).last().scrollIntoViewIfNeeded();
+    expect(await covers(page).count()).toBe(all);
+  }).toPass({ timeout: 20_000 });
+  await still(page);
+}
+
+journey("whoever forgets their computer after a reload can still read on", ["charts"], async ({ page }) => {
+  await open(page, "/top-games?sort=name");
+  await haveComputer(page);
+  await page.reload();
+  await page.getByRole("button", { name: /Change computer/ }).click();
+  await page.getByRole("button", { name: "Forget computer" }).click();
+  await expect(page.getByRole("button", { name: "Computer", exact: true })).toBeVisible();
+  await still(page);
+  await readToTheEnd(page);
+});
+
+/** Down to the second batch and into a game there. */
+async function openFarDown(page: Page): Promise<{ id: string; down: number; games: number }> {
+  await open(page, "/top-games?sort=name");
+  await haveComputer(page);
+  await readToTheEnd(page);
+  const cover = covers(page).nth(FIRST + 1);
+  await cover.scrollIntoViewIfNeeded();
+  await still(page);
+  const [id, down, games] = [(await cover.getAttribute("data-game"))!, await scrolled(page), await covers(page).count()];
+  await cover.getByRole("link").first().click();
+  await expect(page.locator(".page:not([data-lies]) .game-head")).toBeVisible();
+  await still(page);
+  return { id, down, games };
+}
+async function isWhereItWas(page: Page, { id, down, games }: { id: string; down: number; games: number }): Promise<void> {
+  await expect(page).toHaveURL(/\/top-games\?sort=name$/);
+  await expect(page.locator(`.brick[data-game="${id}"]`)).toBeInViewport();
+  await expect.poll(async () => Math.abs((await scrolled(page)) - down)).toBeLessThan(40);
+  expect(await covers(page).count()).toBe(games);
+  expect(await page.evaluate(() => JSON.stringify(history.state)), "Nothing of it is in the history").not.toMatch(/graphics|"games"|computer/i);
+}
+
+journey("with a computer the way back over two games leads to the same place in the list", ["charts", "game"], async ({ page }) => {
+  const place = await openFarDown(page);
+  const first = await page.locator(".page:not([data-lies]) h1").textContent();
+  await page.locator(".page:not([data-lies]) .wall .brick:not([inert]) a").first().click();
+  await expect(page.locator(".page:not([data-lies]) h1")).not.toHaveText(first!);
+  await still(page);
+  await page.goBack();
+  await expect(page.locator(".page:not([data-lies]) h1")).toHaveText(first!);
+  await still(page);
+  await page.goBack();
+  await isWhereItWas(page, place);
+});
+
+journey("with a computer the way back leads to the same place on a phone that keeps one page only", ["charts", "game"], async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "deviceMemory", { value: 2 }));
+  const place = await openFarDown(page);
+  await expect(page.locator(".page")).toHaveCount(1);
+  await page.goBack();
+  await isWhereItWas(page, place);
+});
+
+journey("when nothing is found with a computer, one press lets go of a filter as it does without one", ["charts"], async ({ page }) => {
+  await open(page, "/top-games?from=1951&to=1951");
+  const results = page.getByRole("region", { name: "Results" });
+  const usual = await results.locator(".empty-spot").innerText();
+  await haveComputer(page);
+  expect(await results.locator(".empty-spot").innerText()).toBe(usual);
+  await results.getByRole("link", { name: "Without 1951" }).click();
+  await expect(page).toHaveURL(/\/top-games$/);
+  await shows(page, "The best games");
+  await expect(page.locator(".podium").first()).toBeVisible();
 });
 
 test.describe("on the planet", () => {

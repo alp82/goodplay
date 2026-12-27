@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useFetcher, useNavigationType } from "react-router";
 import type { GameCard } from "../../../core/catalog/search.ts";
 import type { Rest } from "../../charts/charts.server.ts";
@@ -26,7 +26,8 @@ let last: Read | null = null;
 /** The list goes on where somebody reads on. `from` is the page that the address itself has. */
 export function useMore(of: string, { page: from, pageCount }: { page: number; pageCount: number }) {
   const { load, data, state } = useFetcher<{ more: Page }>();
-  const end = useRef<HTMLDivElement>(null);
+  // As a state, because with a computer the end is gone, and without it another one comes.
+  const [end, setEnd] = useState<HTMLDivElement | null>(null);
   const isBack = useNavigationType() === "POP";
   const nothing = (): Read => ({ of, pages: [], rest: null });
   const [read, setRead] = useState<Read>(() => (isBack && last?.of === of ? last : nothing()));
@@ -36,10 +37,10 @@ export function useMore(of: string, { page: from, pageCount }: { page: number; p
   if (more && read.of === of && more.of === of && more.page === next) setRead({ of, pages: [...read.pages, more.games], rest: more.rest });
   useEffect(() => void (last = read), [read]);
   useEffect(() => {
-    if (next > pageCount || state !== "idle" || !end.current) return;
+    if (next > pageCount || state !== "idle" || !end) return;
     const watch = new IntersectionObserver(([entry]) => entry?.isIntersecting && void load(`${of}${of.includes("?") ? "&" : "?"}page=${next}`), { rootMargin: AHEAD });
-    watch.observe(end.current);
+    watch.observe(end);
     return () => watch.disconnect();
-  }, [of, next, state, load, pageCount]);
-  return { ...read, end };
+  }, [of, next, state, load, pageCount, end]);
+  return { ...read, end: setEnd };
 }

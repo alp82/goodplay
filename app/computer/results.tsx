@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useNavigationType } from "react-router";
 import { PAGE_SIZE, type CatalogQuery } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { CHARTS } from "../charts/address.ts";
@@ -17,6 +18,8 @@ interface Props {
   query: CatalogQuery;
   isShut?: (game: GameCard) => boolean;
   veil?: (game: GameCard) => ReactNode;
+  /** What stands there when nothing is found. */
+  nobody: ReactNode;
 }
 
 export default function Results(props: Props) {
@@ -27,11 +30,16 @@ export default function Results(props: Props) {
 
 type RequestProps = Props & { path: string };
 
+/** Whoever comes back from a game finds the list as long as it was. */
+let last: { pc: Choice; path: string; batches: Batch[]; rest: Batch[] } | null = null;
+
 function useBatches({ pc, query, path }: RequestProps) {
-  const [batches, show] = useState<Batch[]>([]);
-  const [rest, unscored] = useState<Batch[]>([]);
+  const isBack = useNavigationType() === "POP";
+  const [before] = useState(() => (isBack && last?.path === path && last.pc === pc ? last : null));
+  const [batches, show] = useState<Batch[]>(before?.batches ?? []);
+  const [rest, unscored] = useState<Batch[]>(before?.rest ?? []);
   const [failed, fail] = useState(false);
-  const [next, load] = useState(0);
+  const [next, load] = useState(Math.max(0, batches.length + rest.length - 1));
   const end = useRef<HTMLDivElement>(null);
   const start = (query.page - 1) * PAGE_SIZE;
   const best = query.sort === "best";
@@ -39,6 +47,7 @@ function useBatches({ pc, query, path }: RequestProps) {
   const done = behind && (!best || rest.at(-1)?.more === false);
   const count = batches.length + rest.length;
   const offset = (behind ? 0 : start) + (behind ? rest : batches).length * PAGE_SIZE;
+  useEffect(() => void (last = { pc, path, batches, rest }), [pc, path, batches, rest]);
   useEffect(() => {
     if (done || failed) return;
     if (count > next) {
@@ -60,7 +69,7 @@ function useBatches({ pc, query, path }: RequestProps) {
 }
 
 function Sorted(props: RequestProps) {
-  const { query, isShut, veil } = props;
+  const { query, isShut, veil, nobody } = props;
   const { batches, rest, start, best, failed, fail, done, count, next, load, end } = useBatches(props);
   const numbered = best || query.sort === "popular";
   const podium = numbered && start === 0 ? PODIUM : 0;
@@ -75,7 +84,7 @@ function Sorted(props: RequestProps) {
     {batches.map(({ games }, i) => wall(games.slice(i ? 0 : podium), "pc" + i, start + i * PAGE_SIZE + (i ? 0 : podium) + 1))}
     {!!rest[0]?.games.length && <h2 className="charts-rest">Without a complete score</h2>}
     {rest.map(({ games }, i) => wall(games, "pc-rest" + i))}
-    {done && !rest[0]?.games.length && !batches[0]?.games.length && <p>No games found</p>}
+    {done && !rest[0]?.games.length && !batches[0]?.games.length && nobody}
     <div ref={end}>
       {failed ? <button className="button pc-next" onClick={() => fail(false)}>Try again</button> :
         !done && (count === next ? <output>Finding games…</output> : <button className="button pc-next" onClick={() => load(count)}>More games</button>)}

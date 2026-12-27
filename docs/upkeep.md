@@ -36,7 +36,7 @@ The numbers are in [`core/upkeep/schedule.ts`](../core/upkeep/schedule.ts).
 
 ## Computer needs
 
-Upkeep backs up the answers daily. It never starts a writer. When importing the first set, make the [backups](#backups) with the old version before changing the checkout. Then on the new version run [the computer needs migration](../core/db/migrations/026_computer_needs.sql), restore the complete file with separate editions and back up the result.
+Upkeep backs up the answers daily. It never starts a writer. On a server follow [going-online.md](going-online.md#what-the-games-need-once). At home, when importing the first set, make the [backups](#backups) with the old version before changing the checkout. Then on the new version run [the computer needs migration](../core/db/migrations/026_computer_needs.sql), restore the complete file with separate editions and back up the result.
 
 ```sh
 npm run db:migrate

@@ -24,7 +24,6 @@ test("families and partial names keep desktop and laptop models separate", () =>
   expect(family("Intel Arc 7-Core")).toBe("Intel built-in");
   expect(family("AMD Radeon RX Vega 56")).toBe("Radeon RX Vega");
   expect(family("AMD Ryzen 7 7800X3D")).toBe("AMD Ryzen 7000");
-  expect(family("Apple M2")).toBe("Apple");
   expect([...groupsFor(0, "Iris").keys()]).toEqual(["Intel built-in"]);
   expect(groupsFor(0, "1060").get("GeForce GTX 10")?.length).toBeGreaterThan(1);
   expect(groupsFor(1, "i5 8265").size).toBe(1);

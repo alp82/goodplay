@@ -1,8 +1,9 @@
-import { PAGE_SIZE } from "../../core/catalog/query.ts";
+import { type CatalogQuery, LAST_PAGE, PAGE_SIZE } from "../../core/catalog/query.ts";
 import { catalogHint } from "../../core/catalog/search.ts";
 import { JSON_BYTES } from "../body.ts";
 import { CHARTS } from "../charts/address.ts";
-import { readComputer, readNeeds } from "../../core/computer/index.ts";
+import { bothParts, findScored, findUnscored } from "../charts/charts.server.ts";
+import { type Computer, readComputer, readNeeds } from "../../core/computer/index.ts";
 import { sql } from "../database.server.ts";
 import { readJson } from "../read-json.server.ts";
 import { findWished } from "../wished.server.ts";
@@ -12,6 +13,17 @@ const headers = { "Cache-Control": "private, no-store" };
 const reply = (value: unknown) => Response.json(value, { headers });
 const refuse = (status: number) => new Response(null, { status, headers });
 export const loader = () => refuse(405);
+
+/** The same games as without a computer. Only a list of the best has a second part. */
+async function pageOf(query: CatalogQuery, isRest: boolean, request: Request, computer: Computer) {
+  if (query.sort !== "best") return findWished(query, request, { computer, withPlaces: false });
+  if (isRest) {
+    const unscored = await findUnscored(query, request, { computer });
+    return unscored.without ? { ...unscored, games: [] } : unscored;
+  }
+  const scored = await findScored(query, request, { computer });
+  return scored.without ? bothParts(scored, await findUnscored({ ...query, page: 1 }, request, { computer })).found : scored;
+}
 
 export async function action({ request, params, url }: Route.ActionArgs) {
   try {
@@ -23,15 +35,11 @@ export async function action({ request, params, url }: Route.ActionArgs) {
     const hint = (id: number) => catalogHint(needs.get(id), pc);
     if (params.what === "game") return reply(hint(Number(url.searchParams.get("id"))));
     const query = CHARTS.read(url.searchParams);
-    const best = query.sort === "best";
-    const rest = best && url.searchParams.has("rest");
     const start = Number(url.searchParams.get("offset"));
-    if (!Number.isSafeInteger(start) || start < 0 || start % PAGE_SIZE !== 0) return refuse(400);
     const page = 1 + start / PAGE_SIZE;
-    const found = await findWished({ ...query, page, ...(rest && { sort: query.text ? "relevance" : "popular" }) }, request,
-      { computer: pc, withPlaces: false, ...(best && { scored: !rest }) });
-    const games = rest && found.without ? [] : found.games;
-    return reply({ games: games.map((game) => ({ ...game, hint: hint(game.id) })), more: games.length === PAGE_SIZE && (page < found.pageCount || found.hasMoreThanTotal) });
+    if (!Number.isSafeInteger(page) || page < 1 || page > LAST_PAGE) return refuse(400);
+    const { games, pageCount } = await pageOf({ ...query, page }, url.searchParams.has("rest"), request, pc);
+    return reply({ games: games.map((game) => ({ ...game, hint: hint(game.id) })), more: games.length === PAGE_SIZE && page < pageCount });
   } catch {
     return refuse(503);
   }

@@ -2,6 +2,7 @@ import { bestOfYears, countLeft, sceneOf, type YearBest } from "../../core/catal
 import type { FilterOptions } from "../../core/catalog/overview.ts";
 import { canBeUnknown, type CatalogQuery, looksFor } from "../../core/catalog/query.ts";
 import { cardsOf, type GameCard } from "../../core/catalog/search.ts";
+import type { FoundPage } from "../../core/find/index.ts";
 import { visitorOf } from "../calculating/ask.server.ts";
 import { sql } from "../database.server.ts";
 import { findWished, gamesThatFeel, hasMoreThatFeel } from "../wished.server.ts";
@@ -32,6 +33,18 @@ export async function chosenFeel({ words, feel }: Pick<CatalogQuery, "words" | "
   return { words: chosenWords(words), feeling: feel ? feelingOf(feel, await namesIn(feel)) : "" };
 }
 
+type Lists = Omit<NonNullable<Parameters<typeof findWished>[2]>, "scored">;
+/** Only games with a complete score. When there are none, it lets go of something that was asked for. */
+export const findScored = (query: CatalogQuery, request: Request, how: Lists = {}) => findWished(query, request, { withPlaces: false, ...how, scored: true });
+/** All the others, the best known first. */
+export const findUnscored = (query: CatalogQuery, request: Request, how: Lists = {}) => findWished({ ...query, sort: query.text ? "relevance" : "popular" }, request, { withPlaces: false, ...how, scored: false });
+
+/** Both parts of the best games. Letting go of something that was asked for is the last way out, and with games in the rest nobody needs it. */
+export function bothParts(scored: Omit<FoundPage, "placed">, unscored: FoundPage | null) {
+  const rest = restOf(unscored);
+  return { found: scored.without !== null && rest.total > 0 ? { ...scored, games: [], total: 0, hasMoreThanTotal: false, pageCount: 0, without: null } : scored, rest };
+}
+
 /**
  * What Charts show for a query. Among the best ones stand only games with a
  * complete score. The others that somebody asked for come behind the last of
@@ -42,17 +55,15 @@ export async function readCharts(query: CatalogQuery, options: FilterOptions, re
   const isStart = query.page === 1;
   const mayAsk = isStart && canBeUnknown(query.play);
   const [{ placed: _, ...scored }, unscored, years, others, feels, all, isCut] = await Promise.all([
-    findWished(query, request, { withPlaces: false, ...(isBest && { scored: true }) }),
-    isBest ? findWished({ ...query, sort: query.text ? "relevance" : "popular", page: 1 }, request, { withPlaces: false, scored: false }) : null,
+    isBest ? findScored(query, request) : findWished(query, request, { withPlaces: false }),
+    isBest ? findUnscored({ ...query, page: 1 }, request) : null,
     isStart ? readYears(query, request) : [],
     mayAsk ? findWished({ ...query, perhaps: !query.perhaps }, request, { withPlaces: false }) : null,
     chosenFeel(query),
     looksFor(query) ? null : countLeft(sql, query),
     hasMoreThatFeel(query, visitorOf(request)),
   ]);
-  const rest = restOf(unscored);
-  // Letting go of something that was asked for is the last way out, and with games in the rest nobody needs it.
-  const found = scored.without !== null && rest.total > 0 ? { ...scored, games: [], total: 0, hasMoreThanTotal: false, pageCount: 0, without: null } : scored;
+  const { found, rest } = bothParts(scored, unscored);
   const isLast = query.page >= found.pageCount;
   const [first] = found.games;
   return {
@@ -64,7 +75,7 @@ export async function readCharts(query: CatalogQuery, options: FilterOptions, re
   };
 }
 
-type Read = Awaited<ReturnType<typeof findWished>> | null;
+type Read = FoundPage | null;
 const restOf = (read: Read): Rest => (read?.without === null ? { games: read.games, total: read.total, hasMoreThanTotal: read.hasMoreThanTotal } : NO_REST);
 const someOf = (read: Read) => (read?.without === null && read.total > 0 ? { total: read.total, hasMoreThanTotal: read.hasMoreThanTotal } : null);
 

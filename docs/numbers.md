@@ -91,7 +91,7 @@ Separate platform grades and numbers count together for one magazine. A range su
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `PAGE_SIZE` | 24 | Fills a wall, and pages stay quick | catalog |
-| `COUNT_LIMIT` | 10_000 | Nobody pages further, and a filter gets there faster | bench |
+| `COUNT_LIMIT` | 10_000 | Nobody pages further, also not with a computer, and a filter gets there faster | bench, computer-lists |
 | `MAX_TEXT` | 100 | Longer than any name that somebody types | nobody |
 | `MOST_WORDS` | 6 | Words of the planet of words at once. With more hardly any game is left, and the title is a paragraph | eye |
 

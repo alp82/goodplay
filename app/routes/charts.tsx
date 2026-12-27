@@ -89,6 +89,13 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
       </>
     )} />
   );
+  const nobody = (
+    <EmptySpot>
+      <h2>Nobody here but a ghost</h2>
+      <WithoutFilters query={query} options={options} feels={feels} address={CHARTS} />
+      <p><Link to={withSide(CHARTS.base, side)} className="button">The best of all games</Link></p>
+    </EmptySpot>
+  );
   return (
     <main id="content" data-place="Top games" className="charts">
       <PageHead title={title} description={listDescription(title, side)} path={first ? plainPath(query) : null} />
@@ -109,7 +116,7 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
             </div>
           </header>
           <Years years={years} at={wish.query.from !== null && wish.query.from === wish.query.to ? wish.query.from : null} isAll={wish.query.from === null && wish.query.to === null} isShut={(id) => veil?.isShut(id) ?? false} to={(year) => to({ from: year, to: year })} />
-          {pc ? <Results pc={pc} query={query} isShut={isShut} veil={veiled} /> : <section data-one-row="" aria-label="Results" aria-busy={isBusy}>
+          {pc ? <Results pc={pc} query={query} isShut={isShut} veil={veiled} nobody={nobody} /> : <section data-one-row="" aria-label="Results" aria-busy={isBusy}>
             {onPodium > 0 && first && <Podium games={found.games.slice(0, onPodium)} side={side} isShut={isShut} veil={veiled} />}
             {wallOf(found.games.slice(onPodium), "charts", isInOrder ? (query.page - 1) * PAGE_SIZE + onPodium + 1 : null)}
             {more.pages.map((games, at) => wallOf(games, `charts-${at}`, isInOrder ? (query.page + at) * PAGE_SIZE + 1 : null))}
@@ -117,13 +124,7 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
             <noscript><Pages page={query.page} count={found.pageCount} more={found.hasMoreThanTotal} to={(page) => CHARTS.write({ ...query, page })} /></noscript>
             {rest.games.length > 0 && <h2 className="charts-rest">Without a complete score</h2>}
             {wallOf(rest.games, "charts-rest", null)}
-            {found.games.length === 0 && rest.games.length === 0 && (
-              <EmptySpot>
-                <h2>Nobody here but a ghost</h2>
-                <WithoutFilters query={query} options={options} feels={feels} address={CHARTS} />
-                <p><Link to={withSide(CHARTS.base, side)} className="button">The best of all games</Link></p>
-              </EmptySpot>
-            )}
+            {found.games.length === 0 && rest.games.length === 0 && nobody}
           </section>}
         </div>
       </Hung>

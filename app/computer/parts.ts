@@ -20,7 +20,6 @@ export function readChoice(value: unknown): Choice | null {
 }
 
 export function family(name: string): string {
-  if (/^Apple/.test(name)) return "Apple";
   const card = name.match(/GeForce (RTX|GTX) (\d{2})\d{2}/);
   if (card) return "GeForce " + card[1] + " " + card[2];
   const older = name.match(/GeForce GTX (\d)\d{2}/);
