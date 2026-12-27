@@ -34,7 +34,8 @@ class Storage implements Keeper {
   readonly tabs = new Set<OwnList>();
   isFull = false;
   // A sleeping tab can miss both the notification and changes to its local
-  // view of the keys. A turn starts from the shared copy even then.
+  // view of the keys. Here a turn sees the shared copy. In Firefox and WebKit
+  // even a tab holding the lock can sometimes read an older copy.
   readonly behind = new Map<OwnList, Map<string, string>>();
   delay(tab: OwnList, stale: boolean) {
     this.tabs.delete(tab);
@@ -530,6 +531,50 @@ describe("two devices", () => {
 });
 
 describe("two tabs at once", () => {
+  test("a joining tab can still rate after the other tab finishes that visit", async () => {
+    const device = new Device();
+    device.account = me;
+    device.list.join();
+    const other = device.open();
+    expect(other.list.state.link?.is).toBe("joining");
+    device.storage.delay(other.list, false);
+    await device.sync();
+    other.list.say(TUNIC, "loved");
+    await other.sync.now();
+    expect(await stored()).toEqual({ 3: "loved" });
+  });
+
+  test("Undo in an old tab cannot take back the next person's identical word", async () => {
+    const device = new Device(), next = await newAccount();
+    await device.signIn(me);
+    const other = device.open();
+    other.list.say(HADES, "loved");
+    await other.sync.now();
+    device.storage.delay(other.list, false);
+    device.list.leave("out");
+    await device.signIn(next);
+    device.list.say(HADES, "loved");
+    await device.sync();
+    await other.list.undo();
+    await other.sync.now();
+    expect(other.list.state.link).toMatchObject({ account: next });
+    expect(await stored(next)).toEqual({ 2: "loved" });
+  });
+
+  test("Undo follows a queued press even while a Steam removal note is showing", async () => {
+    const gate = Promise.withResolvers<void>();
+    const storage = new Storage();
+    const tab = new OwnList(() => storage, (change) => gate.promise.then(change));
+    const back = vi.fn<() => Promise<boolean>>(async () => true);
+    tab.library({ revision: 1, games: [] }, { says: "Removed Steam games", back });
+    const press = tab.say(HADES, "loved");
+    const undo = tab.undo();
+    gate.resolve();
+    await Promise.all([press, undo]);
+    expect(back).not.toHaveBeenCalled();
+    expect(tab.state.form.games).toEqual([]);
+  });
+
   test("two offline ratings survive a delayed storage update and a reload", async () => {
     const device = new Device();
     await device.signIn(me);

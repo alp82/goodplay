@@ -5,9 +5,43 @@ import { forget } from "./remembered.ts";
 
 export const ownerOf = (link: Link | null) => link?.is === "in" ? (link.visit ?? link.account) : (link?.is ?? "guest");
 
-/** The one list of this page. Every tab reads and writes the same entries of the browser's storage, see `list.ts`. */
+/** A suspended tab can hold the lock until it wakes. Give it half a second. */
+const LOCK_WAIT = 500;
 const locks = typeof window !== "undefined" && navigator.locks;
-export const ownList = new OwnList(() => localStorage, locks ? (change) => locks.request("goodplay.taste", change) : undefined);
+let stalled = false;
+
+function turn<T>(change: () => T) {
+  if (!locks || stalled) return change();
+  return new Promise<T>((resolve, reject) => {
+    let ran = false;
+    const run = () => {
+      if (ran) return;
+      ran = true;
+      clearTimeout(timer);
+      try {
+        resolve(change());
+      } catch (error) {
+        reject(error);
+      }
+    };
+    const timer = setTimeout(() => {
+      stalled = true;
+      run();
+    }, LOCK_WAIT);
+    // A late grant lets the next press take its turn again.
+    const ready = () => {
+      stalled = false;
+      run();
+    };
+    try {
+      void locks.request("goodplay.taste", ready).catch(ready);
+    } catch {
+      ready();
+    }
+  });
+}
+
+export const ownList = new OwnList(() => localStorage, turn);
 
 const listeners = new Set<() => void>();
 const notify = () => {

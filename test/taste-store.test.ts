@@ -31,6 +31,51 @@ async function open() {
 const [celeste, rust] = [{ id: 7, name: "Celeste" }, { id: 9, name: "Rust" }];
 const said = ({ games }: TasteForm) => games.map(({ id, verdict }) => [id, verdict]);
 
+describe("taking turns", () => {
+  async function withLock(request: unknown) {
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("navigator", { locks: { request } });
+    await open();
+  }
+
+  test("a refused lock still lets the page keep a word", async () => {
+    await withLock(() => Promise.reject(new DOMException("blocked", "SecurityError")));
+    isFull = true;
+    await store.ownList.say(celeste, "loved");
+    expect(store.ownList.state.lost).toBe(true);
+    expect(said(store.formNow())).toEqual([[7, "loved"]]);
+  });
+
+  test("a stopped tab costs half a second once, and a late grant changes nothing", async () => {
+    let grant = () => {};
+    await withLock((_name: string, run: () => void) => new Promise<void>((done) => {
+      grant = () => { run(); done(); };
+    }));
+    vi.useFakeTimers();
+    try {
+      const change = vi.fn<() => boolean>(() => true);
+      const first = store.ownList.turn(change);
+      await vi.advanceTimersByTimeAsync(499);
+      expect(change).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(change).toHaveBeenCalledTimes(1);
+      expect(await first).toBe(true);
+      expect(await store.ownList.turn(change)).toBe(true);
+      grant();
+      expect(change).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("an error inside the lock propagates without repeating the change", async () => {
+    await withLock(async (_name: string, run: () => void) => run());
+    const change = vi.fn<() => never>(() => { throw new Error("failed change"); });
+    await expect(store.ownList.turn(change)).rejects.toThrow("failed change");
+    expect(change).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("what somebody says", () => {
   test("is kept in this browser, with the name", async () => {
     store.sayWord(celeste, "loved");
