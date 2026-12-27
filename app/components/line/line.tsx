@@ -1,4 +1,5 @@
 import { ComputerChoice } from "../../computer/lazy";
+import { choose as chooseComputer, useComputer } from "../../computer/store.ts";
 import { lazy, type ReactNode, type Ref } from "react";
 import { Form } from "react-router";
 import type { FilterOptions } from "../../../core/catalog/overview.ts";
@@ -47,7 +48,8 @@ export function Line({ ref, found, text, wish, options, feels, address, onTry = 
   const { Panel, bring } = usePanel();
   const slots = slotsFor(query, found, options);
   const words = chosenNow(query, feels);
-  const isAsked = text !== "" || words.length > 0 || slots.some(({ chosen }) => chosen);
+  const hasComputer = useComputer() !== null;
+  const isAsked = hasComputer || text !== "" || words.length > 0 || slots.some(({ chosen }) => chosen);
   const choose = (change: Partial<CatalogQuery>, replaces: string | undefined) => {
     onChoose();
     ask(replaces === undefined ? change : { ...change, text: replaces });
@@ -61,7 +63,7 @@ export function Line({ ref, found, text, wish, options, feels, address, onTry = 
         </label>
         <Field text={text} wish={wish} />
         <div className="line-slots" onPointerEnter={bring} onFocus={bring}>
-          <ComputerChoice fixed={address !== CHARTS} />
+          <ComputerChoice />
           <WordsSlot query={query} chosen={words} isTooMuch={found.without?.what === "words"} onTry={onTry} onChoose={(change: Change) => {
             onChoose();
             ask(change);
@@ -78,7 +80,10 @@ export function Line({ ref, found, text, wish, options, feels, address, onTry = 
           ))}
         </div>
         {isAsked && (
-          <button type="button" className="line-all" aria-label="Let go of everything" onClick={() => choose({ text: "", genre: null, theme: null, platform: null, from: null, to: null, score: null, play: null, words: null, feel: null }, undefined)}>
+          <button type="button" className="line-all" aria-label="Let go of everything" onClick={() => {
+            chooseComputer(null);
+            choose({ text: "", genre: null, theme: null, platform: null, from: null, to: null, score: null, play: null, words: null, feel: null }, undefined);
+          }}>
             <Icon name="close" />
           </button>
         )}

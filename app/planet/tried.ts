@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { type CatalogQuery, changed, writeCatalogQuery } from "../../core/catalog/query.ts";
-import { askCatalog } from "../components/line/ask.ts";
+import type { Choice } from "../computer/parts.ts";
+import { bringFound } from "./bring-found.ts";
 import type { PlanetGround } from "./stage";
 
 type Tried = PlanetGround;
@@ -12,8 +13,8 @@ const KEPT = 40;
 /** What was chosen stays for so long, until the page says the same. */
 const COMES = 3_000;
 
-/** What a choice would leave, for as long as somebody points at it. `path` is the address of what the page shows. */
-export function useTried(query: CatalogQuery, path: string): { tried: Tried | null; onTry: (change: Partial<CatalogQuery> | null) => void; onChoose: () => void } {
+/** What a choice would leave, for as long as somebody points at it. `path` is the address of what the page shows, and `pc` the computer that it is for. */
+export function useTried(query: CatalogQuery, path: string, pc: Choice | null): { tried: Tried | null; onTry: (change: Partial<CatalogQuery> | null) => void; onChoose: () => void } {
   const [tried, setTried] = useState<{ answer: Tried; path: string } | null>(null);
   const waits = useRef<ReturnType<typeof setTimeout>>(undefined);
   const asked = useRef(new Map<string, Promise<Tried | null>>());
@@ -27,17 +28,18 @@ export function useTried(query: CatalogQuery, path: string): { tried: Tried | nu
     const own = (turn.current += 1);
     waits.current = setTimeout(() => {
       if (!change) return setTried(null);
-      const address = `/games/found?${writeCatalogQuery(changed(query, change))}`;
+      const address = `?${writeCatalogQuery(changed(query, change))}`;
+      const key = `${pc?.parts.join() ?? ""} ${address}`;
       const known = asked.current;
       if (known.size > KEPT) known.clear();
-      const answers = known.get(address) ?? askCatalog<Tried | null>(address).catch(() => null);
-      known.set(address, answers);
+      const answers = known.get(key) ?? bringFound(address, pc).catch(() => null);
+      known.set(key, answers);
       void answers.then((answer) => {
-        if (!answer) known.delete(address);
+        if (!answer) known.delete(key);
         else if (turn.current === own) setTried({ answer, path });
       });
     }, change ? STAYS : LEAVES);
-  }, [query, path]);
+  }, [query, path, pc]);
   const onChoose = useCallback(() => {
     clearTimeout(waits.current);
     turn.current += 1;

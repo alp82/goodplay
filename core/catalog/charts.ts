@@ -70,13 +70,13 @@ export interface Left {
   /** There are more, but nobody counted them. */
   isMore: boolean;
 }
-export async function countLeft(sql: Database, query: CatalogQuery, { only = null }: Pick<Beside, "only"> = {}, today = new Date()): Promise<Left> {
+export async function countLeft(sql: Database, query: CatalogQuery, { only = null, forPc = false }: Pick<Beside, "only" | "forPc"> = {}, today = new Date()): Promise<Left> {
   // The last rebuild has counted all of them.
-  if (only === null && !looksFor(query)) {
+  if (only === null && !forPc && !looksFor(query)) {
     const [all] = await sql<{ count: number }[]>`select games as count from catalog_counts`;
     return { count: all?.count ?? 0, isMore: false };
   }
-  const { where, mostGames } = await readFilters(sql, { ...query, text: "", sort: "popular" }, { only }, today);
+  const { where, mostGames } = await readFilters(sql, { ...query, text: "", sort: "popular" }, { only, forPc }, today);
   if (mostGames === 0) return { count: 0, isMore: false };
   const [counted] = await sql<{ count: number }[]>`select count(*)::int as count from (select from catalog c where ${where} limit ${COUNT_LIMIT + 1}) counted`;
   const count = counted?.count ?? 0;
@@ -91,7 +91,7 @@ export async function countForPc(sql: Database): Promise<number> {
 }
 
 /** Which of these games a query lets through. Its order and its text say nothing about that. */
-export async function passing(sql: Database, query: CatalogQuery, ids: number[], today = new Date()): Promise<number[]> {
-  const { where } = await readFilters(sql, { ...query, text: "", sort: "popular" }, { only: ids }, today);
+export async function passing(sql: Database, query: CatalogQuery, ids: number[], { forPc = false, today = new Date() }: Pick<Beside, "forPc"> & { today?: Date } = {}): Promise<number[]> {
+  const { where } = await readFilters(sql, { ...query, text: "", sort: "popular" }, { only: ids, forPc }, today);
   return (await sql<{ id: number }[]>`select c.game_id as id from catalog c where ${where}`).map(({ id }) => id);
 }

@@ -17,7 +17,11 @@ const waits = (time: number, signal: AbortSignal) =>
 
 /** Whoever goes on the planet has it in front of them, whatever the server says. So it asks again until there is an answer, or somebody goes elsewhere. */
 export async function askQuietly<Answer>(ask: () => Promise<Answer>, signal: AbortSignal): Promise<Answer> {
-  if (!document.querySelector("[data-planet] .word-planet")) return ask();
+  return document.querySelector("[data-planet] .word-planet") ? asksUntil(ask, signal) : ask();
+}
+
+/** The same wherever somebody is. */
+export async function asksUntil<Answer>(ask: () => Promise<Answer>, signal: AbortSignal): Promise<Answer> {
   for (let time = AGAIN; ; time = Math.min(time * 2, AT_MOST)) {
     try {
       return await ask();

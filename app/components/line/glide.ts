@@ -25,6 +25,6 @@ export function glideAside(): void {
     before.clear();
     if (isCalm.matches) return;
     for (const slot of document.querySelectorAll<HTMLElement>(".line-slots > *")) before.set(slot, slot.offsetLeft);
-    for (const line of document.querySelectorAll(".line")) changes.observe(line, { subtree: true, childList: true, characterData: true, attributeFilter: ["data-on", "data-picked"] });
+    for (const line of document.querySelectorAll(".line")) changes.observe(line, { subtree: true, childList: true, characterData: true, attributeFilter: ["data-on"] });
   }, true);
 }

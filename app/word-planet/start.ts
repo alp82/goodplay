@@ -10,7 +10,7 @@ import { type Effects, playLater } from "./effects/later.ts";
 import { hearAll, Hints } from "./hints.ts";
 import { hitAt, placeOf } from "./hits.ts";
 import { INK_FILES } from "./files.ts";
-import { Left } from "./left.ts";
+import { Left, type Wanted } from "./left.ts";
 import { Lens } from "./lens.ts";
 import lettersFile from "./letters.json";
 import { type Label, Moments } from "./moments.ts";
@@ -61,8 +61,8 @@ export interface Stand extends Ground, Below {
   place: Place | null;
   at: string[];
   group: string | null;
-  /** Which games may stand there, as an address says it. "" is all of them. */
-  filter: string;
+  /** Which games may stand there. */
+  wanted: Wanted;
   effects: Effects;
 }
 /** A word that is open or a moon, in its own words and color. */
@@ -101,8 +101,8 @@ export interface WordPlanet {
   startOver(): void;
   /** Shows all that is hidden, or hides it again. */
   lift(): void;
-  /** Only these games stand there from now on, said as in an address. */
-  only(filter: string): Promise<void>;
+  /** Only these games stand there from now on. */
+  only(wanted: Wanted): Promise<void>;
   /** These words stand in the sentence, so they shine. */
   light(addresses: string[]): void;
   resize(line: Below): void;
@@ -201,14 +201,14 @@ export async function startWords(stand: Stand, page: Page): Promise<WordPlanet> 
   return withWorkers(gl, (workers) => buildWords(stand, page, gl, workers));
 }
 
-async function buildWords({ element, plate, button, arrows, file, map, place, at, group, filter: first, bottom, line, effects }: Stand, page: Page, gl: WebGL2RenderingContext, workers: Worker[]): Promise<WordPlanet> {
+async function buildWords({ element, plate, button, arrows, file, map, place, at, group, wanted: first, bottom, line, effects }: Stand, page: Page, gl: WebGL2RenderingContext, workers: Worker[]): Promise<WordPlanet> {
   const letters = lettersFile as unknown as LettersFile;
   const left = new Left({ element, map, onOther: page.onOther });
   const [bytes, ink, , answer] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), bringInk(workers[0]!, letters, INK_FILES), buildAhead(gl, FIRST_PROGRAMS), left.first(first)]);
   const book = left.begins(first, answer, new Book(readWordFile(bytes), left.wall));
   const { play, drawn, nearer } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, { bottom, line });
   const { moments, veil, secrets, glass, landing } = play;
-  const lens = new Lens(play, plate, page.onShow);
+  const lens = new Lens(play, plate, (game) => page.onShow(game && (scene.isAtWall ? game : { ...game, hint: null })));
   const choice = choices(book, (game, hit) => {
     if (!element.isConnected) return;
     below.opens(hit);

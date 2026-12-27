@@ -24,7 +24,7 @@ const FADES = 200;
 /** Seen from the side, a planet's names are read from left to right. */
 const UPRIGHT = 0.6;
 
-type Side = Pick<View, "lat" | "lon">;
+type Side = Pick<View, "lat" | "lon"> & { front?: number };
 
 /** Flies: turns what hands, wheels and keys do into where one is, and has everything drawn. */
 export class Pilot {
@@ -175,11 +175,11 @@ export class Pilot {
     return this.#sides.get(this.globe.crowd.found ?? []) ?? null;
   }
 
-  /** Everybody goes to where they belong: what was found becomes a planet of its own, and with null all of them go home. `isAtOnce` is for whoever has just come. */
-  find(found: readonly number[] | null, { isAtOnce = false, side }: { isAtOnce?: boolean; side?: Side | null } = {}): void {
+  /** Everybody goes to where they belong: what was found becomes a planet of its own, and with null all of them go home. `isAtOnce` is for whoever has just come. So many of the first ones hang together in `front`. */
+  find(found: readonly number[] | null, { isAtOnce = false, side, front }: { isAtOnce?: boolean; side?: Side | null; front?: number } = {}): void {
     const { globe } = this;
     const { width, height, view, crowd } = globe;
-    const own = side ?? (found && this.#sides.get(found)) ?? { lat: view.lat, lon: view.lon };
+    const own = { front, ...(side ?? (found && this.#sides.get(found)) ?? { lat: view.lat, lon: view.lon }) };
     if (found) this.#sides.set(found, own);
     crowd.send(found, globe, { wide: width - this.#room.right, tall: height - this.#room.top - this.#room.bottom, high: this.whole, ...own }, isAtOnce || this.#isStill);
     this.#byItself.stop();

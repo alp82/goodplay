@@ -169,7 +169,7 @@ test.describe("before a short list", () => {
       const games = (await response.json()) as { id: number }[];
       await route.fulfill({ response, json: Array.from({ length: 60 }, (_, at) => ({ ...games[at % games.length]!, id: 900_000 + at, place: null })) });
     });
-    await open(page, "/feel/a-second-game-inside/knowledge-that-opens-doors");
+    await open(page, "/feel/farming/fishing");
     await planetIsThere(page);
     await expect(waits(page)).toHaveCount(2);
     const high = async () => (await page.locator(".line").boundingBox())!.height;

@@ -34,6 +34,8 @@ export interface PlanetGround {
   found: string | null;
   /** The places of the best matches, the best first. */
   first: number[];
+  /** These first ones hang together in front, however many were found. */
+  hasFront?: boolean;
   start: { lat: number; lon: number };
 }
 /** The same for an address. */
@@ -67,8 +69,8 @@ function hangingInMiddle(stage: HTMLElement, room: Room, { image, tall }: { imag
   return { image, left: size.width * (0.5 + aside) - pixels * 0.375, top: size.height * (0.5 + down) - pixels / 2, width: pixels * 0.75 };
 }
 
-/** All games on a planet, alike ones together. It fills the window, and `line` lies on its lower edge. */
-export function Stage({ data: asked, tried, line }: { data: PlanetData; tried: PlanetGround | null; line: RefObject<HTMLElement | null> }) {
+/** All games on a planet, alike ones together. It fills the window, and `line` lies on its lower edge. `waits`: what was found for somebody's computer is still on its way. */
+export function Stage({ data: asked, waits, tried, line }: { data: PlanetData; waits: boolean; tried: PlanetGround | null; line: RefObject<HTMLElement | null> }) {
   // The programs that draw it come first, and would ask for it only then.
   preload(asked.file, { as: "fetch", crossOrigin: "anonymous" });
   const [newest, asks] = useNewest(asked);
@@ -91,7 +93,7 @@ export function Stage({ data: asked, tried, line }: { data: PlanetData; tried: P
   // It comes before all others that read from it.
   useLayoutEffect(() => void (now.current = { search, data, cameBack, asks, opens }));
   // Whoever points at a choice sees what that would leave.
-  const { found, first } = tried?.file === data.file ? tried : data;
+  const { found, first, hasFront } = tried?.file === data.file ? tried : data;
 
   const open = useCallback((card: GameCard, hanging: Hanging, beside: Beside[]) => {
     if (!stage.current?.isConnected || !planetNow.current) return;
@@ -185,7 +187,11 @@ export function Stage({ data: asked, tried, line }: { data: PlanetData; tried: P
   useMissing(planet, tried !== null && tried.file !== data.file, asks);
 
   const from = cameBack || turned > 0 ? search : null;
-  useEffect(() => planet?.show({ found, first }, from), [planet, found, first, from]);
+  // Whoever comes back finds the planet where it was as soon as it is known what hung there, and not all of it before that.
+  const comesLater = waits && from !== null && found === null;
+  useEffect(() => {
+    if (!comesLater) planet?.show({ found, first, hasFront }, from);
+  }, [planet, found, first, hasFront, from, comesLater]);
   useAnew(() => planet?.pilot.startOver({ ...data.start, high: planet.pilot.whole }));
   return (
     <div className="planet" ref={stage}>

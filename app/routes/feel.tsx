@@ -6,6 +6,8 @@ import { ENOUGH_LOVED } from "../../core/taste/verdicts.ts";
 import { calculateForPage, visitorOf } from "../calculating/ask.server.ts";
 import { CHARTS } from "../charts/address.ts";
 import { useAnew } from "../components/anew.ts";
+import type { Choice } from "../computer/parts.ts";
+import { useForComputer } from "../computer/use-for.ts";
 import { Credits } from "../components/credits";
 import { Begin } from "../components/feel/begin";
 import { FeelLine } from "../components/feel/feel-line";
@@ -25,7 +27,7 @@ import { HOME, SEARCH } from "../feel/path.ts";
 import { readChoices } from "../feel/platforms.server.ts";
 import { amongParams, EMPTY_MIX, forMe, isEmptyMix, type Mix, mixPart, mixPath, readAmong, readMix, wishText, withoutGame, withoutWish } from "../feel/query.ts";
 import { canGuess } from "../feel/riddle.server.ts";
-import { CanFly } from "../planet/can-fly";
+import { CanFly, useCanFly } from "../planet/can-fly";
 import { OnGround, usePlanet } from "../planet/on-ground";
 import { askOnce } from "../taste/ask.ts";
 import { formNow } from "../taste/store.ts";
@@ -159,13 +161,36 @@ function useShared({ shared }: Data): NonNullable<Data["shared"]> {
   return first ?? shared ?? { options: { genres: [], themes: [], platforms: [] }, guesses: false, ground: null };
 }
 
+type Mine = Pick<Data, "left"> & Partial<Pick<Data, "games" | "pageCount">>;
+
+/** With a computer other games are left. Those of the list are only asked for where it is seen. */
+function useForMine(page: Data, isOnGround: boolean): Data {
+  const canFly = useCanFly();
+  const { mix, own, query } = page;
+  const params = new URLSearchParams(mixPart(mix));
+  if (query.words) params.set("of", query.words.join(","));
+  if (isOnGround || !canFly) params.set("list", "1");
+  const search = params.toString();
+  const open = page.shows === "word" ? page.path.split("/").slice(2) : [];
+  const isTheirs = own === true;
+  const words = open.join();
+  const by = useCallback(async ({ computer }: Choice, signal: AbortSignal) => {
+    const answer = await askOnce("feel", formNow(), { search: `?${search}`, open: words.split(",").filter(Boolean), computer }, signal);
+    return { left: answer?.left ?? null, ...(answer && { games: answer.games }) };
+  }, [search, words]);
+  const { own: mine } = useForComputer<Mine>(`/feel?${search}`, isTheirs ? by : null);
+  return mine ? { ...page, ...mine } : page;
+}
+
 /** Whether the wall for somebody's own taste still comes, or didn't. */
 const ownOf = ({ own, answers }: Data): "failed" | "comes" | null => (own === "failed" ? "failed" : answers.me && own === null ? "comes" : null);
 
 export default function Feel({ loaderData }: Route.ComponentProps) {
-  const { mix: answered, path, left } = loaderData;
+  const { mix: answered, path } = loaderData;
   const { options, guesses, ground: map } = useShared(loaderData);
   const { ground, switcher } = usePlanet(map);
+  const own = useForMine(loaderData, ground === null);
+  const { left } = own;
   const side = useSide();
   const changes = useChanges(answered, loaderData.labels);
   const [offered, setOffered] = useState<Offered[]>([]);
@@ -195,7 +220,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
       {ground && left?.count === 0 && <Nothing text="" without={lastOf(changes, loaderData)} />}
       <h1 className="planet-title">{loaderData.group?.name ?? title}</h1>
       <OnGround hasPlanet={ground !== null}>
-        <FeelList data={loaderData} changes={changes} platforms={options.platforms} guesses={guesses} taste={{ ...taste, own: ownOf(loaderData) }} />
+        <FeelList data={own} changes={changes} platforms={options.platforms} guesses={guesses} taste={{ ...taste, own: ownOf(loaderData) }} />
       </OnGround>
       {ground && <Credits />}
     </main>

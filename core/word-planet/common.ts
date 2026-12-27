@@ -33,12 +33,25 @@ export function inCommon(lines: Uint8Array[], { fame, series }: Pick<Order, "fam
   return placed.toSorted((a, b) => a.place - b.place).slice(0, LIST).map(({ row }) => row);
 }
 
+/** Some of all games, by their row. */
+export interface Rows {
+  rows: number[];
+  fits: Fits;
+}
+
+/** What belongs to an earlier turn comes first, and each turn keeps its own order. No more than `most` are looked for. */
+export function turnByTurn(turns: Rows[], most: number, best: (turn: Rows, most: number) => number[]): number[] {
+  const found: number[] = [];
+  for (const turn of turns) if (found.length < most && turn.rows.length > 0) found.push(...best(turn, most - found.length));
+  return found;
+}
+
 /**
  * The best of a word among the games that a filter leaves: first those that
  * stand on its wall anyway, in their order, and then whoever has the word at
  * all. `rows` are all games that are left.
  */
-export function bestAmong(best: Iterable<number>, line: Uint8Array, { rows, fits, fame, most }: { rows: number[]; fits: Fits; fame: Float32Array; most: number }): number[] {
+export function bestAmong(best: Iterable<number>, line: Uint8Array, { rows, fits, fame, most }: Rows & { fame: Float32Array; most: number }): number[] {
   const first: number[] = [];
   for (const row of best) {
     if (row === NONE || first.length === most) break;

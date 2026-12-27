@@ -55,9 +55,9 @@ export function movedGroup(first?: string, second?: string, third?: string): str
 /** The words of a group, as a page shows them. */
 export const wordsOf = ({ from, to }: Land) => ROUND_OF_WORDS.slice(from, to).map(({ slug, text, isFirst }) => ({ slug, text, isFirst }));
 
-/** The games of a word, or those that some have in common, as they stand on the planet, the best example first. `only` keeps to certain games. */
-export async function examplesOf(addresses: string[], only: ReadonlySet<number> | null = null): Promise<number[] | undefined> {
-  return (await wordPlanet.wall(addresses, only))?.map(({ id }) => id);
+/** The games of a word, or those that some have in common, as they stand on the planet, the best example first. `only` keeps to certain games, and with `turnOf` those of an earlier turn come first. */
+export async function examplesOf(addresses: string[], only: ReadonlySet<number> | null = null, turnOf?: (id: number) => number): Promise<number[] | undefined> {
+  return (await wordPlanet.wall(addresses, only, turnOf))?.map(({ id }) => id);
 }
 
 /** The addresses of all words that so many games have, and of the groups. */

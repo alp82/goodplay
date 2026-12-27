@@ -10,7 +10,7 @@ import { readMapFile } from "../planet/address.ts";
 import { readMap } from "../planet/index.ts";
 import { hashOf, type Sheets } from "../planet/sheets.ts";
 import { IN_TOWER, LIST, NONE, writeWordFile } from "./address.ts";
-import { bestAmong, inCommon } from "./common.ts";
+import { bestAmong, inCommon, type Rows, turnByTurn } from "./common.ts";
 import { Having } from "./having.ts";
 import type { Order } from "./strength.ts";
 
@@ -196,8 +196,8 @@ export class WordPlanet {
     return shown;
   }
 
-  /** The same planet with only these games on it: how many of them have each word, and the best of those. */
-  async only(ids: ReadonlySet<number>): Promise<Uint8Array | null> {
+  /** The same planet with only these games on it: how many of them have each word, and the best of those. With `turnOf` those of an earlier turn come first. */
+  async only(ids: ReadonlySet<number>, turnOf?: TurnOf): Promise<Uint8Array | null> {
     const map = this.#options.planet.shown;
     const having = this.#having?.having;
     if (!this.#order || !map || !having) return null;
@@ -205,11 +205,11 @@ export class WordPlanet {
     const [colors, about] = await Promise.all([this.#colorsOf(map.file), readFile(this.#aboutOf(key)).catch(() => null)]);
     if (!colors || !about) return this.#misses();
     const counts = Uint16Array.from(having.counts(having.among(having.all([]), ids)));
-    const { rows, fits } = leftOf(order, (id) => ids.has(id) && map.index.has(id));
+    const turns = turnsOf(order, (id) => ids.has(id) && map.index.has(id), turnOf);
     const size = order.ids.length;
     return fileOf({ order, colors, index: map.index, counts }, (word) => {
-      const most = Math.min(IN_TOWER, counts[word]!);
-      return bestAmong(order.best.subarray(word * LIST, (word + 1) * LIST), about.subarray(word * size, (word + 1) * size), { rows, fits, fame: order.fame, most });
+      const [best, line] = [order.best.subarray(word * LIST, (word + 1) * LIST), about.subarray(word * size, (word + 1) * size)];
+      return turnByTurn(turns, Math.min(IN_TOWER, counts[word]!), (turn, most) => bestAmong(best, line, { ...turn, fame: order.fame, most }));
     });
   }
 
@@ -253,14 +253,14 @@ export class WordPlanet {
     return words.length < addresses.length ? null : words;
   }
 
-  /** The games of a word, the best first, or those that several words have in common. `only` keeps to certain games, and otherwise they are those that every list shows. Null when there is no such word, or when nobody can say it right now. */
-  async wall(addresses: string[], only: ReadonlySet<number> | null = null): Promise<OnWall[] | null> {
+  /** The games of a word, the best first, or those that several words have in common. `only` keeps to certain games, and otherwise they are those that every list shows. With `turnOf` those of an earlier turn come first. Null when there is no such word, or when nobody can say it right now. */
+  async wall(addresses: string[], only: ReadonlySet<number> | null = null, turnOf?: TurnOf): Promise<OnWall[] | null> {
     const words = this.#wordsAt(addresses);
     const map = this.#options.planet.shown;
     if (!words || words.length === 0 || !this.#order || !map) return null;
     const colors = await this.#colorsOf(map.file);
     const { ids } = this.#order.order;
-    const rows = await this.#wallOf(words, only);
+    const rows = await this.#wallOf(words, only, turnOf);
     if (!rows) return null;
     return rows.map((row) => {
       const id = ids[row]!;
@@ -270,21 +270,21 @@ export class WordPlanet {
     });
   }
 
-  async #wallOf(words: number[], only: ReadonlySet<number> | null): Promise<number[] | null> {
+  async #wallOf(words: number[], only: ReadonlySet<number> | null, turnOf?: TurnOf): Promise<number[] | null> {
     if (!this.#order || !this.#listed) return null;
     const { key, order } = this.#order;
     const { games, counts } = this.#listed;
     const [word] = words as [number];
     const best = order.best.subarray(word * LIST, (word + 1) * LIST);
-    if (words.length === 1 && !only) {
+    if (words.length === 1 && !only && !turnOf) {
       const listed = [...best].filter((row) => row !== NONE && games.has(order.ids[row]!));
       // Hardly ever one of them is in no list, and another one has its place.
       if (listed.length === Math.min(LIST, counts[word]!)) return listed;
     }
     const lines = await this.#linesOf(words, key, order);
     if (!lines) return null;
-    const { rows, fits } = leftOf(order, (id) => (only ?? games).has(id));
-    return words.length > 1 ? inCommon(lines, order, fits) : bestAmong(best, lines[0]!, { rows, fits, fame: order.fame, most: LIST });
+    return turnByTurn(turnsOf(order, (id) => (only ?? games).has(id), turnOf), LIST, (turn, most) =>
+      words.length > 1 ? inCommon(lines, order, turn.fits).slice(0, most) : bestAmong(best, lines[0]!, { ...turn, fame: order.fame, most }));
   }
 
   /** How much each game is about each word is a table of some thirty megabytes, so only the lines of these words are read. Null when it is gone, and then it is made anew. */
@@ -326,10 +326,15 @@ export class WordPlanet {
   }
 }
 
-/** The games that a filter leaves, by their row. */
-function leftOf({ ids }: Omit<Order, "about">, isLeft: (id: number) => boolean): { rows: number[]; fits: (row: number) => boolean } {
-  const own = Uint8Array.from(ids, (id) => (isLeft(id) ? 1 : 0));
-  return { rows: [...own.keys()].filter((row) => own[row] === 1), fits: (row) => own[row] === 1 };
+/** Which turn a game has, from 0 on. */
+type TurnOf = (id: number) => number;
+
+/** The games that a filter leaves, those of each turn for themselves. Without turns all of them have the same one. */
+function turnsOf({ ids }: Omit<Order, "about">, isLeft: (id: number) => boolean, turnOf: TurnOf = () => 0): Rows[] {
+  const turns: number[][] = [];
+  const own = Int8Array.from(ids, (id) => (isLeft(id) ? turnOf(id) : -1));
+  for (const [row, turn] of own.entries()) if (turn >= 0) (turns[turn] ??= []).push(row);
+  return Array.from(turns, (rows = [], turn) => ({ rows, fits: (row) => own[row] === turn }));
 }
 
 /** What the browser draws a planet from. `rowsOf` gives the best games of a word, all of which have a place on the map. */

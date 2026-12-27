@@ -1,4 +1,4 @@
-import { ComputerChoice } from "../computer/lazy";
+import { OnYourComputer } from "../computer/lazy-on-game";
 import { sharedGame } from "../share/address.server.ts";
 import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { data, Link, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
@@ -118,7 +118,7 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
                 .join(", ")}
             </p>
             {facts.platforms.length > 0 && <p className="runs-on">On {listed(facts.platforms.map((platform) => shortPlatform(platform.name)))}</p>}
-            <ComputerChoice game={game.id} />
+            <OnYourComputer game={game.id} />
             <OwnFeel game={game} areas={areas} yours={own.data?.yours} off={own.data?.off} />
             <section aria-labelledby="score-heading" className="game-score" data-new={isNew || undefined}>
               <h2 id="score-heading" className="visually-hidden">

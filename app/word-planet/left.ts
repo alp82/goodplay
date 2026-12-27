@@ -1,6 +1,8 @@
 import { OTHER_MAP } from "../../core/planet/address.ts";
 import { IN_TOWER, NONE, readWordFile, WORD_PLANET, type WordFile } from "../../core/word-planet/address.ts";
 import { bring, Refused } from "../planet/bring.ts";
+import type { Choice } from "../computer/parts.ts";
+import { goesWithout } from "../computer/store.ts";
 import type { Book } from "./book.ts";
 import type { Change } from "./change.ts";
 import type { Play } from "./play.ts";
@@ -13,6 +15,17 @@ import { ROUND_OF_WORDS, type Word } from "./words.ts";
 const SOON = 24;
 /** Milliseconds that a change waits for the wall that somebody stands before, so that it goes over into the new one at once. */
 const WALL_WAITS = 700;
+
+/** What somebody has chosen. */
+export interface Wanted {
+  /** What the line says, as an address does. "" are all games. */
+  filter: string;
+  /** Their computer. It never stands in an address. */
+  pc: Choice | null;
+}
+const ALL: Wanted = { filter: "", pc: null };
+const isAll = ({ filter, pc }: Wanted): boolean => !filter && !pc;
+const isSame = (one: Wanted, other: Wanted): boolean => one.filter === other.filter && one.pc === other.pc;
 
 /** What the line leaves. */
 interface Answer {
@@ -36,10 +49,15 @@ interface Asked {
   element: HTMLElement;
 }
 const isNone = ({ counts }: Pick<WordFile, "counts">): boolean => counts.every((count) => count === 0);
-const isForMe = (filter: string): boolean => new URLSearchParams(filter).has("me");
+const isForMe = ({ filter }: Wanted): boolean => new URLSearchParams(filter).has("me");
 const isOther = (error: unknown): boolean => error instanceof Refused && error.status === OTHER_MAP;
-/** Only for "Your taste", and most never need it. */
+/** Only for "Your taste" and a computer, and most never need it. */
 const bringsOwn = () => import("./own.ts");
+/** Without that the planet is the one for no computer, and doesn't wait for ever. */
+const lacks = (pc: Choice | null) => (error: unknown): never => {
+  if (pc) goesWithout();
+  throw error;
+};
 
 /**
  * Which games stand on the planet of words: those that the line at the bottom leaves, and only the words that still have any.
@@ -48,10 +66,9 @@ const bringsOwn = () => import("./own.ts");
 export class Left {
   readonly #asked: Asked;
   #shown: Shown | null = null;
-  /** What the line says, as an address does. "" are all games. */
-  #chosen = "";
+  #chosen = ALL;
   /** What stands there. */
-  #now = "";
+  #now = ALL;
   #own: number[] | null = null;
   #stop = new AbortController();
   constructor(asked: Asked) {
@@ -65,15 +82,15 @@ export class Left {
     element.toggleAttribute("data-none", isGone);
   }
   /** What the planet begins with, or null when it didn't come. */
-  first(filter: string): Promise<Answer | null> {
-    return filter ? this.#brings(filter).catch(() => null) : Promise.resolve(null);
+  first(wanted: Wanted): Promise<Answer | null> {
+    return !isAll(wanted) ? this.#brings(wanted).catch(() => null) : Promise.resolve(null);
   }
   /** Puts that there before anything is drawn. */
-  begins(filter: string, answer: Answer | null, book: Book): Book {
-    this.#chosen = filter;
-    if (filter && (!answer || isNone(answer.file))) this.#hides(true);
+  begins(wanted: Wanted, answer: Answer | null, book: Book): Book {
+    this.#chosen = wanted;
+    if (!isAll(wanted) && (!answer || isNone(answer.file))) this.#hides(true);
     else if (answer) {
-      [this.#now, this.#own] = [filter, answer.own];
+      [this.#now, this.#own] = [wanted, answer.own];
       book.takes(book.only(answer.file));
     }
     return book;
@@ -84,12 +101,13 @@ export class Left {
     seenOn(this.#asked.map);
     shown.play.glass.covers.onOther = this.#asked.onOther;
     // It didn't come together with everything else.
-    if (this.#chosen && !answer) void this.#goes(this.#chosen);
+    if (!isAll(this.#chosen) && !answer) void this.#goes(this.#chosen);
   }
 
-  async #brings(filter: string): Promise<Answer> {
-    // Whose taste it is stands in no address, so that goes another way.
-    const own = isForMe(filter) ? await (await bringsOwn()).bringOwn(filter, this.#asked.map) : null;
+  async #brings(wanted: Wanted): Promise<Answer> {
+    const { filter, pc } = wanted;
+    // Whose taste or computer it is stands in no address, so that goes another way.
+    const own = pc || isForMe(wanted) ? await (await bringsOwn().catch(lacks(pc))).bringOwn(wanted, isForMe(wanted), this.#asked.map) : null;
     return own ?? { file: readWordFile(await (await bring(`${WORD_PLANET}/only?${filter}&map=${this.#asked.map}`)).arrayBuffer()), own: null };
   }
   /** The games of some words, of those that stand there. */
@@ -101,49 +119,50 @@ export class Left {
       throw error;
     }
   };
-  async #bringsWall(words: number[], filter: string, own: number[] | null): Promise<WallGame[]> {
+  async #bringsWall(words: number[], wanted: Wanted, own: number[] | null): Promise<WallGame[]> {
+    const { filter, pc } = wanted;
     const names = words.map((word) => ROUND_OF_WORDS[word]!.address).toSorted();
-    if (own) return (await bringsOwn()).bringOwnWall(names, own, this.#asked.map);
+    if (own || pc) return (await bringsOwn()).bringOwnWall(names, wanted, own, this.#asked.map);
     const response = await bring(`${WORD_PLANET}/wall/${names.join(",")}?map=${this.#asked.map}${filter && `&${filter}`}`);
     return response.json() as Promise<WallGame[]>;
   }
 
   /** From now on the line says that. */
-  readonly only = async (filter: string): Promise<void> => {
+  readonly only = async (wanted: Wanted): Promise<void> => {
     // Somebody may have said something about a game meanwhile, and then the same words mean other games.
-    if (filter === this.#chosen) {
-      const isOld = isForMe(filter) && (await bringsOwn()).isOld();
+    if (isSame(wanted, this.#chosen)) {
+      const isOld = isForMe(wanted) && (await bringsOwn()).isOld();
       // And meanwhile they may have chosen something else.
-      if (!isOld || filter !== this.#chosen) return;
+      if (!isOld || !isSame(wanted, this.#chosen)) return;
     }
-    this.#chosen = filter;
-    await this.#goes(filter);
+    this.#chosen = wanted;
+    await this.#goes(wanted);
   };
-  async #goes(filter: string): Promise<void> {
+  async #goes(wanted: Wanted): Promise<void> {
     const shown = this.#shown;
     if (!shown) return;
     const { play: { travel }, book, change } = shown;
     this.#stop.abort();
     // What was chosen before may have its answer and wait for its picture. It never comes under the name of this one.
     travel.begin(null);
-    if (filter === this.#now && !isForMe(filter)) return this.#hides(false);
+    if (isSame(wanted, this.#now) && !isForMe(wanted)) return this.#hides(false);
     this.#stop = new AbortController();
     const { signal } = this.#stop;
-    const [wall, answer] = [isForMe(filter) ? null : this.#openWall(change.open, filter, null), await this.#asks(filter, signal)];
+    const [wall, answer] = [isForMe(wanted) ? null : this.#openWall(change.open, wanted, null), await this.#asks(wanted, signal)];
     if (answer === undefined || signal.aborted) return;
     const standing = book.only(answer?.file ?? null);
     // What stood there last waits below, and is there again as soon as something fits.
     if (isNone(standing)) return this.#hides(true);
     const own = answer?.own ?? null;
-    const open = await this.#inTime(wall ?? this.#openWall(change.open, filter, own));
-    if (!signal.aborted) this.#comes(shown, filter, { own, standing, open });
+    const open = await this.#inTime(wall ?? this.#openWall(change.open, wanted, own));
+    if (!signal.aborted) this.#comes(shown, wanted, { own, standing, open });
   }
   /** Asks until there is an answer. All games are here already, which is null. */
-  async #asks(filter: string, signal: AbortSignal): Promise<Answer | null | undefined> {
-    if (!filter) return null;
+  async #asks(wanted: Wanted, signal: AbortSignal): Promise<Answer | null | undefined> {
+    if (isAll(wanted)) return null;
     const ask = async () => {
       try {
-        return await this.#brings(filter);
+        return await this.#brings(wanted);
       } catch (error) {
         if (isOther(error)) return this.#asked.onOther();
         // The games that stand there are none of those that the line speaks of.
@@ -154,17 +173,17 @@ export class Left {
     return (await askQuietly(ask, signal).catch(() => undefined)) ?? undefined;
   }
   /** The wall that somebody stands before, with the games that are left. */
-  #openWall(word: Word | null, filter: string, own: number[] | null): Promise<OpenWall | null> | null {
-    return word && this.#bringsWall([word.at], filter, own).then((games) => ({ word: word.at, games }), () => null);
+  #openWall(word: Word | null, wanted: Wanted, own: number[] | null): Promise<OpenWall | null> | null {
+    return word && this.#bringsWall([word.at], wanted, own).then((games) => ({ word: word.at, games }), () => null);
   }
   #inTime<Wall>(wall: Promise<Wall | null> | null): Promise<Wall | null> | null {
     return wall && Promise.race([wall, new Promise<null>((done) => setTimeout(() => done(null), WALL_WAITS))]);
   }
   /** What one looks at stays, and everything moves together around it. */
-  #comes({ play: { glass, travel }, book, change }: Shown, filter: string, { own, standing, open }: { own: number[] | null; standing: ReturnType<Book["only"]>; open: OpenWall | null }): void {
+  #comes({ play: { glass, travel }, book, change }: Shown, wanted: Wanted, { own, standing, open }: { own: number[] | null; standing: ReturnType<Book["only"]>; open: OpenWall | null }): void {
     for (const game of around(change.middle.at, standing)) glass.soon(game, 150);
     travel.begin(() => {
-      [this.#now, this.#own] = [filter, own];
+      [this.#now, this.#own] = [wanted, own];
       book.takes(standing, open && standing.counts[open.word]! > 0 ? open : null);
       change.comes();
       this.#hides(false);
