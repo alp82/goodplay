@@ -220,7 +220,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
       {switcher}
       {ground && <WordStage ground={ground} path={path} at={loaderData.at} group={loaderData.group?.name ?? null} wasLed={wasLed} returns={returns} words={changes.mix.wishes.map(({ key }) => key)} filter={filter} line={line} onOpen={open} onOffer={setOffered} onLevel={goes} handle={planet} />}
       <FeelLine
-        ref={line} changes={changes} like={loaderData.like} says={says} side={side} options={options} offered={offered}
+        ref={line} changes={changes} like={loaderData.like} says={says} side={side} options={options} isStart={loaderData.shows === "start"} offered={offered}
         count={<Count left={left} />} begin={<Begin changes={changes} rows={loaderData.ideas} guesses={guesses} taste={taste} side={side} />}
       />
       {ground && left?.count === 0 && <Nothing text="" without={lastOf(changes, loaderData)} />}

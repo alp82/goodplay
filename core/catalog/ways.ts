@@ -180,6 +180,14 @@ const ASKED = {
   "four-online": { place: "online", least: 4 },
 } as const;
 
+/** The same as one team. */
+const TEAMS = {
+  "team-of-two-on-one-screen": ASKED["two-on-one-screen"],
+  "team-of-four-on-one-screen": ASKED["four-on-one-screen"],
+  "team-of-two-online": ASKED["two-online"],
+  "team-of-four-online": ASKED["four-online"],
+} as const;
+
 const LARGER = [5, 6, 7, 8] as const;
 
 const PERHAPS = "perhaps-";
@@ -218,22 +226,48 @@ function forGroups(ways: WayToPlay[]): string[] {
   return plays;
 }
 
+/**
+ * A page of a game may read a team out of its modes. Whoever asks for one gets
+ * only games of which IGDB says that a team plays right there, and for four that
+ * it has so many. Of "co-operative" beside "split screen" one in six is wrong,
+ * so those are perhaps for a team. The genre has no say.
+ */
+function forTeams(game: Playable, typeOf: TypeOf, ways: WayToPlay[], plays: string[]): string[] {
+  const said = joinPlatforms(game.multiplayer);
+  const [offline, online] = [several(said.offlinecoopmax), several(said.onlinecoopmax)];
+  const isOnScreen = (said.offlinecoop || offline !== null) && placeOffline(game, said, offline ?? several(said.offlinemax), typeOf) === "screen";
+  const most = { screen: isOnScreen ? (offline ?? 2) : 0, online: said.onlinecoop || online !== null ? (online ?? 2) : 0 };
+  const teams = ways.filter(({ way }) => way === "together");
+  return Object.entries(TEAMS).flatMap(([team, { place, least }]) => {
+    const wish = team.replace("team-of-", "");
+    if (most[place] >= least && plays.includes(wish)) return [team];
+    const isPossible = plays.includes(wish) || plays.includes(PERHAPS + wish);
+    const isOpen = teams.some((way) => (way.place === place || way.place === "unknown") && (way.players ?? least) >= least);
+    return isPossible && isOpen ? [PERHAPS + team] : [];
+  });
+}
+
+function wishesOf(game: Playable, typeOf: TypeOf): { ways: WayToPlay[]; plays: string[] } {
+  const ways = waysToPlay(game, typeOf);
+  const plays = forGroups(ways);
+  return { ways, plays: [...plays, ...forTeams(game, typeOf, ways, plays)] };
+}
+
 type Form = Omit<Playable, "genres">;
 
 /** A different place isn't a denial. A stated maximum for this place can be. */
 function tooFew(play: string, limits: ReturnType<typeof joinPlatforms>): boolean {
   if (play === "many-online") return false;
-  const count = ASKED[play as keyof typeof ASKED]?.least ?? Number.parseInt(play, 10);
-  const max = play.endsWith("-online")
-    ? Math.max(limits.onlinemax ?? 0, limits.onlinecoopmax ?? 0)
-    : Math.max(limits.offlinemax ?? 0, limits.offlinecoopmax ?? 0);
+  const team = TEAMS[play as keyof typeof TEAMS];
+  const count = (team ?? ASKED[play as keyof typeof ASKED])?.least ?? Number.parseInt(play, 10);
+  const [all, inTeam] = (play.endsWith("-online") ? [limits.onlinemax, limits.onlinecoopmax] : [limits.offlinemax, limits.offlinecoopmax]).map((most) => most ?? 0) as [number, number];
+  const max = team ? inTeam || all : Math.max(all, inTeam);
   return max > 0 && max < count;
 }
 
 /** Missing records inherit the game. A port can supply its own evidence. */
 export function playFilters(all: Playable, forms: Form[], typeOf: TypeOf) {
-  const ways = waysToPlay(all, typeOf);
-  const plays = forGroups(ways);
+  const { ways, plays } = wishesOf(all, typeOf);
   const company = plays.filter((play) => play !== "alone" && play !== "perhaps-alone");
   if (company.length === 0 && all.multiplayer.length === 0) return { ways, plays };
   for (const id of all.platforms) {
@@ -246,7 +280,7 @@ export function playFilters(all: Playable, forms: Form[], typeOf: TypeOf) {
     const limits = joinPlatforms(multiplayer);
     const modes = local.flatMap((form) => form.modes);
     if (limits.splitscreen) modes.push(GAME_MODE.splitScreen);
-    const here = forGroups(waysToPlay({ modes, multiplayer, genres: all.genres, platforms: [id] }, typeOf));
+    const { plays: here } = wishesOf({ modes, multiplayer, genres: all.genres, platforms: [id] }, typeOf);
     // A larger LAN game elsewhere can mask a smaller split screen in the totals.
     const wishes = new Set(company.map((play) => play.replace(/^perhaps-/, "")));
     for (const play of here) {

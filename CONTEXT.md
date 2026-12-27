@@ -71,7 +71,7 @@ With whom somebody plays a game, where, and how many at most: _alone_, _together
 _Avoid_: co-op, multiplayer, PvP, MMO, couch, modes
 
 **Company**
-With whom somebody wants to play: alone, two or four on one screen or online, or many others online. Where others can join a game and nobody says where at all, or how many there, it is _perhaps_ for them. Those games are a list of their own.
+With whom somebody wants to play: alone, two or four on one screen or online, the same as a _team_, or many others online. Where others can join a game and nobody says where at all, or how many there, it is _perhaps_ for them. Those games are a list of their own.
 _Avoid_: player count, mode
 
 **Age rating**
