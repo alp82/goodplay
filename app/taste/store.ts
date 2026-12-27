@@ -9,14 +9,14 @@ export const ownerOf = (link: Link | null) => link?.is === "in" ? (link.visit ??
 const LOCK_WAIT = 500;
 const locks = typeof window !== "undefined" && navigator.locks;
 let stalled = false;
+/** Those that still wait for the lock, the oldest first. */
+const waiting = new Set<() => void>();
 
 function turn<T>(change: () => T) {
-  if (!locks || stalled) return change();
+  if (!locks || (stalled && !waiting.size)) return change();
   return new Promise<T>((resolve, reject) => {
-    let ran = false;
     const run = () => {
-      if (ran) return;
-      ran = true;
+      if (!waiting.delete(run)) return;
       clearTimeout(timer);
       try {
         resolve(change());
@@ -26,8 +26,10 @@ function turn<T>(change: () => T) {
     };
     const timer = setTimeout(() => {
       stalled = true;
-      run();
+      for (const one of waiting) one();
     }, LOCK_WAIT);
+    waiting.add(run);
+    if (stalled) return; // The timeout loop will reach this nested turn too.
     // A late grant lets the next press take its turn again.
     const ready = () => {
       stalled = false;

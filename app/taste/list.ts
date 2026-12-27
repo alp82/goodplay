@@ -104,7 +104,7 @@ export class OwnList {
   undo(number?: number) {
     const { step, link } = this.state;
     if (number !== undefined && (!step || number !== step.number || step.undone)) return;
-    if (step?.back && !this.#presses.size) return step.back();
+    if (step?.back && (number !== undefined || !this.#presses.size)) return step.back();
     return this.#press(() => {
       if (!this.current(link)) return this.reread(null);
       this.#undo();

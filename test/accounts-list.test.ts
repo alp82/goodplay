@@ -561,18 +561,18 @@ describe("two tabs at once", () => {
     expect(await stored(next)).toEqual({ 2: "loved" });
   });
 
-  test("Undo follows a queued press even while a Steam removal note is showing", async () => {
+  test.each(["Ctrl+Z", "button"])("Undo while a press waits under a Steam removal note via %s", async (how) => {
     const gate = Promise.withResolvers<void>();
     const storage = new Storage();
     const tab = new OwnList(() => storage, (change) => gate.promise.then(change));
     const back = vi.fn<() => Promise<boolean>>(async () => true);
     tab.library({ revision: 1, games: [] }, { says: "Removed Steam games", back });
     const press = tab.say(HADES, "loved");
-    const undo = tab.undo();
+    const undo = tab.undo(how === "button" ? tab.state.step!.number : undefined);
     gate.resolve();
     await Promise.all([press, undo]);
-    expect(back).not.toHaveBeenCalled();
-    expect(tab.state.form.games).toEqual([]);
+    expect(back).toHaveBeenCalledTimes(how === "button" ? 1 : 0);
+    expect(said(tab.state.form)).toEqual(how === "button" ? { 2: "loved" } : {});
   });
 
   test("two offline ratings survive a delayed storage update and a reload", async () => {
