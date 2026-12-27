@@ -392,6 +392,12 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `CALLS_PER_NETWORK` | 8 | Leave most of the hourly allowance for other networks, even if a trip began elsewhere | steam-games |
 | `HANDOFF` | 30_000 | Milliseconds for the returning page to ask for its games before the worker forgets the Steam number | steam-games |
 
+### `app/taste/store.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LOCK_WAIT` | 500 | Milliseconds to give another tab its turn before a suspended tab would leave a press unanswered | taste-store |
+
 ### `app/taste/table.ts`
 
 | Name | Value | Why | Held by |

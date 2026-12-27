@@ -33,8 +33,21 @@ class Storage implements Keeper {
   readonly entries = new Map<string, string>();
   readonly tabs = new Set<OwnList>();
   isFull = false;
+  // A sleeping tab can miss both the notification and changes to its local
+  // view of the keys. Here a turn sees the shared copy. In Firefox and WebKit
+  // even a tab holding the lock can sometimes read an older copy.
+  readonly behind = new Map<OwnList, Map<string, string>>();
+  delay(tab: OwnList, stale: boolean) {
+    this.tabs.delete(tab);
+    if (stale) this.behind.set(tab, new Map(this.entries));
+  }
+  catchUp(tab: OwnList) {
+    this.behind.delete(tab);
+    this.tabs.add(tab);
+    tab.reread(null);
+  }
   of = (tab: OwnList): Keeper => ({
-    getItem: (key) => this.entries.get(key) ?? null,
+    getItem: (key) => (this.behind.get(tab) ?? this.entries).get(key) ?? null,
     setItem: (key, value) => {
       if (this.isFull) throw new Error("QuotaExceededError");
       this.entries.set(key, value);
@@ -71,7 +84,10 @@ class Device {
   }
   /** Opens a tab. */
   open() {
-    const list: OwnList = new OwnList(() => this.storage.of(list));
+    const list: OwnList = new OwnList(() => this.storage.of(list), (change) => {
+      this.storage.behind.delete(list);
+      return change();
+    });
     this.storage.tabs.add(list);
     const sync = new Sync(list, async (question) => {
       this.asked += 1;
@@ -515,6 +531,145 @@ describe("two devices", () => {
 });
 
 describe("two tabs at once", () => {
+  test("a joining tab can still rate after the other tab finishes that visit", async () => {
+    const device = new Device();
+    device.account = me;
+    device.list.join();
+    const other = device.open();
+    expect(other.list.state.link?.is).toBe("joining");
+    device.storage.delay(other.list, false);
+    await device.sync();
+    other.list.say(TUNIC, "loved");
+    await other.sync.now();
+    expect(await stored()).toEqual({ 3: "loved" });
+  });
+
+  test("Undo in an old tab cannot take back the next person's identical word", async () => {
+    const device = new Device(), next = await newAccount();
+    await device.signIn(me);
+    const other = device.open();
+    other.list.say(HADES, "loved");
+    await other.sync.now();
+    device.storage.delay(other.list, false);
+    device.list.leave("out");
+    await device.signIn(next);
+    device.list.say(HADES, "loved");
+    await device.sync();
+    await other.list.undo();
+    await other.sync.now();
+    expect(other.list.state.link).toMatchObject({ account: next });
+    expect(await stored(next)).toEqual({ 2: "loved" });
+  });
+
+  test.each(["Ctrl+Z", "button"])("Undo while a press waits under a Steam removal note via %s", async (how) => {
+    const gate = Promise.withResolvers<void>();
+    const storage = new Storage();
+    const tab = new OwnList(() => storage, (change) => gate.promise.then(change));
+    const back = vi.fn<() => Promise<boolean>>(async () => true);
+    tab.library({ revision: 1, games: [] }, { says: "Removed Steam games", back });
+    const press = tab.say(HADES, "loved");
+    const undo = tab.undo(how === "button" ? tab.state.step!.number : undefined);
+    gate.resolve();
+    await Promise.all([press, undo]);
+    expect(back).toHaveBeenCalledTimes(how === "button" ? 1 : 0);
+    expect(said(tab.state.form)).toEqual(how === "button" ? { 2: "loved" } : {});
+  });
+
+  test("two offline ratings survive a delayed storage update and a reload", async () => {
+    const device = new Device();
+    await device.signIn(me);
+    const { list } = device.open();
+    expect(list.state.link).toMatchObject({ account: me });
+    device.storage.delay(list, true);
+    device.list.say(CELESTE, "loved");
+    list.say(HADES, "fine");
+    await device.open().sync.now();
+    expect(await stored()).toEqual({ 1: "loved", 2: "fine" });
+  });
+
+  test("an old page refreshes across a switch without saving the press", async () => {
+    const device = new Device(), next = await newAccount();
+    await device.signIn(me);
+    const { list, sync } = device.open();
+    expect(list.state.link).toMatchObject({ account: me });
+    device.storage.delay(list, false);
+    device.list.leave("out");
+    await device.signIn(next);
+    const before = new Map(device.storage.entries);
+    list.say(HADES, "fine");
+    expect(list.state.link).toMatchObject({ account: next });
+    expect(device.storage.entries).toEqual(before);
+    await sync.now();
+    expect(await stored(next)).toEqual({});
+    device.list.leave("out");
+    await device.signIn(me);
+    expect(await stored()).toEqual({});
+  });
+
+  test("a form arriving before its account cannot become guest games", async () => {
+    const device = new Device();
+    await device.signIn(me);
+    device.list.say(HADES, "fine");
+    const guest = new Device();
+    guest.storage.setItem("goodplay.taste", device.storage.getItem("goodplay.taste")!);
+    expect(guest.says()).toEqual({});
+  });
+
+  test("an answer for the first of two words in one millisecond leaves the second waiting", async () => {
+    const device = new Device();
+    await device.signIn(me);
+    const other = device.open();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now());
+    try {
+      device.list.say(CELESTE, "loved");
+      const sending = device.sync();
+      other.list.say(CELESTE, "fine");
+      await sending;
+      await other.sync.now();
+      expect(await stored()).toEqual({ 1: "fine" });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  test("hiding finishes local presses once, before the last request, even if the page returns", async () => {
+    const device = new Device();
+    await device.signIn(me);
+    const gate = Promise.withResolvers<void>();
+    const tab = new OwnList(() => device.storage, (change) => gate.promise.then(change));
+    const first = tab.say(CELESTE, "loved");
+    const second = tab.say(HADES, "fine");
+    tab.finishPresses();
+    tab.finishPresses();
+    const back = device.open();
+    await back.sync.now(true);
+    expect(await stored()).toEqual({ 1: "loved", 2: "fine" });
+    back.list.say(CELESTE, "no");
+    gate.resolve();
+    await Promise.all([first, second]);
+    await device.open().sync.now();
+    expect(await stored()).toEqual({ 1: "no", 2: "fine" });
+  });
+
+  test.each([false, true])("a press waiting through an account switch is discarded, hiding: %s", async (hide) => {
+    const device = new Device(), next = await newAccount();
+    await device.signIn(me);
+    const gate = Promise.withResolvers<void>();
+    const tab = new OwnList(() => device.storage, (change) => gate.promise.then(change));
+    const press = tab.say(HADES, "loved");
+    device.list.leave("out");
+    await device.signIn(next);
+    tab.reread(null);
+    if (hide) tab.finishPresses();
+    gate.resolve();
+    await press;
+    await device.sync();
+    expect(await stored(next)).toEqual({});
+    device.list.leave("out");
+    await device.signIn(me);
+    expect(await stored()).toEqual({});
+  });
+
   test("say something in the same moment, and both words are there", async () => {
     const device = new Device();
     const other = device.open();
@@ -659,6 +814,10 @@ describe("a session that ended somewhere else", () => {
     await device.sync();
     await device.signIn(other);
     expect([device.says(), await stored(other)]).toEqual([{}, {}]);
+    expect([...device.storage.entries.keys()]).toEqual(["goodplay.account", "goodplay.states"]);
+    device.list.leave("out");
+    await device.signIn(me);
+    expect(await stored()).toEqual({ 1: "loved" });
   });
 
   test("a cookie of another account never mixes the two lists", async () => {
@@ -1209,6 +1368,32 @@ describe("From Steam", () => {
       await first.signIn(people[1]!);
       await inspect();
       expect(await stored(people[0]!)).toEqual({ 2: "loved" });
+
+      // Hold back news of an offline edit or a full change of visit.
+      // Reload both lists before sending, so only persisted words count.
+      const late = first.tabs[1]!.list;
+      const [a, b] = [people[1]!, people[0]!];
+      expect(late.state.link).toMatchObject({ account: a });
+      first.storage.delay(late, !!pick(2));
+      const switches = !!pick(2);
+      if (switches) {
+        first.list.leave("out");
+        await first.signIn(b);
+      }
+      first.list.say({ id: 90, name: "Game" }, "loved");
+      late.say({ id: 91, name: "Game" }, "loved");
+      check(90, switches ? b : a);
+      if (!switches) check(91, a);
+      first.storage.catchUp(late);
+      first.list.reread(null);
+      await first.sync();
+      if (switches) {
+        first.list.leave("out");
+        await first.signIn(a);
+      }
+      await inspect();
+      expect(confirmed.get(90), `seed ${seed}, lost 90`).toBe(owners.get(90));
+      expect(confirmed.get(91), `seed ${seed}, late press`).toBe(switches ? undefined : a);
 
       const play = async (step: number) => {
         const device = browsers[pick(2)]!;

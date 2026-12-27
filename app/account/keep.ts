@@ -25,9 +25,12 @@ let started: { signedIn: boolean } | undefined;
 export function useSync(page: { signedIn: boolean } | undefined) {
   useEffect(() => {
     if (!page) return;
-    started = page;
-    if (page.signedIn) ownList.join();
-    void syncNow();
+    void ownList.turn(() => {
+      // Until this turn starts, an empty list may still be about to join.
+      started = page;
+      if (page.signedIn) ownList.join();
+      void syncNow();
+    });
   }, [page]);
   useEffect(() => {
     let sent = ownList.state.link;
@@ -39,19 +42,24 @@ export function useSync(page: { signedIn: boolean } | undefined) {
     const look = () => {
       if (document.visibilityState !== "visible") return;
       // A suspended tab may have missed the storage event.
-      if (!ownList.current(ownList.state.link)) ownList.reread(null);
-      void syncNow();
+      void ownList.turn(() => {
+        if (!ownList.current(ownList.state.link)) ownList.reread(null);
+        void syncNow();
+      });
     };
     // A phone may never come back to a page that it hides.
     const hide = () => {
+      if (document.visibilityState !== "hidden") return;
+      ownList.finishPresses();
       const { link } = ownList.state;
-      if (document.visibilityState === "hidden" && link?.is === "in" && hasChanges(link.waiting)) void syncNow(true);
+      if (link?.is === "in" && hasChanges(link.waiting)) void syncNow(true);
     };
     const stop = followList(changed);
     const timer = setInterval(look, LOOKS_EVERY);
     addEventListener("online", look);
     addEventListener("focus", look);
     addEventListener("pageshow", look);
+    addEventListener("pagehide", ownList.finishPresses);
     document.addEventListener("visibilitychange", look);
     document.addEventListener("visibilitychange", hide);
     return () => {
@@ -60,6 +68,7 @@ export function useSync(page: { signedIn: boolean } | undefined) {
       removeEventListener("online", look);
       removeEventListener("focus", look);
       removeEventListener("pageshow", look);
+      removeEventListener("pagehide", ownList.finishPresses);
       document.removeEventListener("visibilitychange", look);
       document.removeEventListener("visibilitychange", hide);
     };

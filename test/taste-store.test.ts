@@ -31,11 +31,137 @@ async function open() {
 const [celeste, rust] = [{ id: 7, name: "Celeste" }, { id: 9, name: "Rust" }];
 const said = ({ games }: TasteForm) => games.map(({ id, verdict }) => [id, verdict]);
 
+describe("taking turns", () => {
+  async function withLock(request: unknown) {
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("navigator", { locks: { request } });
+    await open();
+  }
+
+  async function stopTab() {
+    const grants: (() => void)[] = [];
+    await withLock((_name: string, run: () => void) => new Promise<void>((done) => {
+      grants.push(() => { run(); done(); });
+    }));
+    vi.useFakeTimers();
+    return () => {
+      for (const grant of grants.splice(0)) grant();
+    };
+  }
+  afterEach(() => vi.useRealTimers());
+
+  async function pressBeforeTimeout() {
+    void store.ownList.turn(() => {});
+    await vi.advanceTimersByTimeAsync(300);
+    store.sayWord(celeste, "loved");
+    await vi.advanceTimersByTimeAsync(300);
+  }
+
+  test("a later opinion wins after the first timeout", async () => {
+    await stopTab();
+    await pressBeforeTimeout();
+    store.sayWord(celeste, "no");
+    await vi.advanceTimersByTimeAsync(600);
+    expect(said(store.formNow())).toEqual([[7, "no"]]);
+  });
+
+  test("Ctrl+Z after the first timeout takes back the press", async () => {
+    await stopTab();
+    await pressBeforeTimeout();
+    void store.undo();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(said(store.formNow())).toEqual([]);
+  });
+
+  test("signing out after the first timeout keeps the word waiting", async () => {
+    await stopTab();
+    const list = store.ownList;
+    list.join();
+    list.receive({ account: "mine", revision: 1, now: Date.now(), states: true, form: EMPTY_FORM }, list.state.link!, { games: [], states: [], traits: [], forget: null });
+    await pressBeforeTimeout();
+    void list.turn(() => list.leave("out"));
+    await vi.advanceTimersByTimeAsync(600);
+    expect(said(store.formNow())).toEqual([]);
+    expect(list.state.link).toMatchObject({ is: "ended", waiting: { games: [{ id: 7 }] } });
+  });
+
+  test("nested turns go last, a throw affects only its own turn and late grants restore locking", async () => {
+    const grant = await stopTab();
+    const { turn } = store.ownList;
+    const ran: string[] = [];
+    const first = turn(() => {
+      ran.push("first");
+      void turn(() => ran.push("nested"));
+    });
+    const failed = turn(() => { ran.push("second"); throw new Error("second"); });
+    const last = turn(() => ran.push("third"));
+    const results = Promise.allSettled([first, failed, last]);
+    await vi.advanceTimersByTimeAsync(500);
+    expect((await results).map(({ status }) => status)).toEqual(["fulfilled", "rejected", "fulfilled"]);
+    grant();
+    const next = turn(() => ran.push("next"));
+    expect(ran).toEqual(["first", "second", "third", "nested"]);
+    grant();
+    expect(await next).toBe(5);
+  });
+
+  test("hiding, the timeout and late grants together apply presses only once", async () => {
+    const grant = await stopTab();
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+    store.sayWord(celeste, "loved");
+    store.sayWord(rust, "fine");
+    store.ownList.finishPresses();
+    const before = store.ownList.state;
+    expect(said(before.form)).toEqual([[7, "loved"], [9, "fine"]]);
+    await vi.advanceTimersByTimeAsync(500);
+    grant();
+    expect(store.ownList.state).toBe(before);
+  });
+
+  test("a refused lock still lets the page keep a word", async () => {
+    await withLock(() => Promise.reject(new DOMException("blocked", "SecurityError")));
+    isFull = true;
+    await store.ownList.say(celeste, "loved");
+    expect(store.ownList.state.lost).toBe(true);
+    expect(said(store.formNow())).toEqual([[7, "loved"]]);
+  });
+
+  test("a stopped tab costs half a second once, and a late grant changes nothing", async () => {
+    const grant = await stopTab();
+    const change = vi.fn<() => boolean>(() => true);
+    const first = store.ownList.turn(change);
+    await vi.advanceTimersByTimeAsync(499);
+    expect(change).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(change).toHaveBeenCalledTimes(1);
+    expect(await first).toBe(true);
+    expect(await store.ownList.turn(change)).toBe(true);
+    grant();
+    expect(change).toHaveBeenCalledTimes(2);
+  });
+
+  test("an error inside the lock propagates without repeating the change", async () => {
+    await withLock(async (_name: string, run: () => void) => run());
+    const change = vi.fn<() => never>(() => { throw new Error("failed change"); });
+    await expect(store.ownList.turn(change)).rejects.toThrow("failed change");
+    expect(change).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("what somebody says", () => {
   test("is kept in this browser, with the name", async () => {
     store.sayWord(celeste, "loved");
     expect(JSON.parse(kept.get(KEY)!)).toMatchObject({ goodplay: "taste", version: FORM_VERSION, games: [{ id: 7, name: "Celeste", verdict: "loved" }] });
     expect([...kept.keys()]).toEqual([KEY]);
+    await open();
+    expect(said(store.formNow())).toEqual([[7, "loved"]]);
+  });
+
+  test("a browser without Web Locks still keeps a guest list across reloads", async () => {
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("navigator", {});
+    await open();
+    store.sayWord(celeste, "loved");
     await open();
     expect(said(store.formNow())).toEqual([[7, "loved"]]);
   });

@@ -24,8 +24,9 @@ export async function leaveHere(how: Leaving, account: string): Promise<string |
   } catch {
     return "There’s no connection. Try again in a moment.";
   }
-  if (!ownList.current(link)) return null;
-  ownList.leave(how);
+  await ownList.turn(() => {
+    if (ownList.current(link)) ownList.leave(how);
+  });
   forgetInvited();
   if (how === "delete") forgetWay();
   return null;

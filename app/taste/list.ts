@@ -63,7 +63,11 @@ export class OwnList {
   #isAlone = false;
   #last = 0;
 
-  constructor(storage: () => Keeper) {
+  /** Only synchronous work runs inside the browser lock. Never wait for the server here. */
+  readonly turn: <T>(change: () => T) => T | Promise<T>;
+
+  constructor(storage: () => Keeper, turn: OwnList["turn"] = (change) => change()) {
+    this.turn = turn;
     this.#storage = storage;
   }
 
@@ -78,19 +82,19 @@ export class OwnList {
    * word again takes it back, and null the one that is there.
    */
   say(game: { id: number; name: string }, verdict: Verdict | null) {
-    const before = this.#now().form.games.find(({ id }) => id === game.id)?.verdict;
+    const before = this.state.verdicts.get(game.id);
     if (verdict === "want" || (verdict === null && before === "want")) return this.sayState(game, verdict);
     const next = before === verdict ? null : verdict;
     if (next === null && before === undefined) return;
-    this.step((form, at) => ({ form: say(form, game, next, at), says: { game: game.id, says: next ? SAYS[next].text : "Taken back", about: game.name, verdict: next } }));
+    return this.step((form, at) => ({ form: say(form, game, next, at), says: { game: game.id, says: next ? SAYS[next].text : "Taken back", about: game.name, verdict: next } }));
   }
 
   /** Says where somebody is with a game. Their opinion stays. The same word again takes it back. */
   sayState(game: { id: number; name: string }, state: PlayState | null) {
-    const before = this.#now().form.states?.find(({ id }) => id === game.id)?.state;
+    const before = this.state.states.get(game.id);
     const next = before === state ? null : state;
     if (next === null && before === undefined) return;
-    this.step((form, at) => ({
+    return this.step((form, at) => ({
       form: sayState(form, game, next, at),
       says: { game: game.id, says: next ? SAYS[next].text : "Taken back", about: game.name, verdict: next === "want" ? next : null, state: next },
     }));
@@ -100,8 +104,14 @@ export class OwnList {
   undo(number?: number) {
     const { step, link } = this.state;
     if (number !== undefined && (!step || number !== step.number || step.undone)) return;
-    if (!this.current(link)) return this.reread(null);
-    if (step?.back) return step.back();
+    if (step?.back && (number !== undefined || !this.#presses.size)) return step.back();
+    return this.#press(() => {
+      if (!this.current(link)) return this.reread(null);
+      this.#undo();
+    });
+  }
+
+  #undo() {
     const about = this.state.step?.about ?? null;
     const now = this.#now();
     for (let word = this.#taken.pop(); word; word = this.#taken.pop()) {
@@ -122,7 +132,7 @@ export class OwnList {
     if (key !== null && !KEYS.includes(key)) return;
     const [before, now] = [this.#state?.link, this.#stored()];
     // Somebody has left there. What they did here isn't for the next one to take back.
-    const same = this.current(before ?? null);
+    const same = sameVisit(before ?? null, now.link);
     if (!same) this.#taken = [];
     const step = same && this.state.step?.back && this.state.steam.revision === now.steam?.revision ? this.state.step : null;
     this.#set({ ...stateOf(now), step, canUndo: !!step || this.#taken.length > 0 });
@@ -141,7 +151,7 @@ export class OwnList {
   current(asked: Link | null, revision?: number) {
     const { link, steam } = this.#now();
     if (asked?.is !== "in" && revision !== undefined && revision !== steam?.revision) return false;
-    return link?.is === asked?.is && link?.visit === asked?.visit && (asked?.is !== "in" || (link?.is === "in" && link.account === asked.account));
+    return sameVisit(asked, link);
   }
 
   /** Somebody is signed in, and this browser doesn't know it yet. */
@@ -247,12 +257,45 @@ export class OwnList {
 
   // Keeping it
 
+  // The page can disappear before the lock is granted. Only local presses
+  // can finish early. A later lock callback must not perform them again.
+  readonly #presses = new Set<() => void>();
+
+  #press(change: () => void) {
+    const run = () => {
+      if (!this.#presses.delete(run)) return;
+      if (!this.#presses.size) globalThis.removeEventListener?.("beforeunload", this.finishPresses);
+      change();
+    };
+    // WebKit can close with only beforeunload. Keep the listener for just
+    // this wait so ordinary navigation can still use the back/forward cache.
+    globalThis.addEventListener?.("beforeunload", this.finishPresses);
+    this.#presses.add(run);
+    return this.turn(run);
+  }
+
+  finishing = false;
+  finishPresses = () => {
+    this.finishing = true;
+    try {
+      for (const run of this.#presses) run();
+    } finally {
+      this.finishing = false;
+    }
+  };
+
   /** Changes what somebody said, which can be taken back. */
   step(change: (before: TasteForm, at: number) => { form: TasteForm; says: Says }) {
-    const now = this.#now();
-    const { form, says } = change(now.form, this.#tick());
-    this.#take(stepBetween(now.form, form));
-    this.#keep({ ...now, form, link: this.#noted(now, form) }, says);
+    const { link } = this.state;
+    return this.#press(() => {
+      const now = this.#now();
+      // The same visit can finish joining while the press waits its turn.
+      const joined = link?.is === "joining" && link.visit && now.link?.is === "in" && link.visit === now.link.visit;
+      if (!joined && !sameVisit(link, now.link)) return this.reread(null);
+      const { form, says } = change(now.form, this.#tick());
+      this.#take(stepBetween(now.form, form));
+      this.#keep({ ...now, form, link: this.#noted(now, form) }, says);
+    });
   }
 
   #take(step: Taken) {
@@ -263,6 +306,10 @@ export class OwnList {
   /** With an account, every step is also a change that it has to hear about. */
   #noted({ form: before, link }: Kept, after: TasteForm): Link | null {
     if (link?.is !== "in") return link;
+    // An answer identifies a word by its time. Another tab can have used
+    // this same millisecond for a word that is still on its way.
+    const { games, states, traits } = link.waiting;
+    for (const { changed } of [...games, ...states, ...traits]) this.#last = Math.max(this.#last, changed);
     return { ...link, waiting: addChanges(link.waiting, changesBetween(before, after, this.#tick(), link.revision)) };
   }
 
@@ -296,6 +343,9 @@ export class OwnList {
     this.tell(before);
   }
 }
+
+const sameVisit = (asked: Link | null, link: Link | null) =>
+  link?.is === asked?.is && link?.visit === asked?.visit && (asked?.is !== "in" || (link?.is === "in" && link.account === asked.account));
 
 const signedOut = (waits: boolean) => waits ? "You’re signed out. Your last changes follow when you’re back." : "You’re signed out. Your games are in your account.";
 

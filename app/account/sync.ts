@@ -51,29 +51,31 @@ export class Sync {
     const list = this.#list;
     if (link?.is === "joining" || !list.current(link, steam.revision)) return false;
     const { revision } = steam;
-    let next: SteamList = { games, revision: revision + 1 };
-    if (link?.is === "in") {
-      const reply = await this.#ask({
-        account: link.account, since: link.revision, changes: NO_CHANGES, now: Date.now(),
-        steam: { revision, games, ...(how === "join" && { merge: true }) },
-      }, false);
-      if (!list.current(link)) return false;
-      if (typeof reply === "string") {
-        this.#over(reply);
-        void this.now();
-        return false;
+    const reply = link?.is === "in" ? await this.#ask({
+      account: link.account, since: link.revision, changes: NO_CHANGES, now: Date.now(),
+      steam: { revision, games, ...(how === "join" && { merge: true }) },
+    }, false) : null;
+    return list.turn(() => {
+      if (!list.current(link, revision)) return false;
+      let next: SteamList = { games, revision: revision + 1 };
+      if (link?.is === "in") {
+        if (typeof reply === "string") {
+          this.#over(reply);
+          void this.now();
+          return false;
+        }
+        const answer = reply?.account === link.account ? reply.steam : undefined;
+        if (!answer || answer.problem) {
+          list.library(answer ?? list.state.steam, failure(how, answer?.problem));
+          return false;
+        }
+        next = answer;
       }
-      const answer = reply?.account === link.account ? reply.steam : undefined;
-      if (!answer || answer.problem) {
-        list.library(answer ?? list.state.steam, failure(how, answer?.problem));
-        return false;
-      }
-      next = answer;
-    }
-    const back = () => this.steam(steam.games, "undo", { link, steam: next });
-    const note = how === "remove" ? { says: "Removed Steam games", back } : how === "undo" ? { says: "Taken back", undone: true } : undefined;
-    list.library(next, note);
-    return true;
+      const back = () => this.steam(steam.games, "undo", { link, steam: next });
+      const note = how === "remove" ? { says: "Removed Steam games", back } : how === "undo" ? { says: "Taken back", undone: true } : undefined;
+      list.library(next, note);
+      return true;
+    });
   }
 
   #over(reply: "signed out" | "another account") {
@@ -112,18 +114,19 @@ export class Sync {
       // An older page took a newer list without its states. Then all of it comes once more.
       const since = link.is === "in" && (this.#isOlder || link.states === link.revision) ? link.revision : 0;
       const reply = await this.#ask({ account: link.is === "in" ? link.account : null, since, changes, steam: { revision: link.is === "in" ? steam.revision : 0 }, now: Date.now() }, isLast);
-      // No reply, including a refusal, belongs to a later sign-in.
-      if (!this.#list.current(link)) {
-        if (this.#again) continue;
-        return false;
-      }
-      if (reply === null) return false;
-      if (typeof reply === "string") this.#over(reply);
-      else {
-        this.#isOlder = !reply.states;
-        this.#list.receive(reply, link, changes);
-        if (link.is === "joining" && steam.games.length) joined(steam.games);
-      }
+      const accepted = await this.#list.turn(() => {
+        // No reply, including a refusal, belongs to a later sign-in.
+        if (!this.#list.current(link)) return this.#again;
+        if (reply === null) return false;
+        if (typeof reply === "string") this.#over(reply);
+        else {
+          this.#isOlder = !reply.states;
+          this.#list.receive(reply, link, changes);
+          if (link.is === "joining" && steam.games.length) joined(steam.games);
+        }
+        return true;
+      });
+      if (!accepted) return false;
       if (!this.#again && !this.#waiting()) return true;
     }
     return false;

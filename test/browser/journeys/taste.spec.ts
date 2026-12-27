@@ -23,6 +23,38 @@ async function love(page: Page, count: number, from = 1): Promise<void> {
   }
 }
 
+journey("hiding the page finishes a press immediately without closing it", ["for-you"], async ({ page }) => {
+  await open(page, "/for-you");
+  const button = table(page).getByRole("button", { name: /^Loved it: / }).first();
+  const saved = await button.evaluate((element) => {
+    (element as HTMLButtonElement).click();
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Reflect.deleteProperty(document, "visibilityState");
+    return localStorage.getItem("goodplay.taste" + document.documentElement.dataset.catalog);
+  });
+  expect(saved).toContain('"verdict":"loved"');
+});
+
+for (const exit of ["reload", "navigate", "close"]) journey(`a press waiting for a lock survives an immediate ${exit}`, ["for-you", "games"], async ({ page, context }) => {
+  await open(page, "/for-you");
+  // No lock callback can save this press before the document goes away.
+  await page.evaluate(() => new Promise<void>((ready) => {
+    void navigator.locks.request("goodplay.taste", () => new Promise(() => ready()));
+  }));
+  await table(page).getByRole("button", { name: /^Loved it: / }).first().click();
+  expect(await taste(page)).toEqual([]);
+  let next = page;
+  if (exit === "reload") await page.reload();
+  else if (exit === "navigate") await page.goto("/games");
+  else {
+    await Promise.all([page.waitForEvent("close"), page.close({ runBeforeUnload: true })]);
+    next = await context.newPage();
+    await open(next, "/for-you");
+  }
+  await expect.poll(() => taste(next)).toEqual(["loved"]);
+});
+
 journey("three loved games, there are games for somebody, and each word can be taken back", ["for-you", "game"], async ({ page }) => {
   await open(page, "/for-you");
   await expect(page.getByRole("button", { name: "See all" })).toBeHidden();
@@ -424,7 +456,7 @@ journey("the numbers 1 to 4 say it on any cover, and Ctrl+Z takes it back", ["fe
   await expect(saidOn(cover, "loved")).toHaveCount(1);
   await page.keyboard.press("Control+z");
   await expect(note(page)).toContainText("Taken back");
-  expect([await taste(page), await states(page)]).toEqual([[], []]);
+  await expect.poll(async () => [await taste(page), await states(page)]).toEqual([[], []]);
 });
 
 journey("the mouse finds the same signs in the corners of a cover", ["feel"], async ({ page }) => {
