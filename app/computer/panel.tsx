@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import { forget, partsApart } from "./apart.ts";
 import { Field } from "./field";
 import { Machine } from "./machine";
 import { fields, kinds, press } from "./parts.ts";
@@ -7,6 +8,8 @@ import "./panel.css";
 
 export default function Panel({ close }: { close: () => void }) {
   const pc = useComputer();
+  const [apart] = useState(partsApart);
+  const own = pc ? pc.own : apart;
   const title = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -18,7 +21,7 @@ export default function Panel({ close }: { close: () => void }) {
     <div className="pc-head"><h2 id={title}>Your computer</h2><button type="button" aria-label="Close" onClick={finish}>×</button></div>
     {kinds.map((name, kind) => <div key={name} className="pc-kind">
       <button type="button" aria-pressed={pc?.kind === kind} onClick={() => {
-        if (pc?.kind !== kind) choose(press(kind, pc));
+        if (pc?.kind !== kind) choose(press(kind, pc, own));
       }}>
         <Machine kind={kind} />
         {name}
@@ -28,8 +31,8 @@ export default function Panel({ close }: { close: () => void }) {
       {fields.map((field, i) => <Field key={field} pc={pc} field={i} />)}
     </div>}
     <output className="visually-hidden">{pc && [kinds[pc.kind], ...pc.parts].join(", ")}</output>
-    {pc && <div className="pc-actions">
-      <button type="button" onClick={() => { choose(null); finish(); }}>Forget computer</button>
+    {!!(pc || own) && <div className="pc-actions">
+      <button type="button" onClick={() => { forget(); finish(); }}>Forget computer</button>
       <button type="button" onClick={finish}>Done</button>
     </div>}
   </dialog>;

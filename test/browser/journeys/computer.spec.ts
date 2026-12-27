@@ -63,9 +63,26 @@ journey("changing parts keeps the panel still and the names in this browser", ["
   await page.getByRole("button", { name: "Change computer, My computer", exact: true }).click();
   await isChosen("My computer");
   await expect(graphics).toHaveValue(/1060/);
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  // The cross and "Let go of everything" only switch the filter off.
+  for (const letGo of ["Without My computer", "Let go of everything"]) {
+    await page.getByRole("button", { name: letGo, exact: true }).click();
+    await page.reload();
+    await page.getByRole("button", { name: "Computer", exact: true }).click();
+    await expect(page.getByRole("combobox")).toHaveCount(0);
+    await row("My computer").click();
+    await isChosen("My computer");
+    await expect(graphics).toHaveValue(/1060/);
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+  }
+  // What is only kept can be forgotten, too.
+  await page.getByRole("button", { name: "Without My computer", exact: true }).click();
+  await page.getByRole("button", { name: "Computer", exact: true }).click();
   await page.getByRole("button", { name: "Forget computer" }).click();
   await expect(page.locator(".line-slot[data-on] > .pc-open")).toHaveCount(0);
+  await page.reload();
   await page.getByRole("button", { name: "Computer", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Forget computer" })).toHaveCount(0);
   await expect(page.getByRole("combobox")).toHaveCount(0);
   await row("My computer").click();
   await isChosen("My computer");

@@ -3,6 +3,8 @@ import { askCatalog } from "../components/line/ask.ts";
 import type { Choice } from "./parts.ts";
 
 const key = "goodplay.computer";
+/** Own parts wait here while the filter is off. The panel alone reads them, see apart.ts. */
+export const APART = key + ".own";
 const listeners = new Set<() => void>();
 let current: Choice | null = null;
 let revision = 0;
@@ -39,11 +41,16 @@ if (typeof window !== "undefined") {
   });
 }
 
+/** Without a computer the filter is off, and somebody's own parts wait for the next time. */
 export function choose(value: Choice | null) {
+  const own = current?.own;
   change(value);
   try {
     if (value) localStorage.setItem(key, JSON.stringify({ kind: value.kind, parts: value.parts, own: value.own }));
-    else localStorage.removeItem(key);
+    else {
+      if (own) localStorage.setItem(APART, JSON.stringify(own));
+      localStorage.removeItem(key);
+    }
   } catch {
     // Still available in this tab.
   }

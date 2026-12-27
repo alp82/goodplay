@@ -17,6 +17,7 @@ test("the stored names recover each preset, ignoring stale step numbers", () => 
 
 /** What a browser gives back after a reload. */
 const reloaded = (value: unknown) => readChoice(JSON.parse(JSON.stringify(value)));
+const pressed = (kind: number, pc: ReturnType<typeof readChoice>) => press(kind, pc, pc?.own);
 const CARD = "NVIDIA GeForce RTX 4070";
 const own = preset(2).parts.with(0, CARD);
 
@@ -31,20 +32,29 @@ test("parts are a preset only when all three are its own", () => {
 
 test("own parts outlast a preset and a reload, and the newest ones count", () => {
   const mine = withPart(preset(2), 0, CARD)!;
-  const other = reloaded(press(0, reloaded(mine)))!;
+  const other = reloaded(pressed(0, reloaded(mine)))!;
   expect([other.kind, other.parts]).toEqual([0, preset(0).parts]);
-  expect(press(MINE, other)).toEqual(mine);
+  expect(pressed(MINE, other)).toEqual(mine);
   const newer = withPart(other, 2, "64 GB")!;
-  expect(press(MINE, press(1, newer)).parts).toEqual(preset(0).parts.with(2, "64 GB"));
+  expect(pressed(MINE, pressed(1, newer)).parts).toEqual(preset(0).parts.with(2, "64 GB"));
   // Whoever comes by a preset part by part still has what stood there before.
-  expect(press(MINE, withPart(mine, 0, preset(2).parts[0]!)).parts).toEqual(own);
+  expect(pressed(MINE, withPart(mine, 0, preset(2).parts[0]!)).parts).toEqual(own);
 });
 
 test("without own parts My computer takes those that stand there, and stays chosen", () => {
   for (const [before, parts] of [[null, preset(1).parts], [preset(3), preset(3).parts]] as const) {
-    const mine = reloaded(press(MINE, before))!;
+    const mine = reloaded(pressed(MINE, before))!;
     expect([mine.kind, mine.parts]).toEqual([MINE, parts]);
     expect(mine.computer).toEqual(before?.computer ?? preset(1).computer);
+  }
+});
+
+test("own parts come back when no computer was chosen for a while, unless they are broken", () => {
+  expect(press(MINE, null, own)).toEqual(withPart(preset(2), 0, CARD));
+  expect(press(3, null, own).own).toEqual(own);
+  for (const broken of [null, 7, "x", [], own.with(2, "large")]) {
+    expect(press(MINE, null, broken).parts).toEqual(preset(1).parts);
+    expect(press(3, null, broken).own).toBeUndefined();
   }
 });
 

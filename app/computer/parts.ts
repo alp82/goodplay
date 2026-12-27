@@ -36,11 +36,11 @@ export function readChoice(value: unknown): Choice | null {
 }
 
 /** What a press on a row chooses. "My computer" without parts of its own begins with those that stand there. */
-export function press(kind: number, pc: Choice | null): Choice {
-  if (kind !== MINE) return { ...preset(kind), own: pc?.own };
-  const everyday = preset(1);
-  const parts = pc?.own ?? pc?.parts ?? everyday.parts;
-  return { kind, ...(readParts(parts) ?? everyday), own: parts };
+export function press(kind: number, pc: Choice | null, stored: unknown): Choice {
+  const own = readParts(stored);
+  if (kind !== MINE) return { ...preset(kind), own: own?.parts };
+  const { parts, computer } = own ?? pc ?? preset(1);
+  return { kind, parts, computer, own: parts };
 }
 
 export function withPart(pc: Choice, field: number, name: string): Choice | null {
