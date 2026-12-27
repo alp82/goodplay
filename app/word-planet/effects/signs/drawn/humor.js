@@ -1,4 +1,4 @@
-import { A, at, B, dust, form, gone, halo, key, N, pressed, puff, rays, rush, seg, TAU, wink } from "./_lib.js";
+import { A, at, B, dust, form, gone, halo, key, N, pressed, puff, rays, seg, TAU, wink } from "./_lib.js";
 
 // A banana peel lies in wait. A fine top hat walks along, and everybody knows it but the hat.
 const GROUND = 28;
@@ -35,7 +35,7 @@ function hat(p, x, y, a, { step = 0, face = "proud", kick = 0, legs = true } = {
 const PEEL = [15, GROUND - 3];
 const START = -17;
 export const sign = {
-  area: "mood", groups: ["Humor"], long: { come: 0.6, stay: 2.75, go: 0.35, fast: 4 },
+  area: "mood", groups: ["Humor"], long: { come: 0.6, stay: 2.75, go: 0.35 },
   come({ p, g, t, k }) {
     // The peel is thrown away first. Then the hat is there.
     halo(g, 0, 0, 34, A, 0.3);
@@ -97,11 +97,5 @@ export const sign = {
     if (k < 3) { hat(p, START + [6, 16, 24][k], GROUND - [0, 7, 20][k], [0.15, -0.7, -1.7][k], { face: k ? "oh" : "proud", kick: k }); return peel(p, PEEL[0] - 3 - k * 9, PEEL[1] - k * 2, -k * 0.6); }
     puff(p, -12, GROUND - 3, 6, 0.3 + (k - 3) * 0.2); 
     gone(p, 12, -4, 34, -28, k - 3, A); if (k < 5) gone(p, -20, 20, -40, 14, k - 3, B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.3);
-    hat(p, 2, 22 - (k % 2), -0.5, { face: "oh", kick: 1 });
-    peel(p, -20, 24 + (k % 2), -0.3);
-    rush(p, g, k, n, { long: 28, stretch: 1.06 });
   },
 };

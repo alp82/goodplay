@@ -1,4 +1,4 @@
-import { A, at, B, dust, form, gone, halo, key, N, pressed, puff, rush, smoke } from "./_lib.js";
+import { A, at, B, dust, form, gone, halo, key, N, pressed, puff, smoke } from "./_lib.js";
 
 // Two shoes run without anybody in them. A thorn stands in their way, they jump, and look for something to stand on.
 const GROUND = 24;
@@ -40,7 +40,7 @@ function thorn(p, x) {
 }
 const RATE = 0.4;
 export const sign = {
-  area: "action", groups: ["Moving"], long: { come: 0.5, stay: 2.4, go: 0.35, fast: 4 },
+  area: "action", groups: ["Moving"], long: { come: 0.5, stay: 2.4, go: 0.35 },
   come({ p, g, t, k }) {
     // One after the other they are thrown in, and fall into step.
     halo(g, 0, 0, 34, A, 0.24);
@@ -87,10 +87,5 @@ export const sign = {
     if (k < 3) for (const [q, near] of [[1, false], [0, true]]) { const x = [-4, -7, 6][k] + q * 14; pressed(p, x, GROUND, k === 2 ? 1.3 : 1, k === 2 ? 0.8 : 1, (s) => shoe(s, x, GROUND - 4, [-0.1, -0.28, 0.12][k], near)); }
     else { gone(p, -6, 12, 40, 10, k - 3, A); }
     smoke(p, -14, GROUND - 4, k / 6.5, { many: 6, wide: 22, rise: 10, r: 7 });
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 36, A, 0.26);
-    at(p, -6, 0, 0, (s) => { for (const [off, near] of [[0.5, false], [0, true]]) { const [x, y, a] = step(k / n + off, 14, 17); shoe(s, x, GROUND - 8 + y, a, near); } }, true);
-    rush(p, g, k, n, { long: 30, stretch: 1.04, squash: 1 });
   },
 };

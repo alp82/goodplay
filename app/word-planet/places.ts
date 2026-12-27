@@ -37,8 +37,8 @@ export class Places {
   cells: Column[] = [];
   /** How long all columns are together. */
   #span = 1;
-  /** Which of the covers on the edge of its group each word has, or -1. */
-  lotOf: Int16Array = new Int16Array(0);
+  /** Which games of each word stand on the edge of its group, a bit for each. */
+  onEdge: Uint16Array = new Uint16Array(0);
   /** Where covers lie on the face of the whole planet. */
   face: OnFace[] = [];
   #laidFor = "";
@@ -130,8 +130,8 @@ export class Places {
     const key = `${play.wide} ${play.tall}`;
     if (this.#laidFor === key) return;
     this.#laidFor = key;
-    const { span, cells, face, lotOf } = this.laid();
-    [this.#span, this.cells, this.face, this.lotOf] = [span, cells, face, lotOf];
+    const { span, cells, face, onEdge } = this.laid();
+    [this.#span, this.cells, this.face, this.onEdge] = [span, cells, face, onEdge];
     for (const area of this.areas) {
       const [first, last] = [this.blocks[this.landAt[area.from]!]!, this.blocks[this.landAt[area.to - 1]!]!];
       [area.start, area.long] = [first.start, last.start + last.long - first.start];

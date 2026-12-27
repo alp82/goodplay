@@ -188,57 +188,6 @@ export function pressed(p, x, y, sx, sy, draw, { white = false, dx = 0, dy = 0 }
 export function whiten(p) {
   for (let i = 0; i < p.C.length; i += 1) if (p.C[i]) p.C[i] = N[7];
 }
-/**
- * As if it rushed past to the left: every few rows it is drawn out to another length, the lights in it become lines, and it leaves streaks to the right.
- * `k` is which of the pictures it is; they run in a round of `many`.
- */
-export function rush(p, g, k, many, { long = 28, stretch = 1.16, squash = 0.94, x0 = 0, y0 = 0 } = {}) {
-  const src = p.C.slice();
-  p.C.fill(0);
-  g.frame.isTail = true;
-  const [cx, cy] = [p.tx + x0, p.ty + y0];
-  let y = 0;
-  let band = 0;
-  while (y < p.h) {
-    const high = 1 + Math.floor(hash(band, 3) * 2.99);
-    const beat = (hash(band, 5) + k / many) % 1;
-    const pull = 0.35 + 0.65 * Math.sin(beat * Math.PI) ** 2;
-    const hold = 1 + Math.floor(hash(band, 9) * 3);
-    for (let h = 0; h < high && y < p.h; h += 1, y += 1) {
-      const sy = Math.floor(cy + (y + 0.5 - cy) / squash);
-      if (sy < 0 || sy >= p.h) continue;
-      let last = -1;
-      let color = 0;
-      const lag = Math.round(1.6 * pull);
-      let runs = 0;
-      for (let x = 0; x < p.w; x += 1) {
-        const from = x - lag;
-        let sx = Math.floor(cx + (from + 0.5 - cx) / stretch);
-        if (sx < 0 || sx >= p.w) continue;
-        // Its front stays sharp. Behind it one pixel stands for several.
-        const own = src[sy * p.w + sx];
-        const held = src[sy * p.w + Math.max(0, sx - (sx % hold))];
-        const c = own && held ? held : own;
-        if (!c) continue;
-        p.C[y * p.w + x] = c;
-        runs = last === x - 1 ? runs + 1 : 1;
-        [last, color] = [x, c];
-      }
-      if (last < 0) continue;
-      // What is thin leaves little behind it.
-      const reach = Math.round(Math.min(long, 6 + runs * 1.4) * pull);
-      for (let q = 1; q <= reach; q += 1) {
-        const u = q / reach;
-        // Its first piece still belongs to it. The rest is light.
-        const x = last + q;
-        if (x >= p.w - 1 || (u > 0.66 && u < 0.78)) continue;
-        if (u < 0.22) p.C[y * p.w + x] = color;
-        else g.C[y * p.w + x] = ((color & 0xffffff) | (Math.round((u < 0.45 ? 0.8 : u < 0.67 ? 0.5 : 0.28) * 255) << 24)) >>> 0;
-      }
-    }
-    band += 1;
-  }
-}
 /** Seen from the side for a moment while it turns around: 1 is its front, 0 its edge, -1 its back. */
 export const turned = (u) => { const c = Math.cos(u * Math.PI); return Math.abs(c) < 0.08 ? 0.08 : c; };
 /** Two eyes that look somewhere. `shut` closes them, `wide` opens them. */

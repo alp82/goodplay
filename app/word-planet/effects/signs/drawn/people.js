@@ -1,4 +1,4 @@
-import { A, B, form, gone, halo, key, N, pressed, ring, rush, TAU, wink } from "./_lib.js";
+import { A, B, form, gone, halo, key, N, pressed, ring, wink } from "./_lib.js";
 
 // Paper dolls, hand in hand. All of them wave, one with the wrong hand. It changes over, and so do the others.
 const Y = 33;
@@ -28,7 +28,7 @@ const AT = [-STEP, 0, STEP];
 /** All of them. `wide` is how far they are unfolded. */
 const row = (p, wide, how = () => ({})) => { for (const k of [0, 2, 1]) pressed(p, AT[k] * wide, Y, Math.max(0.12, Math.min(1, wide * 1.1)), 1, (s) => doll(s, Math.round(AT[k] * wide), k, how(k))); };
 export const sign = {
-  area: "story", groups: ["People"], long: { come: 0.6, stay: 2.8, go: 0.35, fast: 5 },
+  area: "story", groups: ["People"], long: { come: 0.6, stay: 2.8, go: 0.35 },
   come({ p, g, t, k }) {
     // One folded piece of paper is pulled apart, and it is three of them.
     halo(g, 0, 0, 36, A, 0.26);
@@ -62,10 +62,5 @@ export const sign = {
     halo(g, 0, 0, [36, 30, 20, 0, 0, 0, 0][k], A, 0.25);
     if (k < 3) return row(p, [0.72, 0.34, 0.1][k]);
     gone(p, 0, 6, 28, -26, k - 3, B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.3);
-    p.tx -= 4; row(p, 0.94, (q) => ({ hop: 2 + Math.round(Math.sin((k / n + q / 3) * TAU) * 3), look: -1 })); p.tx += 4;
-    rush(p, g, k, n, { long: 28, stretch: 1.04 });
   },
 };

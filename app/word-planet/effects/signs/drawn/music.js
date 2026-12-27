@@ -1,4 +1,4 @@
-import { A, at, B, form, gone, halo, key, N, pressed, rays, ring, rush, TAU } from "./_lib.js";
+import { A, at, B, form, gone, halo, key, N, pressed, rays, ring, TAU } from "./_lib.js";
 
 // A record turns, the needle jumps, and the notes that fell out climb back in, one after the other, before anybody asks.
 const [X, Y, R] = [-6, 10, 25];
@@ -38,7 +38,7 @@ function deck(p, turn, arm, { dy = 0, warp = 0 } = {}) {
   form(p, (s, c) => s.rect(hx - 4, hy - 2, 6, 6, c), B, { base: 4, hi: 6, lo: 2, soft: false });
 }
 export const sign = {
-  area: "mood", groups: ["Music"], long: { come: 0.6, stay: 3, go: 0.35, fast: 5 },
+  area: "mood", groups: ["Music styles"], long: { come: 0.6, stay: 3, go: 0.35 },
   come({ p, g, t }) {
     // The record is thrown like a disk, the box catches it, and the arm comes down.
     halo(g, 0, 0, 36, A, 0.3);
@@ -88,12 +88,5 @@ export const sign = {
     if (k < 4) pressed(p, X, 28, [1.02, 1.05, 0.9, 0.5][k], [0.94, 0.7, 0.35, 0.1][k], (s) => deck(s, k * 2, 1));
     if (k > 0 && k < 3) p.ellipse(X + k * 10, Y - 12 - k * 10, 20 - k * 5, 9 - k * 2, (d) => (d < 0.35 ? B[5] : N[d > 0.8 ? 4 : 1]));
     if (k > 2) gone(p, 14, -18, 40, -32, k - 3, B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 40, A, 0.34);
-    p.tx -= 4;
-    deck(p, (k / n) * TAU, 0); note(p, -17, -20, -0.2, B, 0); note(p, 9, -25, 0.1, A, 1);
-    p.tx += 4;
-    rush(p, g, k, n, { long: 28, stretch: 1.02 });
   },
 };

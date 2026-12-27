@@ -8,14 +8,14 @@ const EDGE = 158;
 const LARGE = 45;
 
 /** One picture out of what a sign has drawn: its light behind, then the dark edge, then the sign. */
-export function lay({ front, back, light, isTail }, w, h) {
+export function lay({ front, back, light }, w, h) {
   const out = new Uint8ClampedArray(w * h * 4);
   const far = light ? farFrom(front, w, h) : null;
   for (let k = 0; k < w * h; k += 1) {
     const [x, y] = [k % w, Math.floor(k / w)];
     const isEdge = (x > 0 && front[k - 1]) || (x < w - 1 && front[k + 1]) || (y > 0 && front[k - w]) || (y < h - 1 && front[k + w]);
     if (front[k]) out.set([...colorOf(front[k]), 255], k * 4);
-    else if (isEdge && !(back[k] && isTail)) out.set([0, 0, 0, EDGE], k * 4);
+    else if (isEdge) out.set([0, 0, 0, EDGE], k * 4);
     else if (back[k]) out.set([...colorOf(back[k]), back[k] >>> 24], k * 4);
     else if (far) {
       // It ends before the sheet does.

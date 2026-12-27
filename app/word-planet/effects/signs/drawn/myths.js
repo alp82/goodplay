@@ -1,4 +1,4 @@
-import { A, B, dust, form, gone, halo, key, N, pressed, rays, ring, rush, smoke } from "./_lib.js";
+import { A, B, dust, form, gone, halo, key, N, pressed, rays, ring, smoke } from "./_lib.js";
 
 // Cut off one head of a hydra and two grow back. These two cannot agree on who was here first.
 const GROUND = 32;
@@ -27,7 +27,7 @@ function body(p) {
 }
 const OUTER = [[-9, -23, -12, -1], [9, 24, -10, 1]];
 export const sign = {
-  area: "world", groups: ["Myths"], long: { come: 0.6, stay: 3, go: 0.35, fast: 5 },
+  area: "world", groups: ["Myths"], long: { come: 0.6, stay: 3, go: 0.35 },
   come({ p, g, t }) {
     // Out of the ground: first the back, then one head after the other.
     halo(g, 0, 0, 36, A, 0.28);
@@ -74,10 +74,5 @@ export const sign = {
     if (k < 4) { const d = [2, 12, 28, 44][k]; for (const [x0, x1, y1, way] of [...OUTER, [0, 0, -23, 1]]) if (y1 + d < 24) neck(p, x0, x1 * (1 - k * 0.16), y1 + d - (x1 ? 0 : k * 4), way, { mood: "calm" }); if (k < 3) pressed(p, 0, GROUND + 4, 1, [0.9, 0.6, 0.25][k], body); for (let y = GROUND + 5; y < 43; y += 1) p.rect(-50, y, 100, 1, 0); }
     smoke(p, 0, GROUND + 2, k / 6.500, { many: 7, wide: 56, rise: 8, r: 6 });
     if (k > 3) gone(p, 0, 4, 4, -26, k - 4, A);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.3);
-    p.tx -= 2; for (const [x0, x1, y1] of [[9, 20, -8], [0, -2, -20], [-9, -23, -10]]) neck(p, x0, x1, y1 + (k % 2) * 2, -1, { mood: "bark" }); body(p); p.tx += 2;
-    rush(p, g, k, n, { long: 28, stretch: 1.04 });
   },
 };

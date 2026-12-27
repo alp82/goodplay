@@ -1,4 +1,4 @@
-import { A, at, B, bits, form, gone, halo, key, M, N, pressed, rays, ring, rush, seg, wink } from "./_lib.js";
+import { A, at, B, bits, form, gone, halo, key, M, N, pressed, rays, ring, seg, wink } from "./_lib.js";
 
 // A float, still water, and then a pull that nearly takes the rod along. It is a very small fish, and it is very proud.
 const WATER = 14;
@@ -31,7 +31,7 @@ function fish(p, x, y, a, { proud = false, beat = 0 } = {}) {
 const line = (p, a, b, sag = 0) => { const m = [(a[0] + b[0]) / 2 + sag, (a[1] + b[1]) / 2 + Math.abs(sag) * 0.4]; p.line(a[0], a[1], m[0], m[1], N[7]); p.line(m[0], m[1], b[0], b[1], N[7]); };
 const ringOn = (p, x, u, w = 12) => { if (u > 0 && u < 1) { p.rect(x - 4 - u * w, WATER + 2, 4, 1, N[7]); p.rect(x + u * w, WATER + 2, 4, 1, N[7]); } };
 export const sign = {
-  area: "world", groups: ["Pastimes"], long: { come: 0.6, stay: 3, go: 0.35, fast: 5 },
+  area: "world", groups: ["Pastimes"], long: { come: 0.6, stay: 3, go: 0.35 },
   come({ p, g, t, k }) {
     // The rod swings, and the float is thrown out: plop.
     halo(g, 0, 0, 36, B, 0.28);
@@ -89,10 +89,5 @@ export const sign = {
     if (k < 3) { pressed(p, 0, WATER + 10, [1.02, 0.7, 0.3][k], [0.9, 0.5, 0.2][k], (s) => sea(s, k)); if (k < 2) { const tip = rod(p, -0.3); float(p, tip[0] + 2, tip[1] + 10 - k * 4, -0.5); } }
     for (const x of [-14, 0, 13]) if (k > 1 && k < 6) p.rect(x, WATER + 4 - k * 2, 6 - k, 6 - k, B[6]);
     if (k > 2) gone(p, 0, WATER, 28, -26, k - 3, B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, B, 0.3);
-    p.tx -= 2; sea(p, k); const tip = rod(p, 0.35); line(p, tip, [20, WATER - 8], 3); float(p, 20, WATER, 0.5); p.tx += 2;
-    rush(p, g, k, n, { long: 28, stretch: 1.02 });
   },
 };

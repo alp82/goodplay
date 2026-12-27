@@ -1,4 +1,4 @@
-import { A, at, B, form, halo, key, N, rays, rush, seg, wink } from "./_lib.js";
+import { A, at, B, form, halo, key, N, rays, seg, wink } from "./_lib.js";
 
 // Three pieces lie as they should. The fourth tries it with force, then with thought, and then it was the wrong way round.
 const S = 19;
@@ -32,7 +32,7 @@ const three = (p, isLit) => { for (let k = 0; k < 3; k += 1) piece(p, ...HOME[k]
 const [HX, HY] = HOME[3];
 const WAIT = [HX + 24, HY - 15];
 export const sign = {
-  area: "brains", groups: ["Puzzles"], long: { come: 0.6, stay: 3, go: 0.35, fast: 5 },
+  area: "brains", groups: ["Puzzles"], long: { come: 0.6, stay: 3, go: 0.35 },
   come({ p, g, t }) {
     // One after the other falls into its place, exactly.
     halo(g, 0, 0, 34, A, 0.26);
@@ -94,13 +94,5 @@ export const sign = {
       if (small > 0) piece(p, x * (1 + Math.max(0, own) * 0.14), y, PIECES[q], TONES[q][0], { base: TONES[q][1], small, turn: own >= 1 ? Math.PI / 2 : 0 });
       else if (own < 5) wink(p, x * 1.5, y, own < 4 ? 4 : 2, N[7], TONES[q][0][6]);
     }
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 36, A, 0.3);
-    p.tx += 2; p.ty -= 6;
-    three(p, false);
-    piece(p, HX + 2, HY, PIECES[3], B, { turn: (k % 2) * 0.06 });
-    p.tx -= 2; p.ty += 6;
-    rush(p, g, k, n, { long: 30, stretch: 1.12 });
   },
 };

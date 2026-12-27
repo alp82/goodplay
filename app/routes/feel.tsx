@@ -37,7 +37,7 @@ import { isSpoiler } from "../word-planet/spoilers.ts";
 import type { Opened, WordPlanet } from "../word-planet/start.ts";
 import { useAddress } from "../word-planet/use-address.ts";
 import { useSteps } from "../word-planet/use-steps.ts";
-import { calledThere, examplesOf, type Place, readGround, readPlace, wordsOf } from "../word-planet.server.ts";
+import { calledThere, examplesOf, movedGroup, type Place, readGround, readPlace, wordsOf } from "../word-planet.server.ts";
 import type { Route } from "./+types/feel";
 import "../feel.css";
 import "../feel-list.css";
@@ -50,6 +50,8 @@ const FeelList = lazy(() => import("../components/feel/feel-list"));
 const NOTHING: Omit<FeelAnswer, "more" | "less" | "never"> = { games: [], ideas: [], like: [], labels: {}, total: 0, pageCount: 0, searched: 0 };
 
 export async function loader({ url, request, params }: Route.LoaderArgs) {
+  const moved = movedGroup(params.first, params.second, params.third);
+  if (moved) throw redirect(moved + url.search, 301);
   const place = readPlace(params.first, params.second, params.third);
   if (!place) throw data(null, { status: 404 });
   const side = readSide(url.searchParams);

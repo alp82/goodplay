@@ -1,4 +1,4 @@
-import { A, at, B, bits, dust, form, gone, halo, hash, key, M, N, pressed, ring, rush, TAU, wink } from "./_lib.js";
+import { A, at, B, bits, dust, form, gone, halo, hash, key, M, N, pressed, ring, TAU, wink } from "./_lib.js";
 
 // A snow globe. Whoever shakes it gets another world: a forest, a desert, a city on another planet.
 const [X, Y, R] = [0, -5, 29];
@@ -32,7 +32,7 @@ function flakes(p, wild, t) {
 }
 const globe = (p, which, wild, t) => { only(p, (s) => { WORLDS[which](s); if (wild >= 1) s.circle(X, Y, R - 2, (d, a) => (Math.floor((a / TAU) * 6 + d * 3 - Math.floor(t * 10) * 2 + 60) % 3 ? N[6] : N[7])); if (wild > 0 && wild < 1) flakes(s, wild, t); }); glass(p); foot(p); };
 export const sign = {
-  area: "world", groups: ["Worlds"], shift: [0, -1], long: { come: 0.55, stay: 3, go: 0.35, fast: 5 },
+  area: "world", groups: ["Kinds of world"], shift: [0, -1], long: { come: 0.55, stay: 3, go: 0.35 },
   come({ p, g, t, k }) {
     // Set down so hard that it snows.
     halo(g, 0, 0, 36, B, 0.28);
@@ -64,11 +64,6 @@ export const sign = {
     if (k < 3) { pressed(p, 0, 37, [1.06, 0.8, 0.4][k], [0.9, 0.7, 0.25][k], (s) => globe(s, 0, 0.8, k * 0.05)); }
     bits(p, X, Y, (k - 0.5) * 0.05, Array.from({ length: 12 }, (_, q) => [Math.cos(q * 0.9) * (70 + q * 6), Math.sin(q * 0.9) * 90 - 60, 3 + (q % 2), 7 - (q % 3)]), N, { long: 0.36, g: 240 });
     if (k > 2) gone(p, 0, Y, 20, -34, k - 3, B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, B, 0.3);
-    p.tx -= 2; globe(p, 0, 0.8, k * 0.12); p.tx += 2;
-    rush(p, g, k, n, { long: 28, stretch: 1.08 });
   },
 };
 /** The same when it lies at a slant: drawn upright, then turned by whole pixels. */

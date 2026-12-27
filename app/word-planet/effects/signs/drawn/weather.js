@@ -1,4 +1,4 @@
-import { A, B, ball, eyes, form, gone, halo, hash, key, N, puff, rays, rush, smoke, TAU, whiten } from "./_lib.js";
+import { A, B, ball, eyes, form, gone, halo, hash, key, N, puff, rays, smoke, TAU, whiten } from "./_lib.js";
 
 // One cloud can do everything: rain, snow, lightning. Only its own thunder still gives it a fright. Behind it the sun looks out.
 const PUFFS = [[-20, 2, 9], [-9, -6, 12], [6, -8, 13], [19, 0, 10], [0, 3, 11], [-12, 4, 9], [11, 4, 10]];
@@ -26,7 +26,7 @@ function falls(p, kind, t, amount) {
 }
 const BOLT = [[2, 0], [-8, 14], [-1, 14], [-7, 29], [9, 9], [2, 9], [8, 0]];
 export const sign = {
-  area: "world", groups: ["Weather"], long: { come: 0.55, stay: 3, go: 0.4, fast: 5 },
+  area: "world", groups: ["Nature"], long: { come: 0.55, stay: 3, go: 0.4 },
   come({ p, g, t, k }) {
     // It blows itself up with three breaths, and the sun has to step back.
     halo(g, 0, 0, 36, B, 0.28);
@@ -62,10 +62,5 @@ export const sign = {
     if (k < 4) { falls(p, "rain", k * 0.05, 1); if (k < 3) sun(p, 18 + k * 2, -17 - k * 2, k); return cloud(p, -4, -6 + k, [0.94, 0.72, 0.46, 0.2][k], N, 6, { mood: "glad" }); }
     for (const [x, y] of [[-10, 24], [2, 30], [12, 22]]) puff(p, x, y + k, 2.4, 0.2 + (k - 3) * 0.18, B, 5);
     gone(p, 6, -10, 30, -30, k - 4, A);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, B, 0.3);
-    sun(p, 13, -16, k); falls(p, "rain", k / n / 2.5, 1); cloud(p, -8, -4, 1, N, 6, { mood: "calm", look: -1 });
-    rush(p, g, k, n, { long: 28, stretch: 1.04 });
   },
 };

@@ -259,6 +259,14 @@ test("a group has a page with all of its words, each as a link", async () => {
   for (const { slug } of ROUND_OF_WORDS.slice(from, to)) expect(page.html).toContain(`href="/feel/${slug}"`);
 });
 
+test("a group that is called otherwise now leads there for good, with whatever is in the line", async () => {
+  for (const [old, now] of [["/feel/words/know-how", "/feel/words/thinking"], ["/feel/words/places?platform=6", "/feel/words/in-town?platform=6"]]) {
+    const answer = await request(old!);
+    expect([answer.status, answer.headers.get("location")]).toEqual([301, now]);
+  }
+  expect((await request("/feel/words/know-how/calm")).status).toBe(404);
+});
+
 test("all groups are links at the end of the page, so nobody needs the planet to find a word", async () => {
   for (const path of ["/", "/feel/farming", "/feel/words/feelings"]) {
     const html = await htmlOf(path);

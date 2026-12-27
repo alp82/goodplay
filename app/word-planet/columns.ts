@@ -1,3 +1,4 @@
+import { IN_TOWER } from "../../core/word-planet/address.ts";
 import { orbit } from "./look.ts";
 import { clamp } from "./play.ts";
 import type { Places } from "./places.ts";
@@ -13,18 +14,20 @@ export interface Column {
   half: number;
   wide: number;
 }
-/** A group with its columns, and the covers that stand on its edge: which word's best one lies where. */
+/** A game of a word: how well it is known there, 0 for the best one. */
+export interface Best {
+  k: number;
+  nth: number;
+}
+/** A group with its columns, and the covers that stand on its edge: which game of which word lies where. */
 export interface Block {
   land: Land;
   start: number;
   long: number;
-  lots: { k: number; x: number; row: number }[];
+  lots: (Best & { x: number; row: number })[];
 }
 /** A cover on the face of the whole planet. */
-export interface OnFace {
-  k: number;
-  /** It is the best game of its word, or a further one. */
-  nth: number;
+export interface OnFace extends Best {
   x: number;
   /** How far below the edge, and how wide, in parts of the planet. */
   down: number;
@@ -41,12 +44,12 @@ export const COLUMN = 650;
 /** So few games of a group are on its face at most. The ones behind them say little about it. */
 const FACE_RANKS = 15;
 
-/** Everything about the groups that depends on the window: how long all are together, each word's place, the covers on the planet, and which of the covers on the edge of its group a word has, or -1. */
+/** Everything about the groups that depends on the window: how long all are together, each word's place, the covers on the planet, and which games of a word stand on the edge of its group: a bit for each, the lowest for its best one. */
 export interface Laid {
   span: number;
   cells: Column[];
   face: OnFace[];
-  lotOf: Int16Array;
+  onEdge: Uint16Array;
 }
 /** How well known each word is. */
 export const knownOf = ({ words, play: { book } }: Places): number[] => words.map(({ at, worth, isFirst }) => worth * Math.log2(8 + book.count(at)) + (isFirst ? 5 : 0));
@@ -61,7 +64,7 @@ export function layColumns(round: Places): Laid {
   const big = 1 + 0.8 * (tallness - 1);
   const sizes = [33 * big, 26 * big, 21 * big, 17.5 * big];
   const cells = new Array<Column>(n);
-  const lotOf = new Int16Array(n).fill(-1);
+  const onEdge = new Uint16Array(n);
   let span = 0;
   for (const block of blocks) {
     const { from, to, name } = block.land;
@@ -72,9 +75,9 @@ export function layColumns(round: Places): Laid {
     [block.start, block.long] = [span, long];
     span += long;
     block.lots = lotsOf(round, block, own);
-    for (const [lot, { k }] of block.lots.entries()) lotOf[k] = lot;
+    for (const { k, nth } of block.lots) onEdge[k]! |= 1 << nth;
   }
-  return { span, cells, face: layFace(round, span, ON_TOP), lotOf };
+  return { span, cells, face: layFace(round, span, ON_TOP), onEdge };
 }
 
 /** The words of a group in as few columns as its room allows. Gives how long they are together. */
@@ -117,17 +120,20 @@ function lotsOf(round: Places, { long }: Block, own: number[]): Block["lots"] {
     for (let row = 0; row < rows; row += 1) free.push({ x: aside * w, row, away: row * 2 + Math.abs(aside) });
   }
   free.sort((a, b) => a.away - b.away);
+  return bestOf(round, own, free.length).map((best, at) => ({ ...best, x: free[at]!.x, row: free[at]!.row }));
+}
+
+/** So many different games of these words: the best one of each, and where that isn't enough the next ones in turns. */
+export function bestOf(round: Places, words: number[], many: number): Best[] {
   const had = new Set<number>();
-  const lots: Block["lots"] = [];
-  for (const k of own) {
-    const next = free[lots.length];
-    if (!next) break;
-    const [game] = round.games(k);
-    if (game === undefined || had.has(game)) continue;
+  const best: Best[] = [];
+  for (let nth = 0; nth < IN_TOWER && best.length < many; nth += 1) for (const k of words) {
+    const game = round.games(k)[nth];
+    if (best.length === many || game === undefined || had.has(game)) continue;
     had.add(game);
-    lots.push({ k, x: next.x, row: next.row });
+    best.push({ k, nth });
   }
-  return lots;
+  return best;
 }
 
 /** How covers lie in the ground, by which side one sees the planet from. */
@@ -154,6 +160,8 @@ export function layFace(round: Places, span: number, grain: Grain): OnFace[] {
   const { r } = orbit(round);
   const face: OnFace[] = [];
   const used = new Uint8Array(round.n);
+  /** Which games of each word lie there, a bit for each. */
+  const lies = new Uint16Array(round.n);
   const taken = blocks.map(() => new Set<number>());
   const most = grain.most(r);
   const wide = (down: number) => most * (0.6 + 0.4 * Math.sqrt(Math.max(0, 1 - down * down)));
@@ -173,15 +181,18 @@ export function layFace(round: Places, span: number, grain: Grain): OnFace[] {
         const lot = nearestLot(blocks[land]!, x, { taken: taken[land]!, far: grain.far });
         const place = { x, down: down / r - 1, w: w / r, isLate: false };
         if (lot >= 0) {
-          const { k } = blocks[land]!.lots[lot]!;
+          const { k, nth } = blocks[land]!.lots[lot]!;
           taken[land]!.add(lot);
           used[k]! += 1;
-          face.push({ k, nth: 0, lot, ...place });
+          lies[k]! |= 1 << nth;
+          face.push({ k, nth, lot, ...place });
           continue;
         }
         const k = leastUsed(clamp(atIn(blocks[land]!, x), from, to - 1), used, [from, to]);
-        const nth = used[k]!;
+        let nth = 0;
+        while (lies[k]! & (1 << nth)) nth += 1;
         used[k]! += 1;
+        lies[k]! |= 1 << nth;
         if (nth < FACE_RANKS) face.push({ k, nth, lot: -1, ...place });
       }
     }
@@ -193,10 +204,10 @@ export function layFace(round: Places, span: number, grain: Grain): OnFace[] {
   }
   // Those that come only on the way already lie between the others, in the ground.
   for (const [index, { start, long, lots }] of blocks.entries()) {
-    for (const [lot, { k, x }] of lots.entries()) {
+    for (const [lot, { k, nth, x }] of lots.entries()) {
       if (taken[index]!.has(lot)) continue;
       const part = ((index * 7 + lot * 13) % 17) / 17;
-      face.push({ k, nth: 0, x: start + long * clamp(0.5 + (x / long) * 1.05, 0.06, 0.94), down: -grain.late - part * 0.3, w: (most / r) * 0.62, lot, isLate: true });
+      face.push({ k, nth, x: start + long * clamp(0.5 + (x / long) * 1.05, 0.06, 0.94), down: -grain.late - part * 0.3, w: (most / r) * 0.62, lot, isLate: true });
     }
   }
   // The ones further inside are painted first.

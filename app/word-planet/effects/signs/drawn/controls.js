@@ -1,4 +1,4 @@
-import { A, at, B, ball, form, gone, halo, key, N, pressed, rays, ring, rush, whiten, wink } from "./_lib.js";
+import { A, at, B, ball, form, gone, halo, key, N, pressed, rays, ring, whiten, wink } from "./_lib.js";
 
 // Nobody holds it, and it is played: sticks tilt, buttons go down. Then all of them at once, until one jumps off its spring and comes back.
 const BUTTONS = [[17, -8], [23, -3], [17, 2], [11, -3]];
@@ -33,7 +33,7 @@ function pad(p, { left = [0, 0], right = [0, 0], down = [], cross = -1, off = nu
 }
 const SIDE = (way) => (s) => { for (let i = 0; i < s.C.length; i += 1) { const x = (i % s.w) - s.tx; if (way < 0 ? x >= 0 : x < 0) s.C[i] = 0; } };
 export const sign = {
-  area: "action", groups: ["Controls"], long: { come: 0.55, stay: 2.6, go: 0.3, fast: 5 },
+  area: "action", groups: ["Controls"], long: { come: 0.55, stay: 2.6, go: 0.3 },
   come({ p, g, t, k }) {
     // Two halves are thrown at each other, and the blow turns it on.
     const far = [17, 12, 5, 0][k] ?? 0;
@@ -84,10 +84,5 @@ export const sign = {
       return wink(p, 0, 0, k === 2 ? 7 : 3, N[7], A[6]);
     }
     for (const way of [-1, 1]) gone(p, way * 16, -way * 4, way * 42, -way * 12, k - 3, way < 0 ? A : B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 6, 0, 40, A, 0.3, 0.6);
-    at(p, -5, 0, -0.12, (s) => pad(s, { left: [2, 0], right: [2, 0], down: [k % 4] }));
-    rush(p, g, k, n, { long: 22, stretch: 1.08 });
   },
 };

@@ -2,14 +2,14 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { lay } from "./lay.mjs";
 
-/** What a sign can do: it comes, stays, goes, and rushes past when the wheel is quick. */
-const PARTS = ["come", "stay", "go", "fast"];
+/** What a sign can do: it comes, stays and goes. */
+const PARTS = ["come", "stay", "go"];
 
 const load = (desk, path) => import(pathToFileURL(join(desk, path)));
 
 /**
  * All pictures of one sign, cut to what is drawn.
- * A sign says its `area`, the `groups` that it stands for, how many seconds each part takes in `long` (`fast` in pictures), may `shift` everything a little on its sheet, and draws each part from `{ p, g, t, u, k, n }`.
+ * A sign says its `area`, the `groups` that it stands for, how many seconds each part takes in `long`, may `shift` everything a little on its sheet, and draws each part from `{ p, g, t, u, k, n }`.
  */
 export async function framesOf(desk, name) {
   const { createFrame, painterFor } = await load(desk, "src/core/index.js");
@@ -19,13 +19,13 @@ export async function framesOf(desk, name) {
   const all = [];
   const parts = {};
   for (const part of PARTS) {
-    const n = part === "fast" ? sign.long.fast : Math.round(sign.long[part] * FPS);
+    const n = Math.round(sign.long[part] * FPS);
     parts[part] = [all.length, all.length + n - 1];
     for (let k = 0; k < n; k += 1) {
       const [front, back] = [createFrame(WIDE, HIGH), createFrame(WIDE, HIGH)];
       const [p, g] = [front, back].map((frame) => painterFor(frame).place(OX + dx, OY + dy));
       sign[part]({ p, g, t: k / FPS, u: along(part, k, n), k, n });
-      all.push(lay({ front: front.color, back: back.color, light: back.light0, isTail: back.isTail }, WIDE, HIGH));
+      all.push(lay({ front: front.color, back: back.color, light: back.light0 }, WIDE, HIGH));
     }
   }
   const { kept, order } = onTwos(all, parts.stay);

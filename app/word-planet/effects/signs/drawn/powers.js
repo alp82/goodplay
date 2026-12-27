@@ -1,4 +1,4 @@
-import { A, at, B, form, gone, halo, hash, key, N, rays, rush, TAU, wink } from "./_lib.js";
+import { A, B, form, gone, halo, hash, key, N, rays, TAU, wink } from "./_lib.js";
 import { bolt, Rng } from "../../core/index.js";
 
 // A hand that lifts stones without touching them. It closes, they are one, and it opens again as if nothing had been.
@@ -47,7 +47,7 @@ function round(p, t, x, y, far, sy, draw) {
 }
 const [X, Y] = [0, -13];
 export const sign = {
-  area: "action", groups: ["Powers"], long: { come: 0.6, stay: 2.8, go: 0.35, fast: 5 },
+  area: "action", groups: ["Powers"], long: { come: 0.6, stay: 2.8, go: 0.35 },
   come({ p, g, t, k }) {
     const y = key(t, [0, 15], [0.15, 7, "out"], [0.25, 10]);
     halo(g, 0, 0, 34, A, k > 5 ? 0.32 : 0.2);
@@ -95,10 +95,5 @@ export const sign = {
     if (k === 1) { p.circle(X, Y, 11, N[7]); rays(p, X, Y, 13, 22, 10, N, { turn: 0.2 }); return claw(p, 11, 1); }
     if (k < 4) { claw(p, k === 2 ? 14 : 20, 1); return wink(p, X, Y, k === 2 ? 9 : 5, N[7], A[6]); }
     gone(p, 0, 30, 0, 4, k - 3, A);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.34);
-    at(p, -4, 0, -0.16, (s) => { round(s, 0.6 + k * 0.42, X, Y + 1, 24, 0.34, () => orb(s, X, Y + 1, 9, k)); claw(s, 11, 0); });
-    rush(p, g, k, n, { long: 28, stretch: 1.04 });
   },
 };
