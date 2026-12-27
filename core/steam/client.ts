@@ -1,4 +1,4 @@
-import { describeError, retryAfter } from "../http.ts";
+import { boundedText, describeError, retryAfter } from "../http.ts";
 import { MAX_VOTES } from "../scoring/observations.ts";
 
 const API_URL = "https://api.steampowered.com";
@@ -98,4 +98,20 @@ function readTotals(body: unknown, result: string | null): SteamAnswer {
 
 function isCount(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) >= 0;
+}
+
+/** Once, with no redirects or retries. Even the cause of an exception might contain the address. */
+export async function ownedGames(steamId: string, key: string): Promise<unknown> {
+  try {
+    const url = new URL("/IPlayerService/GetOwnedGames/v1/", API_URL);
+    url.search = new URLSearchParams({ steamid: steamId, include_appinfo: "0", include_played_free_games: "1" }).toString();
+    const response = await fetch(url, {
+      headers: { "x-webapi-key": key, "user-agent": "GoodPlay" },
+      redirect: "error", cache: "no-store", signal: AbortSignal.timeout(6_000),
+    });
+    const text = await boundedText(response, 12_000_000);
+    return text ? JSON.parse(text) : null;
+  } catch {
+    return null;
+  }
 }

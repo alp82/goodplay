@@ -1,6 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { hasChanges } from "../../core/taste/changes.ts";
-import { idsIn } from "../../core/taste/verdicts.ts";
 import type { Link } from "../taste/list.ts";
 import { followList, ownList } from "../taste/store.ts";
 import { askServer, Sync } from "./sync.ts";
@@ -9,14 +8,14 @@ import { askServer, Sync } from "./sync.ts";
 const LOOKS_EVERY = 20_000;
 
 /** It comes with the page, for everybody. As a file of its own it was still on its way when somebody left, and what they had just said stayed here until they came back. */
-const sync = new Sync(ownList, askServer);
+export const sync = new Sync(ownList, askServer);
 export async function syncNow(last = false): Promise<boolean> {
   const { link } = ownList.state;
   return !link || link.is === "ended" ? true : sync.now(last);
 }
 
 /** From then on the browser knows better than the page that the server sent whether somebody is signed in. */
-let hasStarted = false;
+let started: { signedIn: boolean } | undefined;
 
 /**
  * Keeps the list the same on all devices, for as long as the page is open.
@@ -26,7 +25,7 @@ let hasStarted = false;
 export function useSync(page: { signedIn: boolean } | undefined) {
   useEffect(() => {
     if (!page) return;
-    hasStarted = true;
+    started = page;
     if (page.signedIn) ownList.join();
     void syncNow();
   }, [page]);
@@ -67,22 +66,12 @@ export function useSync(page: { signedIn: boolean } | undefined) {
   }, []);
 }
 
-/** How long somebody waits for their list before the page goes on without it. */
-const PATIENCE = 5000;
-
-/** Somebody has just signed in here, and their list isn't here yet. A page for them would believe that they have said nothing. */
-export function useIsArriving(page: { signedIn: boolean } | undefined): boolean {
-  const isEmpty = useSyncExternalStore(followList, () => idsIn(ownList.state.form).size === 0, () => true);
-  const is = useSyncExternalStore(followList, linkNow, () => undefined);
-  const [isOver, setIsOver] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setIsOver(true), PATIENCE);
-    return () => clearTimeout(timer);
-  }, []);
-  return !isOver && isEmpty && (is === "joining" || (is === undefined && (page?.signedIn ?? false)));
+/** A sign-in link may bring another page before the browser knows whose list to show. */
+export function isJoining(page: { signedIn: boolean } | undefined, link: Link | null) {
+  return link?.is === "joining" || (link?.is !== "in" && page !== started && page?.signedIn === true);
 }
 
-const linkNow = (): Link["is"] | null | undefined => (ownList.state.link ? ownList.state.link.is : hasStarted ? null : undefined);
+const linkNow = (): Link["is"] | null | undefined => (ownList.state.link ? ownList.state.link.is : started ? null : undefined);
 
 /** Whether somebody is signed in, as the browser knows it. Until it does, what the server said with the page counts. */
 export function useSignedIn(page: { signedIn: boolean } | undefined): boolean {

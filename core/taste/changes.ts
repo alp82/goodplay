@@ -1,3 +1,4 @@
+import type { SteamAnswer, SteamQuestion } from "./imported.ts";
 import {
   afterOpinion, EMPTY_FORM, formOf, inOrder, isId, isOneOf, isRecord, isTrait, lean, type Leaning, LEANINGS, MOST_GAMES, MOST_TRAITS, opinionsIn, type Opinion, OPINIONS, type PlayState,
   type Said, type SaidState, STATES, type TasteForm, type Verdict, VERDICTS,
@@ -67,6 +68,7 @@ export const hasChanges = ({ forget, games, states, traits }: Changes) => forget
 
 /** What a device sends. */
 export interface ListQuestion {
+  steam?: SteamQuestion;
   /** Whose list the device believes to have. Null when somebody has only just signed in there. */
   account: string | null;
   /** The revision that it has. */
@@ -77,6 +79,7 @@ export interface ListQuestion {
 }
 /** What it gets. */
 export interface ListAnswer {
+  steam?: SteamAnswer;
   account: string;
   revision: number;
   /** What the server's clock says, so that a device with a wrong one still knows which of two words is newer. */

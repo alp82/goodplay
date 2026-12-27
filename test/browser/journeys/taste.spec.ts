@@ -1,5 +1,5 @@
 import { openCorners, openSigns, pressSign, saidOn, touchSign } from "../support/corners.ts";
-import { covers, expect, holdBack, journey, type Page, type Locator, open, shows, slowToDraw, still, test } from "../support/test.ts";
+import { anyMailbox, covers, expect, holdBack, journey, type Page, type Locator, open, shows, signIn, slowToDraw, still, test } from "../support/test.ts";
 
 const table = (page: Page) => page.getByRole("list", { name: "Games to say something about" });
 const forThem = (page: Page) => page.getByRole("list", { name: "Games for you" }).locator(".brick");
@@ -650,4 +650,259 @@ test.describe("after rebuilding from scratch", () => {
     await expect(page.getByRole("link", { name: /Your games/ })).toHaveCount(0);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem("goodplay.taste")!).games)).toHaveLength(1);
   });
+});
+
+async function steamStart(page: Page) {
+  await open(page, "/for-you");
+  await love(page, 3);
+  await expect(forThem(page)).toHaveCount(IDEAS);
+  const id = Number((await inRow(page))[0]);
+  const json = { status: "played", games: [{ id, minutes: 120 }] };
+  return { id, json };
+}
+
+journey("Steam games stay in Your games, leave the suggestions, and have one removal with Undo", ["for-you", "game"], async ({ page }) => {
+  const { id, json } = await steamStart(page);
+  const known = Number((await words(page))[0]![0]);
+  const before = await words(page);
+  await page.route("**/steam-games", (route) => route.fulfill({ json: { ...json, games: [...json.games, { id: known, minutes: 40 }] } }));
+  const bring = page.getByRole("button", { name: "Connect Steam to import my games", exact: true });
+  await expect(bring).toHaveCount(1);
+  await expect(bring.getByText("Import my games")).toBeVisible();
+  const hours = page.locator(".steam-list .hours");
+  const [request] = await Promise.all([page.waitForRequest("**/steam-games"), bring.click()]);
+  expect(request.headers()["x-goodplay-catalog"]).toBe(await page.locator("html").getAttribute("data-catalog"));
+  await expect(page).toHaveURL("/for-you?show=rated");
+  await expect(hours).toHaveText("2 h");
+  await page.reload();
+  await expect(hours).toHaveText("2 h");
+  await expect(page.locator(`.own-row [data-game="${id}"]`)).toHaveCount(0);
+  await page.locator(".steam-list .tile").first().click();
+  await expect(page).toHaveURL(/\/game\//);
+  await page.goBack();
+  await expect(hours).toHaveText("2 h");
+  await page.getByRole("button", { name: "Rate more games" }).click();
+  await expect(table(page).locator(".hours")).toHaveText("2 h");
+  await expect.poll(() => inRow(page)).not.toContain(String(id));
+  await page.getByRole("button", { name: "Usual games" }).click();
+  await page.getByRole("button", { name: "See all" }).click();
+  await expect(bring).toBeVisible();
+  await expect(page.locator(`.own-wall [data-game="${id}"]`)).toHaveCount(0);
+  await page.getByRole("link", { name: /Your games/ }).click();
+  await expect(hours).toHaveText("2 h");
+  await page.getByRole("button", { name: "Remove Steam games" }).click();
+  await expect(hours).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(hours).toHaveText("2 h");
+  expect(await words(page)).toEqual(before);
+  await page.locator(".steam-list .tile").first().hover();
+  await pressSign(page, "loved");
+  await expect.poll(() => taste(page)).toHaveLength(4);
+  await page.mouse.move(0, 0);
+  await expect(hours).toHaveCount(0);
+  await expect(page.locator(`.said-list [data-game="${id}"]`)).toHaveCount(1);
+  expect(await taste(page)).toHaveLength(4);
+});
+
+journey("a Steam import still waiting when a game opens cannot arrive later", ["for-you", "game"], async ({ page }) => {
+  const { json } = await steamStart(page);
+  const pending = Promise.withResolvers<void>();
+  await page.route("**/steam-games", async (route) => {
+    await pending.promise;
+    await route.fulfill({ json });
+  });
+  const bring = page.getByRole("button", { name: "Connect Steam to import my games", exact: true });
+  await Promise.all([page.waitForRequest("**/steam-games"), bring.click()]);
+  await forThem(page).first().getByRole("link").click();
+  await expect(page).toHaveURL(/\/game\//);
+  await expect(page.locator('[data-lies="below"] .table')).toHaveCount(1);
+  pending.resolve();
+  await page.goBack();
+  await expect(bring).toBeVisible();
+  await expect(table(page).locator(".hours")).toHaveCount(0);
+});
+
+journey("signing out in another tab clears the Steam games", ["sign-in", "account", "for-you"], async ({ page, context }) => {
+  await open(page, "/sign-in?to=/for-you");
+  await signIn(page, anyMailbox());
+  const json = { status: "played", games: [{ id: 1, minutes: 120 }] };
+  await page.route("**/steam-games", (route) => route.fulfill({ json }));
+  await page.getByRole("button", { name: "Connect Steam to import my games", exact: true }).click();
+  await expect(page.locator(".steam-list .hours")).toHaveText("2 h");
+  const other = await context.newPage();
+  await open(other, "/account");
+  await other.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(page.locator(".hours")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Connect Steam to import my games", exact: true })).toBeVisible();
+});
+
+test.describe("a Steam trip from an existing wall", () => {
+  test.use({ said: { loved: [1, 10, 12, 19, 22] } });
+
+  /** Two document loads as on the trip to Steam. Only the return page can claim the games. */
+  async function visitSteam(page: Page) {
+    const trip = "a".repeat(48);
+    const answer = Promise.withResolvers<void>();
+    let claims = 0;
+    await page.route("**/made-up-steam", (route) => route.fulfill({
+      contentType: "text/html", body: `<!doctype html><script>location.replace("/for-you?steam=${trip}")</script>`,
+    }));
+    await page.route("**/steam-games", async (route) => {
+      const step = route.request().headers()["x-goodplay-steam"];
+      if (step === "start") return route.fulfill({ json: { login: "/made-up-steam" } });
+      if (step !== trip || claims++) return route.fulfill({ json: { status: "cancelled" } });
+      await answer.promise;
+      await route.fulfill({ json: { status: "played", games: [{ id: 7, minutes: 120 }] } });
+    });
+    const button = page.getByRole("button", { name: "Connect Steam to import my games", exact: true });
+    await expect(button).toBeVisible();
+    await expect(page.getByRole("button", { name: "Rate more" })).toBeVisible();
+    await Promise.all([page.waitForURL(/\/for-you\?steam=/, { waitUntil: "commit" }), button.click()]);
+    return { answer, claims: () => claims };
+  }
+
+  journey("a slow sign-in check leaves all five loves and the games from Steam in Your games", ["for-you"], async ({ page, context, baseURL, trouble }) => {
+    await open(page, "/for-you");
+    // A cookie can outlive the session. A guest with local games still has a wall.
+    await context.addCookies([{ name: "goodplay.session_token", value: "expired", url: baseURL! }]);
+    trouble.expect(/account\/list answers with 401/, /Failed to load resource.*401/);
+    const check = Promise.withResolvers<void>();
+    await page.route("**/account/list", async (route) => {
+      await check.promise;
+      await route.fulfill({ status: 401, body: "" });
+    });
+    const checking = page.waitForRequest("**/account/list");
+    const { answer, claims } = await visitSteam(page);
+    await checking;
+    await expect(page.getByText("Importing your Steam games …").or(page.getByText("Getting your games …"))).toBeVisible();
+    check.resolve();
+    await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+    answer.resolve();
+    await expect(page.locator(".steam-list .hours")).toHaveText("2 h");
+    await expect(page).toHaveURL("/for-you?show=rated");
+    expect(claims()).toBe(1);
+    expect(await taste(page)).toEqual(Array(5).fill("loved"));
+  });
+
+  for (const expired of [false, true]) journey(`reloading during a Steam return${expired ? " with an expired session" : ""} shows an interrupted import`, ["for-you"], async ({ page, context, baseURL, trouble }) => {
+    await open(page, "/for-you");
+    const { answer, claims } = await visitSteam(page);
+    await expect.poll(claims).toBe(1);
+    await expect(page.getByText("Importing your Steam games …")).toBeVisible();
+    if (expired) {
+      await context.addCookies([{ name: "goodplay.session_token", value: "expired", url: baseURL! }]);
+      trouble.expect(/account\/list answers with 401/, /Failed to load resource.*401/);
+      await page.route("**/account/list", (route) => route.fulfill({ status: 401, body: "" }));
+    }
+    await page.reload();
+    answer.resolve();
+    await still(page);
+    await expect(page.getByText("No games imported from Steam.")).toBeVisible();
+    await expect(table(page)).toBeVisible();
+    await expect(page).toHaveURL("/for-you");
+  });
+});
+
+journey("only played Steam games, refreshed as a guest and saved on another device", ["for-you", "sign-in", "open-mail", "account"], async ({ page, stranger }) => {
+  const email = anyMailbox();
+  const games = [{ id: 1, minutes: 125 }];
+  await page.route("**/steam-games", (route) => route.fulfill({ json: { status: "played", games } }));
+  await open(page, "/for-you");
+  const bring = page.getByRole("button", { name: "Connect Steam to import my games", exact: true });
+  await bring.click();
+  const hours = page.locator(".steam-list .hours");
+  await expect(hours).toHaveText("2 h");
+  games[0]!.minutes = 305;
+  games.push({ id: 9, minutes: 12 });
+  await bring.click();
+  await expect(hours).toHaveText(["5 h", "<1 h"]);
+  await page.evaluate(() => {
+    const key = "goodplay.steam" + document.documentElement.dataset.catalog;
+    const library = JSON.parse(localStorage.getItem(key)!);
+    library.games[1][2] = Date.UTC(2020, 0, 2, 12);
+    localStorage.setItem(key, JSON.stringify(library));
+  });
+  await page.reload();
+  await expect(page.locator(".steam-details time")).toContainText("2020");
+  await page.route("**/steam-games", (route) => route.fulfill({ json: { status: "private" } }));
+  await bring.click();
+  await expect(page.getByText("Your Steam games look private.")).toBeVisible();
+  await page.getByRole("link", { name: "Your games 2" }).click();
+  await expect(hours).toHaveText(["5 h", "<1 h"]);
+  expect(await taste(page)).toEqual([]);
+  expect(await states(page)).toEqual([]);
+  await open(page, "/sign-up?to=/account");
+  await shows(page, "Save your 2 games");
+  const saved = page.waitForResponse((response) => response.url().endsWith("/account/list") && response.request().headers()["x-goodplay-library"] === "1");
+  await signIn(page, email);
+  expect((await saved).ok()).toBe(true);
+  await expect(page.getByRole("link", { name: "2 games" })).toBeVisible();
+  await open(stranger, "/sign-in?to=/for-you?show=rated");
+  await signIn(stranger, email);
+  await expect(stranger.locator(".steam-list .hours")).toHaveText(["5 h", "<1 h"]);
+  expect(await taste(stranger)).toEqual([]);
+});
+
+journey("a Steam import started before another person signs in cannot enter their account", ["for-you", "sign-in", "open-mail"], async ({ page, context }) => {
+  await open(page, "/for-you");
+  await page.route("**/steam-games", (route) => route.fulfill({ json: { login: "/made-up-steam" } }));
+  await page.route("**/made-up-steam", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Steam</title>" }));
+  await page.getByRole("button", { name: "Connect Steam to import my games", exact: true }).click();
+  await page.waitForURL("**/made-up-steam");
+  const other = await context.newPage();
+  await open(other, "/sign-in?to=/account");
+  await signIn(other, anyMailbox());
+  await shows(other, "Your account");
+  await page.route("**/steam-games", (route) => route.fulfill({ json: { status: "played", games: [{ id: 1, minutes: 120 }] } }));
+  await open(page, "/for-you?steam=" + "a".repeat(48));
+  await expect(page.getByText("No games imported from Steam.")).toBeVisible();
+  await expect(page.locator(".steam-list")).toHaveCount(0);
+});
+
+const connectSteam = (page: Page) => page.getByRole("button", { name: "Connect Steam to import my games", exact: true });
+const steamHours = (page: Page) => page.locator(".steam-list .hours");
+journey("a removal keeps its Undo while another tab is open", ["for-you", "sign-in"], async ({ page, context }) => {
+  await open(page, "/sign-in?to=/for-you");
+  await signIn(page, anyMailbox());
+  await page.route("**/steam-games", (route) => route.fulfill({ json: { status: "played", games: [{ id: 1, minutes: 120 }] } }));
+  await connectSteam(page).click();
+  await expect(steamHours(page)).toHaveText("2 h");
+  const other = await context.newPage();
+  await open(other, "/for-you?show=rated");
+  await expect(steamHours(other)).toHaveText("2 h");
+  await page.getByRole("button", { name: "Remove Steam games" }).click();
+  await expect(steamHours(other)).toHaveCount(0);
+  await expect(note(page)).toContainText("Removed Steam games");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(steamHours(page)).toHaveText("2 h");
+  await expect(steamHours(other)).toHaveText("2 h");
+});
+
+journey("games from Steam that can't join hold back nothing, and are not kept for later", ["for-you", "sign-in", "account"], async ({ page, stranger }) => {
+  const email = anyMailbox();
+  await open(stranger, "/sign-in?to=/for-you");
+  await signIn(stranger, email);
+  await open(page, "/for-you");
+  await love(page, 1);
+  await page.route("**/steam-games", (route) => route.fulfill({ json: { status: "played", games: [{ id: 1, minutes: 120 }] } }));
+  await connectSteam(page).click();
+  await expect(steamHours(page)).toHaveText("2 h");
+  // Imports have been switched off since.
+  await page.route("**/account/list", async (route) => {
+    const question = route.request().postDataJSON();
+    if (!question.steam?.games?.length) return route.fallback();
+    await route.fulfill({ json: { account: question.account, revision: question.since, now: Date.now(), states: true, form: null, steam: { revision: 0, games: [], problem: "off" } } });
+  });
+  await open(page, "/sign-in?to=/for-you?show=rated");
+  await signIn(page, email);
+  await expect(note(page)).toContainText("Your Steam games didn’t come along");
+  await expect(steamHours(page)).toHaveCount(0);
+  await stranger.reload();
+  await expect(stranger.getByRole("heading", { name: "You loved 1" })).toBeVisible();
+  await page.unroute("**/account/list");
+  await open(page, "/for-you?show=rated");
+  await expect(steamHours(page)).toHaveCount(0);
+  await connectSteam(page).click();
+  await expect(steamHours(page)).toHaveText("2 h");
 });

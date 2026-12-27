@@ -1,3 +1,5 @@
+import { accountDetails } from "./details.ts";
+import { connectedNumber, disconnectSteam } from "./imported.ts";
 import { createHash, randomBytes } from "node:crypto";
 import { generateGenericState, isAPIError, parseGenericState } from "better-auth/api";
 import { deleteSessionCookie, setSessionCookie } from "better-auth/cookies";
@@ -53,15 +55,6 @@ export type Opened =
   | { is: "gone" };
 
 export type Returned = WithCookies & { to: string; problem: "failed" | "taken" | null };
-
-export interface AccountDetails {
-  email: string | null;
-  hasPassword: boolean;
-  outside: OutsideWay[];
-  /** How many browsers are signed in, this one included. */
-  devices: number;
-  games: number;
-}
 
 /** What a link from a mail stands for. The database has it under a hash of the link's token. */
 interface Proof {
@@ -358,15 +351,7 @@ export class Accounts {
 
   // The account
 
-  async details({ id, email }: Somebody): Promise<AccountDetails> {
-    const [row] = await this.#sql<[{ ways: string[]; devices: number; games: number }]>`
-      select coalesce((select array_agg(way order by created_at) from account_ways where account_id = ${id}), '{}') as ways,
-        (select count(*)::int from account_sessions where account_id = ${id} and expires_at > now()) as devices,
-        (select count(*)::int from (select game_id from account_verdicts where account_id = ${id} and verdict is not null
-          union select game_id from account_states where account_id = ${id} and state is not null) said) as games`;
-    const { ways, ...counts } = row;
-    return { email, hasPassword: ways.includes("credential"), outside: ways.filter((way): way is OutsideWay => way !== "credential"), ...counts };
-  }
+  details = (person: Somebody) => accountDetails(this.#sql, person);
 
   /** Takes a way away, but never the last one. Other browsers that came in that way are signed out. */
   async disconnect({ id, email }: Somebody, way: OutsideWay | "credential", { headers }: Pick<Caller, "headers">): Promise<boolean> {
@@ -375,7 +360,8 @@ export class Accounts {
       const ways = await tx<{ way: string }[]>`select way from account_ways where account_id = ${id} for update`;
       const hasMail = email !== null && this.#post !== null;
       if (!hasMail && !ways.some((other) => other.way !== way && other.way !== "credential")) return false;
-      await tx`delete from account_ways where account_id = ${id} and way = ${way}`;
+      const removed = await tx`delete from account_ways where account_id = ${id} and way = ${way}`;
+      if (way === "steam" && removed.count) await disconnectSteam(tx, id);
       await tx`delete from account_sessions where account_id = ${id} and way = ${way} and id <> ${here?.session.id ?? ""}`;
       await tx`delete from account_grants where account_id = ${id}`;
       return true;
@@ -403,6 +389,15 @@ export class Accounts {
       if (email) await tx`delete from account_tries where key in ${tx((["mail to", "password for"] as Limit[]).map((limit) => this.#limits.key(limit, email)))}`;
     });
     return this.#inside(headers, async (ctx) => (deleteSessionCookie(ctx), {}));
+  }
+
+  /** A look only. Even an expired session must not cause a cleanup or refresh here. */
+  async connectedSteam(headers: Headers): Promise<string | null> {
+    const { steam } = await this.#inside(headers, async (ctx) => {
+      const token = await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret);
+      return { steam: token ? await connectedNumber(this.#sql, token) : null };
+    });
+    return steam;
   }
 
   /** Counts a look at somebody's list. */

@@ -15,6 +15,7 @@ import { Logo } from "../components/account/logos";
 import { OwnShelf } from "../components/account/shelf";
 import { Icon } from "../components/icons";
 import { PageHead } from "../components/page-head";
+import { gameCount } from "../taste/imported.ts";
 import { useIsHere, useTaste } from "../taste/store.ts";
 import type { Route } from "./+types/sign-in";
 import "../account.css";
@@ -78,8 +79,9 @@ export default function SignIn({ loaderData, actionData, matches }: Route.Compon
   const isNew = useLocation().pathname === "/sign-up";
   const [params] = useSearchParams();
   const isHere = useIsHere();
-  const { form } = useTaste();
-  const count = isHere ? form.games.length : 0;
+  const list = useTaste();
+  const { form } = list;
+  const count = isHere ? gameCount(list) : 0;
   const answer = actionData as Answer | undefined;
   const to = pathWithin(params.get("to"));
   /** What somebody typed stays on this page only, for "Send another". */
@@ -96,7 +98,7 @@ export default function SignIn({ loaderData, actionData, matches }: Route.Compon
     <main id="content" className="sign-page">
       <PageHead title={isNew ? "Sign up" : "Sign in"} path={null} />
       <meta name="robots" content="noindex" />
-      <OwnShelf form={form} others={loaderData.covers} />
+      <OwnShelf steam={list.steam} form={form} others={loaderData.covers} />
       <div className="sign-desk">
         {answer?.is === "sent" ? (
           <CheckMail email={answer.email} again={answer.what === "password" ? { do: "forgot" } : isNew && password ? { do: "password", password } : { do: "link" }} />

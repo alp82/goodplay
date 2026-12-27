@@ -335,7 +335,7 @@ What somebody says about games, and what GoodPlay learns from it. How it learns 
 
 On `/for-you`, for whoever hasn't said three games they loved. It is three piles from top to bottom, and each has a look of its own, because in rows of equal covers it wasn't clear which was which:
 
-1. **The covers that ask.** One row, 8 on a computer and 6 on a tablet, right below "What have you loved?" and its four answers. A tap on a cover says it.
+1. **The covers that ask.** One row, 8 on a computer and 6 on a tablet, right below "What have you loved?" and its four answers. A tap on a cover says it. “Connect Steam” with Steam’s sign fits beside the question. “Import my games” stands below it in smaller type on the same button. Hours stand on the covers of that row only. “Usual games” goes back. On the wall the same invitation is quieter beside “Rate more”.
 2. **The shelf, "You loved"** ([`shelf.tsx`](../app/components/taste/shelf.tsx), and open [`shelf-opened.tsx`](../app/components/taste/shelf-opened.tsx)). Small covers on a board, with three empty hearts before anything stands there. All loved games stay here. A faded cover is still waiting for a fingerprint. Only distinct fingerprints whose latest verdict is love count towards the three.
 3. **The wall, "Games for you"** ([`ideas.tsx`](../app/components/taste/ideas.tsx)). Larger covers in a light of their own, from edge to edge. Until the third loved game its cards lie face down in the dark, and each loved one turns the light up a little.
 
@@ -382,7 +382,8 @@ So a cover goes down onto the shelf, and what comes out of the shelf lies below 
 
 **Every game that somebody has played is here** ([`own-lists.ts`](../app/taste/own-lists.ts), [`your-games.tsx`](../app/components/taste/your-games.tsx)): "Playing", "You loved", "It was fine", "Finished", "Played", "Stopped" and "Not for me", each with its sign and the newest first. An empty list isn't there, so "Played" is only seen by somebody who said it when it was offered. "Want to play" has a view of its own.
 
-- **"Playing" comes first and has everything they play right now**, loved or not, because that is what somebody looks for. A loved one stands in "You loved" as well, because those are two things, and so that this number is the same wherever it stands. "Your games 22" counts each game once.
+- **“From Steam”** stands above the ordinary groups after an import. Its covers show hours, most first, with the date and Steam credit beside the group. It opens with 24 games. A rating moves a game to its usual group once the hand leaves. “Remove Steam games” has one Undo.
+- **Of the ordinary groups, "Playing" comes first and has everything they play right now**, loved or not, because that is what somebody looks for. A loved one stands in "You loved" as well, because those are two things, and so that this number is the same wherever it stands. "Your games 22" counts each game once.
 - **Of a game that they are done with the opinion says more** than where they stopped, so "Finished", "Played" and "Stopped" have only games without one. The corners of the cover say the rest.
 - **A game keeps its place while a hand is on any cover.** "Finished" would otherwise take it out of "Playing" before they can say how it was.
 - **The lists are there from the first game on.** Before it, their address leads to the start, which stays while somebody answers. Above the start stand the same views as soon as somebody has said more than what they loved, which lies on the shelf. They come with the next visit and not while somebody answers, because they push the covers down.

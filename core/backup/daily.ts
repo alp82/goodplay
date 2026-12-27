@@ -51,7 +51,8 @@ export async function writeDailyBackup(
     }
   }
   // Reserve only after every part has had its turn. A shortage here cannot undo a verified backup.
-  if ((counts.account ?? 0) > 1) {
+  // Even the last live account can have an expired Steam snapshot to strip.
+  if ((counts.account ?? 0) > 0) {
     try {
       await leaveRoom(folder, join(folder, `accounts-${stampOf(options.now)}.jsonl.gz`));
     } catch (error) {

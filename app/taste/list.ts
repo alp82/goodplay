@@ -1,10 +1,13 @@
+import { NO_STEAM, type SteamList } from "../../core/taste/imported.ts";
 import { addChanges, applyChanges, type Changes, changesBetween, changesOf, clockIsBehind, hasChanges, type ListAnswer, NO_CHANGES, statesLeft, stepBetween, takeBack, type Taken, withoutChanges } from "../../core/taste/changes.ts";
-import { EMPTY_FORM, idsIn, lean, opinionsIn, type PlayState, say, sayState, type TasteForm, type Verdict, withStates } from "../../core/taste/verdicts.ts";
+import { EMPTY_FORM, idsIn, opinionsIn, type PlayState, say, sayState, type TasteForm, type Verdict, withStates } from "../../core/taste/verdicts.ts";
 import { type Keeper, type Kept, KEYS, keepIn, type Link, readKept } from "./storage.ts";
 import { SAYS } from "./words.ts";
 
 /** So many steps can be taken back. */
 const MOST_STEPS = 50;
+
+export const STEAM_NOT_JOINED = { says: "Your Steam games didn’t come along, but you can import them again.", undone: true };
 
 export type { Keeper, Link } from "./storage.ts";
 
@@ -22,9 +25,12 @@ export interface Step {
   undone: boolean;
   /** It leaves somebody without their games until they sign in again. */
   signIn?: boolean;
+  /** Only the tab that heard the removal can put the games back. */
+  back?: () => Promise<boolean>;
 }
 
 export interface ListState {
+  steam: SteamList;
   form: TasteForm;
   /** By the number of the game: the opinion, or "want" for a game without one that they want to play. */
   verdicts: ReadonlyMap<number, Verdict>;
@@ -37,8 +43,8 @@ export interface ListState {
 }
 
 type Says = Pick<Step, "says"> & Partial<Omit<Step, "number">>;
-const games = (count: number) => `${count.toLocaleString("en")} ${count === 1 ? "game" : "games"}`;
-export const NOTHING: ListState = { form: EMPTY_FORM, verdicts: new Map(), states: new Map(), step: null, canUndo: false, lost: false, link: null };
+const countGames = (count: number) => `${count.toLocaleString("en")} ${count === 1 ? "game" : "games"}`;
+export const NOTHING: ListState = { steam: NO_STEAM, form: EMPTY_FORM, verdicts: new Map(), states: new Map(), step: null, canUndo: false, lost: false, link: null };
 
 /**
  * What somebody said about games, as this browser keeps it. Without an account
@@ -76,7 +82,7 @@ export class OwnList {
     if (verdict === "want" || (verdict === null && before === "want")) return this.sayState(game, verdict);
     const next = before === verdict ? null : verdict;
     if (next === null && before === undefined) return;
-    this.#step((form) => say(form, game, next, this.#tick()), { game: game.id, says: next ? SAYS[next].text : "Taken back", about: game.name, verdict: next });
+    this.step((form, at) => ({ form: say(form, game, next, at), says: { game: game.id, says: next ? SAYS[next].text : "Taken back", about: game.name, verdict: next } }));
   }
 
   /** Says where somebody is with a game. Their opinion stays. The same word again takes it back. */
@@ -84,23 +90,22 @@ export class OwnList {
     const before = this.#now().form.states?.find(({ id }) => id === game.id)?.state;
     const next = before === state ? null : state;
     if (next === null && before === undefined) return;
-    this.#step((form) => sayState(form, game, next, this.#tick()), {
-      game: game.id, says: next ? SAYS[next].text : "Taken back", about: game.name, verdict: next === "want" ? next : null, state: next,
-    });
-  }
-
-  /** A word that the page has wrong about them no longer counts. Once more, and their games decide again whether it is true. */
-  turn(word: { key: string; text: string }) {
-    const isOut = this.#now().form.traits[word.key] === "either";
-    this.#step((form) => lean(form, word.key, isOut ? null : "either", this.#tick()), { says: isOut ? "Counts again" : "No longer counts", about: word.text });
+    this.step((form, at) => ({
+      form: sayState(form, game, next, at),
+      says: { game: game.id, says: next ? SAYS[next].text : "Taken back", about: game.name, verdict: next === "want" ? next : null, state: next },
+    }));
   }
 
   /** Takes back the last step that still can be. What another device said about the same game since then stays. */
-  undo() {
+  undo(number?: number) {
+    const { step, link } = this.state;
+    if (number !== undefined && (!step || number !== step.number || step.undone)) return;
+    if (!this.current(link)) return this.reread(null);
+    if (step?.back) return step.back();
     const about = this.state.step?.about ?? null;
     const now = this.#now();
-    for (let step = this.#taken.pop(); step; step = this.#taken.pop()) {
-      const form = takeBack(now.form, step);
+    for (let word = this.#taken.pop(); word; word = this.#taken.pop()) {
+      const form = takeBack(now.form, word);
       if (form) return this.#keep({ ...now, form, link: this.#noted(now, form) }, { says: "Taken back", about, undone: true });
     }
     // Nothing of it is left to take back, and the button goes.
@@ -109,7 +114,7 @@ export class OwnList {
 
   /** The note was read, or its time is over. Taking back still works from the keyboard. */
   clearStep() {
-    if (this.state.step) this.#set({ ...this.state, step: null });
+    if (this.state.step) this.#set({ ...this.state, step: null, canUndo: this.#taken.length > 0 });
   }
 
   /** Another tab said something. */
@@ -117,15 +122,25 @@ export class OwnList {
     if (key !== null && !KEYS.includes(key)) return;
     const [before, now] = [this.#state?.link, this.#stored()];
     // Somebody has left there. What they did here isn't for the next one to take back.
-    if (before?.is === "in" && !(now.link?.is === "in" && now.link.account === before.account && now.link.visit === before.visit)) this.#taken = [];
-    this.#set({ ...stateOf(now), canUndo: this.#taken.length > 0 });
+    const same = this.current(before ?? null);
+    if (!same) this.#taken = [];
+    const step = same && this.state.step?.back && this.state.steam.revision === now.steam?.revision ? this.state.step : null;
+    this.#set({ ...stateOf(now), step, canUndo: !!step || this.#taken.length > 0 });
+  }
+
+  /** Change only the copy of the library, leaving even unsent ratings alone. */
+  library({ revision, games }: SteamList, note?: Says) {
+    const now = this.#now();
+    if (revision < (now.steam?.revision ?? 0)) return;
+    this.#keep({ ...now, steam: { revision, games } }, note ?? (this.state.step?.back ? null : "same"));
   }
 
   // The account
 
   /** Read storage too. The other tab’s message may still be on its way. */
-  current(asked: Link | null) {
-    const { link } = this.#now();
+  current(asked: Link | null, revision?: number) {
+    const { link, steam } = this.#now();
+    if (asked?.is !== "in" && revision !== undefined && revision !== steam?.revision) return false;
     return link?.is === asked?.is && link?.visit === asked?.visit && (asked?.is !== "in" || (link?.is === "in" && link.account === asked.account));
   }
 
@@ -133,6 +148,7 @@ export class OwnList {
   join() {
     const { link } = this.#now();
     if (link && link.is !== "ended") return;
+    this.#taken = [];
     this.#keep({ ...this.#now(), link: { is: "joining", visit: crypto.randomUUID(), left: link && { account: link.account, waiting: link.waiting } } });
   }
 
@@ -150,11 +166,12 @@ export class OwnList {
     // An older version of the server has heard nothing about states. They wait for the next one.
     const heard = answer.states ? sent : { ...sent, states: [] };
     const states = hasStates(answer, asked, sent) ? revision : link.states;
+    const steam = newerLibrary(now.steam, answer.steam);
     // Nothing new on either side, which is what most answers say.
-    if (!form && revision === link.revision && states === link.states && !hasChanges(heard)) return;
+    if (steam === now.steam && !form && revision === link.revision && states === link.states && !hasChanges(heard)) return;
     const left = withoutChanges(link.waiting, heard);
     const waiting = form && !answer.states ? { ...left, states: statesLeft(left, now.form, form) } : left;
-    this.#keep({ form: form ? applyChanges(withNames(statesOf(answer, now.form), now.form), waiting) : now.form, link: { ...link, revision, states, waiting } }, "same");
+    this.#keep({ steam, form: form ? applyChanges(withNames(statesOf(answer, now.form), now.form), waiting) : now.form, link: { ...link, revision, states, waiting } }, "same");
   }
 
   /** The list of this browser moves into the account. Of two words about one game the newer one counts. */
@@ -181,15 +198,16 @@ export class OwnList {
     const joined = withNames(applyChanges(before, newer), here);
     const step = stepBetween(before, joined);
     const link: Link = { is: "in", ...(visit && { visit }), account, revision, states: answer.states ? revision : null, waiting: addChanges(old, newer) };
+    const steam = answer.steam ?? NO_STEAM;
     const hadNone = idsIn(before).size === 0 && Object.keys(before.traits).length === 0;
     const added = idsIn(step).size;
-    if (added === 0 && step.traits.length === 0) return this.#keep({ form: joined, link });
+    if (added === 0 && step.traits.length === 0) return this.#keep({ form: joined, link, steam });
     if (hadNone) {
       // There was nothing to join it with, so there is nothing to take back.
-      return this.#keep({ form: joined, link }, { says: added === 1 ? "Your game is in your account now" : `Your ${games(added)} are in your account now`, undone: true });
+      return this.#keep({ form: joined, link, steam }, { says: added === 1 ? "Your game is in your account now" : `Your ${countGames(added)} are in your account now`, undone: true });
     }
     this.#take(step);
-    this.#keep({ form: joined, link }, { says: added > 0 ? `Added ${games(added)} from this browser` : "Added what you said in this browser" });
+    this.#keep({ form: joined, link, steam }, { says: added > 0 ? `Added ${countGames(added)} from this browser` : "Added what you said in this browser" });
   }
 
   /**
@@ -205,11 +223,13 @@ export class OwnList {
 
   /** The account doesn't know this browser any more. Without an account the list here was never part of one, so it stays. */
   end() {
-    const { form, link } = this.#now();
-    if (link?.is === "joining") return this.#keep({ form, link: link.left && { is: "ended", ...link.left } });
+    const { form, link, steam } = this.#now();
+    if (link?.is === "joining") {
+      return this.#keep({ form, link: link.left && { is: "ended", ...link.left } }, steam?.games.length ? STEAM_NOT_JOINED : null);
+    }
     if (link?.is !== "in") return;
     this.#taken = [];
-    this.#keep({ form: EMPTY_FORM, link: { ...link, is: "ended" } }, { says: "You’re signed out. Your games are in your account.", undone: true, signIn: true });
+    this.#keep({ form: EMPTY_FORM, link: { ...link, is: "ended" } }, { says: signedOut(hasChanges(link.waiting)), undone: true, signIn: true });
   }
 
   /**
@@ -221,15 +241,16 @@ export class OwnList {
     const { link } = this.#now();
     const waits = how === "out" && link && link.is !== "joining" && hasChanges(link.waiting);
     this.#taken = [];
-    const says = how === "delete" ? "Your account is deleted, and everything in it." : waits ? "You’re signed out. Your last changes follow when you’re back." : "You’re signed out. Your games are in your account.";
+    const says = how === "delete" ? "Your account is deleted, and everything in it." : signedOut(!!waits);
     this.#keep({ form: EMPTY_FORM, link: waits ? { ...link, is: "ended" } : null }, { says, undone: true });
   }
 
   // Keeping it
 
-  #step(change: (form: TasteForm) => TasteForm, says: Says) {
+  /** Changes what somebody said, which can be taken back. */
+  step(change: (before: TasteForm, at: number) => { form: TasteForm; says: Says }) {
     const now = this.#now();
-    const form = change(now.form);
+    const { form, says } = change(now.form, this.#tick());
     this.#take(stepBetween(now.form, form));
     this.#keep({ ...now, form, link: this.#noted(now, form) }, says);
   }
@@ -257,16 +278,16 @@ export class OwnList {
     return readKept(this.#storage);
   }
 
-  #keep({ form, link }: Kept, says: Says | "same" | null = null) {
+  #keep({ form, link, steam = NO_STEAM }: Kept, says: Says | "same" | null = null) {
     try {
-      keepIn(this.#storage(), { form, link });
+      keepIn(this.#storage(), { form, link, steam });
       this.#isAlone = false;
     } catch {
       this.#isAlone = true;
     }
     if (says !== null && says !== "same") this.#steps += 1;
     const step: Step | null = says === "same" ? this.state.step : says && { number: this.#steps, game: null, about: null, verdict: null, state: null, undone: false, ...says };
-    this.#set({ ...stateOf({ form, link }), step, canUndo: this.#taken.length > 0, lost: this.#isAlone && link?.is !== "in" });
+    this.#set({ ...stateOf({ form, link, steam }), step, canUndo: !!step?.back || this.#taken.length > 0, lost: this.#isAlone && link?.is !== "in" });
   }
 
   #set(state: ListState) {
@@ -276,8 +297,12 @@ export class OwnList {
   }
 }
 
-const stateOf = ({ form, link }: Kept): ListState => ({
-  ...NOTHING, form, link, verdicts: new Map(form.games.map(({ id, verdict }) => [id, verdict])), states: new Map(form.states?.map(({ id, state }) => [id, state])),
+const signedOut = (waits: boolean) => waits ? "You’re signed out. Your last changes follow when you’re back." : "You’re signed out. Your games are in your account.";
+
+const newerLibrary = (here = NO_STEAM, there?: SteamList) => there && there.revision > here.revision ? there : here;
+
+const stateOf = ({ form, link, steam = NO_STEAM }: Kept): ListState => ({
+  ...NOTHING, form, link, steam, verdicts: new Map(form.games.map(({ id, verdict }) => [id, verdict])), states: new Map(form.states?.map(({ id, state }) => [id, state])),
 });
 
 /**

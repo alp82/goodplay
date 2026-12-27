@@ -2,9 +2,19 @@
 
 Somebody says what they think of games they have played, and GoodPlay finds games for them. This explains where their list lives, how a taste is learned from it, and how we know that it works. How the pages look and move is in [`look.md`](look.md#games-for-you).
 
+## Connect Steam
+
+“Connect Steam” with “Import my games” underneath stands on the start, beside the wall and in Your games. [One trip to Steam](accounts.md#steam) brings the public part of the library. A successful import opens Your games. A new success replaces the earlier import, including its hours and date. Private or empty libraries, hidden or zero times, no matches, cancellation and errors leave the last successful import alone and show a message on the start.
+
+[`library.ts`](../core/steam/library.ts) matches positive lifetime minutes in memory against the catalog’s verified Steam ids. Ports go with their game. Ambiguous matches, editions, add-ons and games outside the public catalog stay out. Distinct apps for one game contribute their combined minutes. Most minutes first, including within a displayed hour. No other ordering.
+
+“From Steam” shows the first 24, then up to 500 at a time. [The start](../app/components/taste/steam.tsx) deals from that same list. “Usual games” changes just the row. Leaving during an import cancels it. Both views leave out any game with a state or opinion. Taking back the last word about a game brings it back to this group. “Remove Steam games” takes the entire import away, including hours behind rated games, with one Undo for that removal alone. After a newer import or a disconnect it says that it is too late. The ratings stay. When imports from different days come together, the dates beside the group span the earliest and latest imports.
+
+The browser leaves these games out of the wall and its six suggestions. The [saved triples](../core/taste/imported.ts) never enter the taste form, the scoring or the choice of similar games. Only rating a game teaches the taste. The browser asks for the covers on display by catalog number in a POST body, without hours.
+
 ## Where the list lives
 
-In the storage of their browser, under `goodplay.taste`. A new catalog adds its own [suffix](accounts.md#one-list-on-every-device) to each of the three list entries. [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with an opinion and a time each, where somebody is with a game, and the words they took out.
+In the storage of their browser, under `goodplay.taste`. A new catalog adds its own [suffix](accounts.md#one-list-on-every-device) to each list entry, including `goodplay.steam` for the [imported group](accounts.md#steam). [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with an opinion and a time each, where somebody is with a game, and the words they took out.
 
 **Without an account it is nowhere else.** Somebody with an account has a copy there, so that all their devices show the same, see [`accounts.md`](accounts.md#one-list-on-every-device). How a taste is learned is the same for both:
 

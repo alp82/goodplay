@@ -1,3 +1,5 @@
+import { boundedText } from "../http.ts";
+
 /**
  * "Sign in through Steam" is OpenID 2.0. Steam sends the browser back with an
  * answer in the address, which anybody could have written. So nothing in it
@@ -40,7 +42,7 @@ export interface SteamAnswer {
  * Who has signed in with Steam, or null when the answer isn't good for
  * anything. `returnTo` is the address that we sent along, with its state.
  */
-export async function readSteamAnswer(answer: URLSearchParams, returnTo: string, now = Date.now()): Promise<SteamAnswer | null> {
+export async function readSteamAnswer(answer: URLSearchParams, returnTo: string, now = Date.now(), patience = PATIENCE): Promise<SteamAnswer | null> {
   // A field that comes twice could mean one thing here and another at Steam.
   const names = [...answer.keys()].filter((name) => name.startsWith("openid."));
   if (new Set(names).size !== names.length) return null;
@@ -56,7 +58,7 @@ export async function readSteamAnswer(answer: URLSearchParams, returnTo: string,
   const written = Date.parse(NONCE.exec(nonce)?.[1] ?? "");
   if (!(Math.abs(now - written) <= FRESH_FOR)) return null;
 
-  return (await steamConfirms(answer, names)) ? { steamId, nonce } : null;
+  return (await steamConfirms(answer, names, patience)) ? { steamId, nonce } : null;
 }
 
 /** The address that somebody came back to has everything that ours had (11.1). */
@@ -65,13 +67,12 @@ function comesBackTo(returnTo: string, answer: URLSearchParams): boolean {
 }
 
 /** Asks Steam whether it wrote this (11.4.2). The question goes to the address that we know, and never to one from the answer. */
-async function steamConfirms(answer: URLSearchParams, names: string[]): Promise<boolean> {
+async function steamConfirms(answer: URLSearchParams, names: string[], patience: number): Promise<boolean> {
   const question = new URLSearchParams(names.map((name) => [name, answer.get(name) ?? ""]));
   question.set("openid.mode", "check_authentication");
-  const response = await fetch(STEAM, { method: "POST", body: question, redirect: "error", signal: AbortSignal.timeout(PATIENCE) });
-  if (!response.ok) return false;
-  const text = await response.text();
-  if (text.length > LONGEST_ANSWER) return false;
+  const response = await fetch(STEAM, { method: "POST", body: question, redirect: "error", signal: AbortSignal.timeout(patience) });
+  const text = await boundedText(response, LONGEST_ANSWER);
+  if (!text) return false;
   const lines = new Map(text.split("\n").filter(Boolean).map((line) => [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 1)]));
   return lines.get("ns") === NAMESPACE && lines.get("is_valid") === "true";
 }

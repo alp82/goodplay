@@ -1,3 +1,4 @@
+import { NO_STEAM, readSteamList, type SteamList } from "../../core/taste/imported.ts";
 import { addChanges, type Changes, changesOf, NO_CHANGES, readChanges, type StateChange } from "../../core/taste/changes.ts";
 import { EMPTY_FORM, isRecord, readForm, readStates, type SaidState, type TasteForm, withStates } from "../../core/taste/verdicts.ts";
 import { catalogKey } from "./catalog.ts";
@@ -12,7 +13,8 @@ const FORM = catalogKey("goodplay.taste");
 /** The account that the list belongs to, and what it doesn't know yet. */
 const ACCOUNT = catalogKey("goodplay.account");
 const STATES = catalogKey("goodplay.states");
-export const KEYS = [FORM, ACCOUNT, STATES];
+const STEAM = catalogKey("goodplay.steam");
+export const KEYS = [FORM, ACCOUNT, STATES, STEAM];
 
 export type Keeper = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -36,6 +38,7 @@ export type Link = { visit?: string } & (
 );
 
 export interface Kept {
+  steam?: SteamList;
   form: TasteForm;
   link: Link | null;
 }
@@ -61,15 +64,19 @@ export function readKept(storage: () => Keeper): Kept {
   const own = readOwn(read(STATES));
   const account = link?.is === "in" ? link.account : null;
   const isTheirs = own !== null && link?.is !== "ended" && (own.of === null || own.of === account);
-  if (own?.of && link === null) drop(storage);
+  // Nobody is signed in any more, and an older version knew nothing of this entry.
+  if (own?.of && link === null) drop(storage, STATES);
   const form = withStates(readForm(read(FORM)) ?? EMPTY_FORM, isTheirs ? own.states : []);
-  return { form, link: own ? withWaiting(link, own, form) : link };
+  const raw = read(STEAM);
+  // Older tabs can sign out without knowing about this entry.
+  const steam = isRecord(raw) && raw.of === account ? readSteamList(raw) : null;
+  if (isRecord(raw) && raw.of && raw.of !== account) drop(storage, STEAM);
+  return { form, steam: steam ?? NO_STEAM, link: own ? withWaiting(link, own, form) : link };
 }
 
-/** Nobody is signed in any more, and an older version knew nothing of this entry. */
-function drop(storage: () => Keeper) {
+function drop(storage: () => Keeper, key: string) {
   try {
-    storage().removeItem(STATES);
+    storage().removeItem(key);
   } catch {
     // Where nothing can be removed, nothing was kept.
   }
@@ -96,7 +103,9 @@ function withWaiting(link: Link | null, own: KeptStates, form: TasteForm): Link 
   return { ...link, ...add(link, addChanges({ ...NO_CHANGES, states: left }, here).states) };
 }
 
-export function keepIn(storage: Keeper, { form, link }: Kept) {
+export function keepIn(storage: Keeper, { form, link, steam = NO_STEAM }: Kept) {
+  const keepsSteam = steam.revision || steam.games.length;
+  if (!keepsSteam) storage.removeItem(STEAM);
   const { states = [], ...older } = form;
   if (form.games.length === 0 && Object.keys(form.traits).length === 0) storage.removeItem(FORM);
   else storage.setItem(FORM, JSON.stringify(older));
@@ -110,6 +119,7 @@ export function keepIn(storage: Keeper, { form, link }: Kept) {
   };
   if (states.length === 0 && own.waiting === null && own.revision === null) storage.removeItem(STATES);
   else storage.setItem(STATES, JSON.stringify(own));
+  if (keepsSteam) storage.setItem(STEAM, JSON.stringify({ ...steam, of: own.of }));
 }
 
 function withoutStates(link: Link) {

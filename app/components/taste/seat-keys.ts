@@ -1,9 +1,8 @@
 import { type RefObject, useEffect, useRef } from "react";
-import type { Table } from "../../taste/table.ts";
 import { moveByKey } from "../../wall/navigate.ts";
 
 /** The arrow keys go from cover to cover. When the one with the keyboard on it leaves, the next one on its seat gets it. */
-export function useSeatKeys(list: RefObject<HTMLUListElement | null>, { places }: Table) {
+export function useSeatKeys(list: RefObject<HTMLUListElement | null>, { places }: { places: readonly unknown[] }) {
   /** The seat where the keyboard was when its game left. */
   const goesOn = useRef<number | null>(null);
   useEffect(() => {

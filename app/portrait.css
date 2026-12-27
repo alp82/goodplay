@@ -1,0 +1,395 @@
+/* A tile for each kind of game that they love, made of the covers that they loved */
+
+.portrait {
+  margin-top: 0;
+}
+.you-loved {
+  margin: 0 0 10px;
+  font-size: 1.1875rem;
+  font-stretch: 112%;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.you-loved a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+.you-loved small {
+  font-size: 0.9em;
+  font-weight: 620;
+  color: var(--you);
+}
+.you-loved .icon {
+  width: 20px;
+  height: 20px;
+}
+.you-loved .icon:first-child {
+  color: var(--you);
+  fill: currentColor;
+}
+.you-loved .icon:last-child {
+  margin-left: -4px;
+  color: var(--ink-2);
+}
+.portrait > ul {
+  display: grid;
+  grid-template-columns: repeat(var(--tiles), minmax(0, 280px)) auto;
+  justify-content: start;
+  gap: 10px;
+}
+.taste {
+  min-width: 0;
+  min-height: 116px;
+  border-radius: 16px;
+  background: var(--raise);
+  box-shadow: 0 0 0 1px var(--edge);
+  animation: appear 240ms ease backwards;
+}
+.taste[data-away] .taste-covers {
+  opacity: 0.45;
+}
+.taste-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  background: none;
+  text-align: start;
+  -webkit-tap-highlight-color: transparent;
+}
+button.taste-tile {
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out);
+}
+button.taste-tile:active {
+  transform: scale(0.98);
+}
+.taste-tile[aria-pressed="true"] {
+  outline: 3px solid var(--you);
+  outline-offset: 0;
+}
+/* Only as many covers as fill whole rows. The others wrap to where nobody sees them. */
+.taste-covers {
+  --high: 62px;
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  height: var(--high);
+  overflow: hidden;
+  transition: opacity 200ms ease;
+}
+.taste-covers img {
+  flex: 1 0 25%;
+  width: 25%;
+  height: var(--high);
+  object-fit: cover;
+}
+.taste-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px 11px 13px;
+  line-height: 1.3;
+}
+.taste-name > span {
+  min-width: 0;
+}
+.taste-name > .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ink-2);
+  transition: rotate 200ms var(--ease-out);
+}
+.taste[data-open] .taste-name > .icon {
+  rotate: 180deg;
+}
+.taste-name b {
+  display: block;
+  font-size: 1.1875rem;
+  font-stretch: 112%;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.taste-name b .icon {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.3em;
+  vertical-align: -0.12em;
+  color: var(--you);
+  fill: currentColor;
+}
+.taste-name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* An open one shows all of its words below. */
+.taste[data-open] .taste-name small {
+  display: none;
+}
+/* Whoever has only one taste sees all of its words, and the first of them is its name. */
+.portrait:is([data-kinds="0"], [data-kinds="1"]) .taste {
+  min-height: 0;
+}
+.portrait[data-kinds="1"] .taste-name {
+  display: none;
+}
+/* Words with the badge that covers have for what somebody said about them. Without a frame, because a word in a frame looks like a filter. */
+.taste-words,
+.traits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+}
+/* They stand below all tiles, and beside the wall right below their own. */
+.taste-words {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  animation: appear 200ms ease;
+}
+.trait {
+  --badge: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.trait .say-badge {
+  flex: none;
+}
+.trait:active .say-badge {
+  transform: scale(0.88);
+}
+.trait[aria-pressed="false"] {
+  color: var(--ink-2);
+}
+.trait[aria-pressed="false"] .say-badge {
+  color: inherit;
+}
+.taste-words .pill {
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 20px;
+  font-size: 0.9375rem;
+}
+.taste-add:has(.bring-steam) {
+  display: grid;
+  gap: 6px;
+}
+.taste-add .bring-steam {
+  background: var(--glass);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+.taste-add {
+  align-self: stretch;
+}
+.taste-add .pill {
+  height: 100%;
+  padding: 0 18px 0 14px;
+  border-radius: 16px;
+}
+.taste-add .icon,
+.rate-more .icon {
+  opacity: 1;
+}
+.rate-more {
+  padding: 0 20px 0 15px;
+}
+@media (min-width: 1300px) {
+  .own[data-view="games"] {
+    grid-template-columns: 212px minmax(0, 1fr) auto;
+    /* What is below the wall must not stretch the row that the tiles stick in. */
+    grid-template-rows: auto auto auto 1fr;
+  }
+  .own[data-view="games"] > .views {
+    grid-column: 1 / 3;
+  }
+  .own[data-view="games"] > .among {
+    grid-column: 3;
+  }
+  .own[data-view="games"] > .portrait {
+    grid-column: 1;
+    grid-row: 2 / span 3;
+    position: sticky;
+    top: 16px;
+  }
+  .own[data-view="games"] > :is(.own-wall, .empty-spot, .taste-failed, .save-them) {
+    grid-column: 2 / -1;
+  }
+  .portrait > ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .portrait :is(.taste, .taste-words) {
+    grid-area: auto;
+  }
+  .taste-covers {
+    --high: 70px;
+    height: calc(var(--rows) * var(--high));
+  }
+  .portrait .taste {
+    min-height: 0;
+  }
+  .taste-words {
+    flex-direction: column;
+    align-items: start;
+    gap: 2px;
+    margin-top: -3px;
+  }
+  .taste-words > .trait {
+    min-height: 34px;
+  }
+  .taste-words > .pill {
+    min-height: 36px;
+    margin-bottom: 4px;
+  }
+  .taste-add .pill {
+    width: 100%;
+    min-height: 46px;
+    border-radius: 23px;
+  }
+  /* As narrow as it is, this wall still has the columns of a computer. */
+  .own .wall[data-beside] {
+    container-name: beside;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  button.taste-tile:hover img {
+    filter: brightness(1.12);
+  }
+  .trait:hover .say-badge {
+    box-shadow: 0 0 0 2px var(--ink-2);
+  }
+  .taste-tile:hover .taste-name > .icon {
+    color: var(--ink);
+  }
+}
+@media (max-width: 760px) {
+  .you-loved {
+    margin-bottom: 6px;
+    font-size: 1.0625rem;
+  }
+  /* Two tastes stand beside each other. With more of them the row can be pushed sideways, and it runs to the edge so that this shows. */
+  .portrait > ul {
+    grid-template-columns: repeat(var(--tiles), minmax(112px, 1fr)) 54px;
+    justify-content: normal;
+    gap: 8px;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 3px var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .taste {
+    min-height: 100px;
+    border-radius: 14px;
+  }
+  .taste-covers {
+    --high: 54px;
+  }
+  .portrait[data-kinds="1"] .taste-covers img {
+    flex-basis: 12.5%;
+    width: 12.5%;
+  }
+  .portrait[data-kinds="3"] .taste-covers img {
+    flex-basis: 33.3%;
+    width: 33.3%;
+  }
+  .taste-name {
+    position: relative;
+    flex: 1;
+    align-items: start;
+    padding: 7px 10px 9px;
+  }
+  /* Below the name, which needs the whole width. */
+  .taste-name > .icon {
+    position: absolute;
+    right: 7px;
+    bottom: 7px;
+  }
+  .taste-name b {
+    font-size: 1rem;
+  }
+  .taste-name small {
+    font-size: 0.8125rem;
+  }
+  /* There is room for one, and it should not be cut. */
+  .taste-name small:not([data-short]) {
+    display: none;
+  }
+  .taste-words {
+    position: sticky;
+    left: calc(-1 * var(--gutter));
+    flex-wrap: nowrap;
+    width: 100vw;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .taste-words > * {
+    flex: none;
+  }
+  .taste-add .pill {
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+    padding: 0;
+    border-radius: 14px;
+    font-size: 0.75rem;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+  }
+  .taste-add .long {
+    display: none;
+  }
+  .portrait > ul:has(.bring-steam) {
+    grid-template-columns: repeat(var(--tiles), minmax(112px, 1fr)) 134px;
+  }
+  .taste-add:has(.bring-steam) {
+    grid-template-rows: 46px 46px;
+  }
+  .taste-add .bring-steam {
+    gap: 5px;
+    padding: 2px;
+    border-radius: 14px;
+    font-size: 0.75rem;
+  }
+  .taste-add .bring-steam svg {
+    width: 18px;
+  }
+}
+
+@media (max-width: 1299px) {
+  .portrait:is([data-kinds="0"], [data-kinds="1"]):has(.bring-steam) .taste-covers {
+    --high: 98px;
+  }
+}

@@ -37,11 +37,23 @@ On shutdown the site retries waiting mail at once. After ten seconds it stops, e
 
 Steam speaks OpenID 2.0, which better-auth doesn't. [`steam.ts`](../core/accounts/steam.ts) does it. It asks Steam itself whether the answer is real, and takes only a number from `https://steamcommunity.com/openid/id/`. The answer has to be for this address and for the visit that began in this browser, less than five minutes old, and new.
 
+“Connect Steam” on Games for you and Your games imports games once. It does not add Steam as a way to sign in. The [route](../app/routes/steam-games.ts) reads an existing signed session and its connected Steam number without refreshing it. Otherwise each press starts its own five-minute Steam OpenID trip. A signed HttpOnly cookie binds its random state to this browser, origin and catalog. Two tabs can return in either order. The import worker takes each state once before confirmation and refuses repeated OpenID nonces. This trip signs nobody in and creates no account. Only the ordinary list sync saves the result for a signed-in player.
+
+Valve puts the number in its return query. The server immediately redirects with just the random trip selector, with no referrer and no caching. A fresh cookie for that trip lets the returning page claim the call once. Only the worker holds the number, for up to 30 seconds before the call. Both POSTs check the tab’s catalog stamp. The tab also checks the GoodPlay visit it left with, in case another person signed in while it was away. [Deployment and limits](going-online.md#importing-steam-games).
+
+The [imported group](taste.md#connect-steam) is separate from opinions and states. A guest keeps catalog game numbers, minutes and import dates in `goodplay.steam`. For a signed-in player this entry is a copy of the account’s library. Signing out or changing accounts clears it. Disconnecting Steam clears the import. Deleting the account deletes its list.
+
+[Every write](../core/accounts/imported.ts) names the library revision the player saw. The server checks it under the list row lock. A new import replaces the library. A guest’s import adds games, keeping the latest import of each game. The server drops ineligible games and refuses more than 50,000. Without the Steam key it still shows and removes saved games.
+
+The browser shows the server’s answer. A stale write gets the current library. A lost answer leaves the copy alone until the next ordinary read. No Steam write is retried. Only the tab and visit that received confirmation of a removal can undo it, at that exact revision.
+
+The normal list reader and [AI apps](mcp.md) see only the ordinary list. An app’s opinion or state hides a game from the imported group. Removing the last word reveals it again. Backups use the same IGDB numbers as for opinions, to survive a catalog replacement.
+
 ## One list on every device
 
 A catalog first migrated before 26 December 2026 UTC keeps the original browser keys. This way an older tab and a new one still share changes, including those waiting to be sent. A fresh catalog gets its own keys from the time of its first migration. The site remembers this stamp until restart and rejects changes from another catalog. During an outage the browser uses its last known catalog. Accounts get their saved list back from the server after recovery.
 
-The browser's copy is the one that the pages use, with or without an account. [`app/taste/list.ts`](../app/taste/list.ts) keeps it and what the account hasn't heard yet. [`app/account/sync.ts`](../app/account/sync.ts) sends that and gets what is new. [`core/accounts/list.ts`](../core/accounts/list.ts) answers.
+The browser's copy is the one that the pages use, with or without an account. [`app/taste/list.ts`](../app/taste/list.ts) keeps it and what the account hasn't heard yet. [`app/account/sync.ts`](../app/account/sync.ts) sends that and gets what is new. It comes with every page, so that a word said right before leaving still goes out. The same code handles joining, signing out and a change of account, even if a later file never loads. [`core/accounts/list.ts`](../core/accounts/list.ts) answers.
 
 - **Every word is a change of its own**, with its time. The later word about a game counts, whichever device it came from. Two devices can say something about different games at once, and both count.
 - **A long list goes in parts**, 500 words at a time. The browser sends the next part once the last one has arrived, and goes on from there after a break. The server takes no more than that in one question.
@@ -55,6 +67,8 @@ The browser's copy is the one that the pages use, with or without an account. [`
 - **"Undo" takes back one's own step.** What another device has said about the same game since then stays.
 
 **Signing in with a list in the browser** joins it with the one in the account. Nothing is lost and nothing is asked: of two opinions about one game the newer one counts, and of two states as well, and the note at the lower edge has "Undo".
+
+After the opinions join, the tab that joined them offers the guest’s Steam games once. The browser has already replaced them with the account’s copy. If the offer fails, the player can import again. A Steam trip still running is cancelled on an account change. Joining two accounts also combines their libraries and keeps both accounts intact if the result exceeds 50,000 games.
 
 **Signing out empties the browser**, because the next person at it may be somebody else. Every sign-in has its own mark in browser storage, so a late answer belongs only to the sign-in that asked. What the account hasn't heard yet is sent first. A word said while signing out waits for the same account to come back. Without a connection the page says so and nobody is signed out. When a session ends from somewhere else, the list goes too, and changes that weren't sent wait until the same person is back, also when their account has become part of another one. When somebody else signs in first, they are gone.
 
@@ -75,7 +89,7 @@ Expired counts of tries are removed on every sign-in and by weekly upkeep.
 | `account_sessions` | One row for each browser that is signed in, until 90 days after the last visit, and which way it came in |
 | `account_proofs` | Hashes of links that were sent, for 30 minutes, and visits to Google and the others that aren't finished |
 | `account_tries` | How often something was tried, under a keyed hash. No address and no network can be read from it |
-| `account_lists`, `account_verdicts`, `account_states`, `account_leanings` | What they think of games, where they are with them, and what they corrected |
+| `account_lists`, `account_verdicts`, `account_states`, `account_leanings` | What they think of games, where they are with them, what they corrected and their Steam import |
 
 Names, pictures, network addresses, the name of the browser and the keys that Google and Discord hand out are dropped before anything is stored.
 

@@ -385,6 +385,13 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `BEST_KNOWN` | 450 | Somebody can only judge a game they know | taste |
 | `AT_FIRST` | 100, 4 | The first table has only what nearly everybody has heard of | taste |
 
+### `app/taste/steam.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `CALLS_PER_NETWORK` | 8 | Leave most of the hourly allowance for other networks, even if a trip began elsewhere | steam-games |
+| `HANDOFF` | 30_000 | Milliseconds for the returning page to ask for its games before the worker forgets the Steam number | steam-games |
+
 ### `app/taste/table.ts`
 
 | Name | Value | Why | Held by |
@@ -398,7 +405,7 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `SEATS` | 8, 10, 24 · 6, 9, 10 · 8, 6, 6 | How many covers ask, how many games for somebody lie below, and how many loved ones stand on the shelf: on a computer, a tablet and a phone. The first two fill whole rows, and the styles have the same columns. On the shelf a cover narrower than about 20 pixels is only a line | taste, taste-words |
 | `DEALT` | 24 | Ten are shown. Fourteen quick answers find the next game without a pause | eye |
 
-### `app/routes/for-you.tsx`
+### `app/components/taste/own.tsx`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
@@ -926,7 +933,7 @@ More times are in the table [Motion](look.md#motion).
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `DAILY_CALLS` | 100_000 | Calls a day | terms, steam |
+| `DAILY_CALLS` | 97_500 | Calls a day for upkeep, leaving 2,500 for libraries | terms, steam |
 | `MAX_REFUSALS` | 6 | Then the run ends, and the next one goes on | steam |
 | `ENOUGH_REVIEWS`, `MAX_DOUBTS` | 20 · 5 | When so many games with so many reviews lose half of them in a row, Steam is at fault | steam-pace |
 | `BELIEVED_AFTER` | 20 hours | A loss that Steam still reports then is real | steam-pace |

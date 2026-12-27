@@ -41,7 +41,7 @@ npm run online -- you@server goodplay.gg
 
 It copies your catalog there with the fingerprints, and writes `online/upkeep.env` and `online/site.env`. **The accounts on this computer come along, with their lists**; `--no-accounts` at the end of the line leaves them at home.
 
-Both have the keys that this computer has, so nothing has to be filled in for the first start. Whatever is empty stays off, and can come later.
+The files take their keys from this computer, except for the [Steam import key](#importing-steam-games), which stays empty for the first deployment. Whatever is empty stays off, and can come later.
 
 *Check:* it says "The catalog is there."
 
@@ -88,9 +88,36 @@ A value that you add later goes into the site's **Environment Variables**, follo
 
 *Check:* sign in with each one, on a phone too.
 
+### Importing Steam games
+
+Imports are optional and independent of Steam sign-in. Leave both settings empty for the first deployment. The site starts with the “Connect Steam” buttons hidden. A local site can use `http://localhost` with its port.
+
+- In `GOODPLAY_HOSTED_BY` name the hosting company and every country where it stores data. Leave `GOODPLAY_BACKUPS_AT` empty while no other company keeps backups. When one does, name that company and every storage country there too. Check the published privacy page. The [Steam Web API terms](https://steamcommunity.com/dev/apiterms) cover these copies too. Keep them private to the player. A fresh press updates the dated hours. Leave Steam’s linked credit beside them.
+- A removal or disconnect clears the live import. Another browser follows when the site is opened there again. Signing out clears the browser’s copy. Keep backups private and expire them within 30 days. If use of the API ends, delete all copies, including those in backups, clear the browser entries and remove Steam branding. Hiding the button alone leaves saved imports.
+- Keep query strings out of proxy and access logs, especially for `/steam-games`. Valve places the Steam number in its [OpenID return](https://partner.steamgames.com/doc/features/auth). Disable request tracing for outbound Steam calls, including headers and URLs.
+- Run **one worker for Steam imports**. With the same `GOODPLAY_SECRET` and catalog, a different process can start a trip. Without that secret all three requests need the same process. Send all returns and final POSTs to the one worker. It holds the single-use checks and the Steam number for the handoff. A restart loses the replay checks and cancels outstanding handoffs.
+- Each network gets six starts in five minutes and at most eight library calls per UTC hour, including failed calls and calls after changing networks. These counts use a process-local digest and reset on restart. More workers would multiply the limits and allow replays. Sign-in’s shared counters write to the account database, so imports don’t use them.
+- All site versions sharing the [Valve allowance](https://steamcommunity.com/dev/apiterms) need the same persistent `GOODPLAY_STEAM_CALLS` folder with atomic append. The container uses `/kept/steam-calls`. Local runs default to `.steam-calls`. This folder holds only anonymous counts. Keep the folder across deployments. The first call of each active hour removes all counts at least 48 hours old.
+- Allow POST bodies up to 2,500,000 bytes for `/account/list` at the proxy. The site gives that space only to library uploads. The ordinary list limit stays at 200,000 bytes and the shared limit for unfinished requests stays at 64 MB.
+
+#### First release
+
+1. Deploy [upkeep](upkeep.md) first with the 97,500-call limit. Let it finish the backup and migration `025_steam_games.sql`. A database at 024 can go straight there without 023. Check the site can still join accounts, disconnect and use connected apps.
+2. Deploy the site with the key empty. While versions overlap there are no imported libraries yet. The new site takes no new Steam games, even from a page that still offers the button. Everything else goes on: opinions, signing in and out, and reading and removing the games that an account has.
+3. Wait until **all old site and upkeep processes have stopped** and **a full day has passed since the last upkeep run under the former limit**. Keep all other uses of the same allowance within these two budgets. Review Valve’s terms before launch. The day also covers pages: a tab from before the release that signs in later drops the Steam games a guest imported in a newer tab.
+
+After the wait, give the site the [Steam Web API key](https://steamcommunity.com/dev/apikey) in one of two ways. Keep it out of the image, command line and logs.
+
+- In Coolify, open the site's **Environment Variables**, set `STEAM_WEB_API_KEY` for runtime only, **Save**, then **Deploy**. The existing `/kept` volume is enough.
+- With a mounted secret file, make it readable by the site, set `STEAM_WEB_API_KEY_FILE` to its path and deploy. Leave `STEAM_WEB_API_KEY` empty.
+
+Check that the button appears and the anonymous hourly counter survives a restart. Only the player should start a real import.
+
+**Going back.** Before enabling imports, the previous release can run on the expanded schema. Leave 025 in place. If old upkeep runs again, restart the one-day wait. Once any games are kept, disable new imports by clearing the key and deploying the compatible site. Accounts keep their games and can remove them. A guest keeps their games until sign-in. If imports are off then, the opinions join and the browser discards the guest import. Keep the compatible account writers and backup code running. The old site ignores Steam on sync, loses the other library on account join and leaves it behind on disconnect. Old account backups omit it. Clearing the key does not make that rollback safe. Check the missing count on restore. It includes unmatched imported games.
+
 ### 7. Backups
 
-Do this before strangers have accounts. Under **Integrations**, **Storage** add a private one that is with another company than the server, and name that company in the site's `GOODPLAY_BACKUPS_AT`. Then at the database, **Backups**, **+ Add**: **Frequency** `daily`. Open it, **Enable S3**, choose the storage, and set **Days to keep** to `21` in both places. No longer, because `/privacy` promises that a deleted account is gone from everywhere after 30 days.
+Do this before strangers have accounts. Under **Integrations**, **Storage** add private storage with another company. Name the company and every country where it keeps backups in the site's `GOODPLAY_BACKUPS_AT`, just as for `GOODPLAY_HOSTED_BY`. Then at the database, **Backups**, **+ Add**, set **Frequency** to `daily`. Open it, **Enable S3**, choose the storage, and set **Days to keep** to `21` in both places. No longer, because `/privacy` promises that a deleted account is gone from everywhere after 30 days.
 
 *Check:* **Back up now**, and then the file is in the storage.
 

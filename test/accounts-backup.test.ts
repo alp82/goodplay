@@ -20,9 +20,13 @@ beforeAll(async () => {
   await sql`insert into account_ways (id, account_id, way, their_id, password) values ('w1', 'one', 'credential', 'one', 'a hash'), ('w2', 'two', 'steam', '76561198000000001', null)`;
   await sql`insert into account_sessions (id, account_id, token, way, expires_at) values ('s', 'one', 'a-session-token', 'mail', now() + interval '1 day')`;
   await sql`insert into account_proofs (id, identifier, value, expires_at) values ('p', 'a-hash', 'a-proof', now() + interval '1 day')`;
+  await sql`insert into account_clients (id, origin, name, redirects, method) values ('app', 'https://example.com', 'Journal', '{}', 'none')`;
+  await sql`insert into account_grants (id, client, account_id, scopes, redirect, challenge, code_hash, family)
+    values ('app-grant', 'app', 'one', '{list:write}', 'https://example.com', 'challenge', 'a-code', 'a-family')`;
+  await sql`insert into account_batches (grant_id, batch, digest, receipt) values ('app-grant', 'a-batch', 'a-digest', '{"previous":[]}')`;
   const at = Date.now() - 1000;
   await syncList(sql, "one", {
-    account: null, since: 0, now: Date.now(),
+    account: "one", since: 0, now: Date.now(), steam: { revision: 0, games: [[celeste, 300, 123]] },
     changes: { forget: null, states: [{ id: celeste, state: "playing", at, changed: at, base: 0 }], games: [{ id: celeste, verdict: "loved", at, changed: at, base: 0 }, { id: hades, verdict: "no", at: at + 1, changed: at + 1, base: 0 }], traits: [{ trait: "weather.storm", leaning: "for", changed: at, base: 0 }] },
   });
 }, 60_000);
@@ -47,6 +51,8 @@ describe("a backup of the accounts", () => {
     await sql`delete from accounts`;
     expect(await restoreAccounts(sql, path)).toEqual({ accounts: 2, alreadyThere: 0, missing: 0 });
     expect(await everything()).toEqual(before);
+    expect(await sql`select from account_grants`).toHaveLength(0);
+    expect(await sql`select from account_batches`).toHaveLength(0);
     expect(await readList(sql, "one")).toEqual(list);
 
     // The same games under each other's numbers, as in a catalog that was built from nothing.
@@ -60,6 +66,7 @@ describe("a backup of the accounts", () => {
     await swap(numbers[0]!.igdb, numbers[1]!.igdb);
     await restoreAccounts(sql, path);
     expect((await readList(sql, "one")).games.map(({ id, verdict }) => [id, verdict])).toEqual([[hades, "loved"], [celeste, "no"]]);
+    expect((await sql`select steam_games from account_lists where account_id = 'one'`)[0]!.steam_games).toEqual([[hades, 300, 123]]);
     await swap(numbers[1]!.igdb, numbers[0]!.igdb);
   });
 
@@ -74,6 +81,14 @@ describe("a backup of the accounts", () => {
     expect(await restoreAccounts(sql, join(folder, "older.gz"))).toMatchObject({ accounts: 2, missing: 0 });
     const { games, states } = await readList(sql, "one");
     expect([games.map(({ id, verdict }) => [id, verdict]), states?.map(({ id, state }) => [id, state])]).toEqual([[[celeste, "loved"], [hades, "want"]], [[hades, "want"]]]);
+  });
+
+  test("a missing Steam game counts even with every opinion restored", async () => {
+    const missing = join(folder, "missing.gz");
+    const text = gunzipSync(readFileSync(path)).toString().replace(/"steam":\[\[\d+,/, '"steam":[[999999999,');
+    writeFileSync(missing, gzipSync(text));
+    await sql`delete from accounts`;
+    expect(await restoreAccounts(sql, missing)).toMatchObject({ missing: 1 });
   });
 
   test("lets every device take the list again", async () => {
@@ -93,10 +108,10 @@ describe("a backup of the accounts", () => {
     expect(await everything()).toEqual(before);
   });
 
-  test("can be read only by its owner, and holds no session and no link", () => {
+  test("can be read only by its owner and holds no session, link, app grant or undo receipt", () => {
     expect(statSync(path).mode & 0o077).toBe(0);
     const text = gunzipSync(readFileSync(path)).toString();
-    expect(text).not.toMatch(/a-session-token|a-proof|a-hash/);
+    expect(text).not.toMatch(/a-session-token|a-proof|a-hash|app-grant|a-batch|a-digest|a-family/);
   });
 
   test("that is damaged, or isn't one, changes nothing", async () => {

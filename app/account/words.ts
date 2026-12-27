@@ -7,6 +7,7 @@ export const games = (count: number) => `${count.toLocaleString("en")} ${count =
 /** What to say when somebody comes back from Google, Steam or Discord and isn't in. */
 export const PROBLEMS = new Map(Object.entries({
   failed: (name: string) => `That didn’t work with ${name}. Try it again, or another way.`,
+  full: () => "Too many Steam games to join these accounts. Both lists are unchanged.",
   taken: (name: string) => `That ${name} account already belongs to another GoodPlay account.`,
 }));
 

@@ -89,7 +89,7 @@ describe("a daily backup", () => {
     expect(await back()).toEqual({ list: 1, answer: 5, decision: 1, account: 1, place: 0, need: 0 });
     await back({ now: new Date(NOW.getTime() + DAY) });
     expect((await readdir(folder)).toSorted()).toEqual([
-      "accounts-2026-12-23T03-00-00.jsonl.gz", "accounts-2026-12-24T03-00-00.jsonl.gz",
+      ".account-space", "accounts-2026-12-23T03-00-00.jsonl.gz", "accounts-2026-12-24T03-00-00.jsonl.gz",
       "decisions-2026-12-23T03-00-00.jsonl.gz", "decisions-2026-12-24T03-00-00.jsonl.gz",
       "fingerprints-2026-12-23T03-00-00.jsonl.gz", "fingerprints-2026-12-24T03-00-00.jsonl.gz",
     ]);
@@ -240,6 +240,22 @@ test("the last deletion leaves an empty snapshot, including after two months wit
     expect(await restoreDailyBackup(sql, folder, { now: day(i), parts })).toMatchObject([{ added: 0, file: expect.any(String) }]);
     expect(i < 30 || !(await readdir(folder)).includes("accounts-2026-12-23T03-00-00.jsonl.gz")).toBe(true);
   }
+});
+
+test("an expired copy loses Steam data even when the only account is live and a new backup fails", async () => {
+  const parts = PARTS.filter(({ name }) => name === "accounts");
+  await signUp("stays", 9);
+  await sql`update account_lists set steam_games = ${sql.json([[await idOf(9), 120, 42]])}, steam_revision = 1`;
+  await writeDailyBackup(sql, folder, { now: NOW, parts });
+  const path = join(folder, "accounts-2026-12-23T03-00-00.jsonl.gz");
+  const read = async () => gunzipSync(await readFile(path)).toString();
+  expect(await read()).toContain("120,42");
+  expect((await stat(join(folder, ".account-space"))).size).toBeGreaterThan(0);
+  await sql`update account_lists set steam_games = '[]'`;
+  const full = { ...parts[0]!, write: async () => { throw new Error("full"); } };
+  await expect(writeDailyBackup(sql, folder, { now: new Date(+NOW + 30 * DAY), parts: [full] })).rejects.toThrow("full");
+  expect(await read()).toContain("stays");
+  expect(await read()).not.toContain("120,42");
 });
 
 test("doubt and a full disk leave a readable survivor on both disks and no deleted accounts", async () => {

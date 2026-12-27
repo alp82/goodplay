@@ -26,7 +26,7 @@ export async function leaveRoom(folder: string, path: string): Promise<void> {
   }
 }
 
-interface Person { is: "account"; id: string }
+interface Person { is: "account"; id: string; steam?: unknown[]; steamRevision?: number }
 
 /** If writing failed, an expired file may still be the only readable copy of a live account.
  * Remove deleted accounts from it without changing its date or making it current again. */
@@ -35,9 +35,11 @@ export async function keepSurvivors(sql: Database, folder: string, paths: string
   for (const path of paths) {
     let total = 0;
     let kept = 0;
+    let hasImports = false;
     try {
       for await (const line of readLines<Person>(path, kind)) {
         total++;
+        if (line.steam?.length) hasImports = true;
         if (live.has(line.id)) kept++;
       }
     } catch (error) {
@@ -47,11 +49,13 @@ export async function keepSurvivors(sql: Database, folder: string, paths: string
       kept = 0;
     }
     if (!kept) await rm(path);
-    else if (kept < total) {
+    else if (kept < total || hasImports) {
       await rm(spare(folder), { force: true });
       const partial = `${path}.filtered.unfinished`;
       const survivors = async function* () {
-        for await (const line of readLines<Person>(path, kind)) if (live.has(line.id)) yield line;
+        for await (const { steam: _, steamRevision: __, ...line } of readLines<Person>(path, kind)) {
+          if (live.has(line.id)) yield line;
+        }
       };
       await writeLines(partial, kind, survivors(), { mode: 0o600 });
       let checked = 0;

@@ -1,3 +1,4 @@
+import { turnWord } from "../app/taste/turn-word.ts";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { EMPTY_FORM, FORM_VERSION, type TasteForm } from "../core/taste/verdicts.ts";
 
@@ -109,7 +110,7 @@ describe("taking it back", () => {
   test("goes step by step, also over a word that was taken out", () => {
     const fear = { key: "feel.fear", text: "fear" };
     store.sayWord(celeste, "loved");
-    store.turnWord(fear);
+    turnWord(fear, store.ownList);
     expect(store.formNow().traits).toEqual({ "feel.fear": "either" });
     store.sayWord(rust, "no");
     store.undo();
@@ -123,9 +124,9 @@ describe("taking it back", () => {
 
   test("a word that was taken out can come back later, too", () => {
     const fear = { key: "feel.fear", text: "fear" };
-    store.turnWord(fear);
+    turnWord(fear, store.ownList);
     store.sayWord(celeste, "loved");
-    store.turnWord(fear);
+    turnWord(fear, store.ownList);
     expect(store.formNow().traits).toEqual({});
     expect(said(store.formNow())).toEqual([[7, "loved"]]);
   });

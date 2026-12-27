@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from "node:crypto";
 import { clearApps, Accounts, type AccountSettings, type Caller, networkOf, originFor, Post, readAccountSettings, sendWith } from "../../core/accounts/index.ts";
 import { logLine } from "../../core/log.ts";
 import { sql } from "../database.server";
@@ -22,6 +23,13 @@ function setUp(): Kept {
   return { settings, post: settings?.mail ? new Post(sendWith(settings.mail)) : null, byOrigin: new Map() };
 }
 
+/** Without accounts only this process can recognise a trip. Never reuse a session signature. */
+const local = randomBytes(32);
+export function steamTripSecret() {
+  const { settings } = (kept.goodplayAccounts ??= setUp());
+  return createHmac("sha256", settings?.secret ?? local).update("GoodPlay Steam library trip").digest("hex");
+}
+
 /** Everything about accounts at the address that this request came to, or null when nobody can have one there. */
 export function accountsFor(request: Request): Accounts | null {
   const { settings, post, byOrigin } = (kept.goodplayAccounts ??= setUp());
@@ -38,7 +46,7 @@ export function accountsFor(request: Request): Accounts | null {
 export const callerOf = (request: Request): Caller => ({ headers: request.headers, network: networkOf(request.headers.get(NETWORK_HEADER)) });
 
 /** Whether a page of ours sent this. Another site can make a browser send something, and then the browser says so. */
-export function isFromHere(request: Request, { origin }: Accounts): boolean {
+export function isFromHere(request: Request, { origin }: Pick<Accounts, "origin">): boolean {
   const site = request.headers.get("sec-fetch-site");
   return request.headers.get("origin") === origin && (site === null || site === "same-origin");
 }

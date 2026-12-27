@@ -69,13 +69,17 @@ function guard(counter: string, siteId: string): void {
   };
 }
 
+// The browser already ran this inline, before the counter. Keep a second
+// copy of the function out of every page's client bundle.
+const inline = import.meta.env.SSR ? `(${guard})(${JSON.stringify(COUNTER)},${JSON.stringify(SITE_ID)})` : "";
+
 /** Counts visits with Rybbit, on the real site only. */
 export function Visits() {
   const nonce = use(Nonce);
   if (!use(Counted)) return null;
   return (
     <>
-      <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `(${guard})(${JSON.stringify(COUNTER)},${JSON.stringify(SITE_ID)})` }} />
+      <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: inline }} />
       <script src={SCRIPT} data-site-id={SITE_ID} defer />
     </>
   );

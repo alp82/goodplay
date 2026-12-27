@@ -62,8 +62,8 @@ export const middleware: Route.MiddlewareFunction[] = [({ request, pattern }, ne
   if (request.method === "GET" || request.method === "HEAD") {
     return new URL(request.url).pathname.startsWith("/share/") ? pictureFor(request) : inTurn(request, next);
   }
-  const most = limitFor(route);
-  if (!most) return new Response(null, { status: 405 });
+  const most = limitFor(route, request.headers);
+  if (most === undefined) return new Response(null, { status: 405 });
   if (Number(request.headers.get("content-length")) > most) return tooLarge(most);
   if (request.method !== "POST") return new Response(null, { status: 405 });
   if (/^(account|sign-in|sign-up)(\/|$)/.test(route)) {

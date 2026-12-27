@@ -21,7 +21,7 @@ const REQUESTS_FROM = new Set([
   "app/routes/connect.tsx", // Sends the answer to an app request to GoodPlay.
   ...sourceIds.map((id) => `core/${id}/client.ts`),
   "core/pictures/client.ts",
-  "app/taste/ask.ts", "app/components/feel/use-answer.ts", "app/planet/bring.ts", "app/components/line/ask.ts",
+  "app/taste/ask.ts", "app/taste/ask-steam.ts", "app/components/feel/use-answer.ts", "app/planet/bring.ts", "app/components/line/ask.ts",
   // They are asked, and ask nobody.
   "app/serve.ts", "app/account/visitor.ts",
   // Asks Steam whether it has written what somebody came back with, and nothing about games.

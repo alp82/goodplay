@@ -47,8 +47,6 @@ export const sayState = (game: Game, state: PlayState | null) => ownList.sayStat
 /** The same for whichever of the eight words it is. */
 export const sayWord = (game: Game, word: OwnWord) => (isOneOf(OPINIONS, word) ? sayOpinion(game, word) : sayState(game, word));
 
-/** A word that the page has wrong about them no longer counts. Once more, and their games decide again whether it is true. */
-export const turnWord = (word: { key: string; text: string }) => ownList.turn(word);
 export const undo = () => ownList.undo();
 export const clearStep = () => ownList.clearStep();
 

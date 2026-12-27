@@ -30,9 +30,9 @@ test("every page of app/routes.ts is looked at here", () => {
 
 test("the page about privacy names the computer that the browser keeps, and all that the server hears of it", async () => {
   const text = (await htmlOf("/privacy")).replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
-  const without = text.slice(text.indexOf("Without an account"), text.indexOf("With an account"));
+  const without = text.slice(text.indexOf("Without an account"), text.indexOf("From Steam"));
   expect(without).toMatch(/computer.*stays in your browser.*until you press “Forget computer”/);
-  expect(without).toMatch(/three numbers: .*graphics card.*processor.*memory/);
+  expect(without).toMatch(/three numbers for your graphics card.*processor.*memory/);
 });
 
 describe.each(addresses)("%s", (path) => {

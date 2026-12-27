@@ -17,7 +17,7 @@ import { PLANET_HEADERS } from "../core/planet/sheets.ts";
 import { noteAsked, PICTURE_HEADERS } from "../core/pictures/index.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
 import { type InFront, readInFront, whoAsks } from "./account/visitor.ts";
-import { MOST_BYTES } from "./body.ts";
+import { LIBRARY_BYTES, MOST_BYTES } from "./body.ts";
 
 /** The longest address that a page of ours makes has far less than this, and a log line stays a line. */
 const LONGEST_PATH = 200;
@@ -61,10 +61,11 @@ export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader:
     response.set("Cache-Control", "no-store").status(local ? 204 : 404).end();
   });
   app.use(compression());
-  app.use((_request, response, next) => {
+  app.use((request, response, next) => {
     response.set({
       "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "strict-origin-when-cross-origin",
+      // The Steam return sets no-referrer itself. The router appends headers.
+      ...(!/^\/steam-games\/?$/i.test(request.path) && { "Referrer-Policy": "strict-origin-when-cross-origin" }),
       // For the names below ours as well, so that nobody can answer for one of them without encryption.
       ...(home && { "Strict-Transport-Security": "max-age=31536000; includeSubDomains" }),
     });
@@ -87,7 +88,8 @@ export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader:
     if (method === "GET" || method === "HEAD") return next();
     if (method === "OPTIONS" && !request.headers["transfer-encoding"] && !request.headers["content-length"] && ["/health", "/robots.txt"].includes(request.path)) return next();
     if (request.headers["content-length"] === undefined) return void response.sendStatus(411);
-    if (Number(request.headers["content-length"]) > MOST_BYTES) return void response.sendStatus(413);
+    const limit = request.path === "/account/list" && request.headers["x-goodplay-library"] === "1" ? LIBRARY_BYTES : MOST_BYTES;
+    if (Number(request.headers["content-length"]) > limit) return void response.sendStatus(413);
     next();
   });
   app.all("/{*splat}", createRequestHandler({ build: { ...build, ...(home && { allowedActionOrigins: [new URL(home).host] }) }, mode: "production" }));

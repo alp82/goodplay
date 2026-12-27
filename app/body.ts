@@ -1,4 +1,4 @@
-/** Bytes. No form and no list is bigger. */
+/** Bytes for an ordinary request. Only an explicit library upload can be larger. */
 export const MOST_BYTES = 1_000_000;
 /** Even a fully escaped password and email together take less than 4 KB. */
 export const FORM_BYTES = 16_384;
@@ -14,7 +14,13 @@ export const JSON_BYTES = {
   "computer/:what": 64,
 };
 
-export function limitFor(route: string): number | undefined {
+// Up to 50,000 compact triples plus the ordinary list changes.
+export const LIBRARY_BYTES = 2_500_000;
+export const listBytes = (headers: Headers) => headers.get("x-goodplay-library") === "1" ? LIBRARY_BYTES : JSON_BYTES["account/list"];
+
+export function limitFor(route: string, headers: Headers): number | undefined {
+  if (route === "steam-games") return 0; // Both presses use headers alone.
+  if (route === "account/list") return listBytes(headers);
   if (Object.hasOwn(JSON_BYTES, route)) return JSON_BYTES[route as keyof typeof JSON_BYTES];
   if (["sign-in", "sign-up", "sign-in/mail", "account"].includes(route)) return FORM_BYTES;
 }

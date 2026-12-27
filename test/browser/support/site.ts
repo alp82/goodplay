@@ -85,7 +85,7 @@ const mails = createAnswers((request, response) => {
 }).listen(0, "127.0.0.1");
 
 /** Beside what test/support/server.ts sets for all tests. Google and Discord are never asked. */
-const ACCOUNTS = { GOODPLAY_URL: "", GOODPLAY_PROXY_HEADER: NETWORK, SMTP_URL: mailbox.url };
+const ACCOUNTS = { STEAM_WEB_API_KEY: "made-up", GOODPLAY_URL: "", GOODPLAY_PROXY_HEADER: NETWORK, SMTP_URL: mailbox.url };
 
 /** Gives the address once the server has said something, or null when somebody else took the port in between. */
 async function tryToServe(url: string, own: Record<string, string>, says: RegExp): Promise<string | null> {

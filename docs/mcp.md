@@ -11,6 +11,8 @@ Each time an app connects, GoodPlay shows only the permissions it asks for. They
 - `save_games` needs `list:write`. Supply a fresh batch UUID and 1 to 50 games. Each needs a GoodPlay ID and an opinion or state, or both. The first valid row per game counts. No rating follows from ownership or time played. Agree on any scale first.
 - `undo_save` needs `list:write` and that batch UUID. Each word has its own revision. When a later opinion or state would be lost, undo leaves it alone.
 
+“From Steam” stays private to the player. An app sees no membership, hours or import dates. An opinion or state saved by an app moves a game to its usual group. Undo reveals its original hours again if the import is still there and no other word remains.
+
 One transaction locks the grant and the list, takes the words through the same code as a device and keeps the receipt. Within 24 hours a retry gets the original result. Cleanup runs every ten minutes on a running site and during upkeep. After expiry only the hash identifying an already used batch remains for that grant. Reconnecting the same registered client keeps the receipts but replaces every credential. Disconnecting or ending the permission deletes the receipts and hashes. A new client ID has no access to the old saves.
 
 ## What to check before going online

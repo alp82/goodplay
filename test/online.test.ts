@@ -49,6 +49,7 @@ describe("what gets pasted into Coolify", () => {
     expect(settings(templates.upkeep).filter(([, value]) => value)).toEqual([["GOODPLAY_PART", "upkeep"]]);
     const names = Object.fromEntries(Object.entries(templates).map(([part, text]) => [part, settings(text).map(([name]) => name)]));
     expect(names.upkeep).toEqual(["GOODPLAY_PART", "DATABASE_URL", "IGDB_CLIENT_ID", "IGDB_CLIENT_SECRET"]);
+    expect(settings(templates.site)).toContainEqual(["STEAM_WEB_API_KEY", ""]);
     expect(names.site!.filter((name) => name.startsWith("IGDB"))).toEqual([]);
   });
 });
@@ -119,7 +120,7 @@ esac
   writeFileSync(join(folder, "twitch"), "twitch-secret\n");
   return (args: string[], typed = "") => {
     const { status, stdout, stderr } = spawnSync(process.execPath, [at("cli/online.ts"), "someone@server.example", "goodplay.example", ...args.map((one) => one.replace("COPY", join(folder, "copy.dump")).replace("WRONG", join(folder, "wrong.dump")))], {
-      cwd: join(folder, "project"), encoding: "utf8", input: typed, env: { ...process.env, PATH: `${join(folder, "bin")}:${process.env.PATH}`, SMTP_URL: "smtps://mail.example:465/?name=a#b", IGDB_CLIENT_ID: "twitch-id", IGDB_CLIENT_SECRET: "", IGDB_CLIENT_SECRET_FILE: join(folder, "twitch"), ...(home && { GOODPLAY_DATABASE: home }) },
+      cwd: join(folder, "project"), encoding: "utf8", input: typed, env: { ...process.env, STEAM_WEB_API_KEY: "local-steam-key", PATH: `${join(folder, "bin")}:${process.env.PATH}`, SMTP_URL: "smtps://mail.example:465/?name=a#b", IGDB_CLIENT_ID: "twitch-id", IGDB_CLIENT_SECRET: "", IGDB_CLIENT_SECRET_FILE: join(folder, "twitch"), ...(home && { GOODPLAY_DATABASE: home }) },
     });
     const wrote = (file: string) => {
       const path = join(folder, "project/online", file);
@@ -144,6 +145,8 @@ describe("npm run online", () => {
     expect(databases, "The empty one that Coolify made is nothing to go back to").toEqual({ goodplay: `9 60 ${COPIED}` });
     const [site, upkeep] = [wrote("site.env")!, wrote("upkeep.env")!];
     expect(site).toMatchObject({ GOODPLAY_URL: "https://goodplay.example", SMTP_URL: '"smtps://mail.example:465/?name=a#b"', DATABASE_URL: expect.stringMatching(/^postgres:\/\/goodplay_site:\w{64}@k4c8s:5432\/goodplay$/), GOODPLAY_CLOUDFLARE_KEY: "" });
+    expect(site.STEAM_WEB_API_KEY).toBe("");
+    expect(heard + text).not.toContain("local-steam-key");
     expect(site.GOODPLAY_SECRET).toMatch(/^\w{64}$/);
     expect(upkeep.DATABASE_URL).toMatch(/^postgres:\/\/goodplay_owner:\w{64}@k4c8s:5432\/goodplay$/);
     // The same keys as at home, so nothing has to be filled in for the first start, and the site gets none of them.
@@ -171,8 +174,9 @@ describe("npm run online", () => {
   });
 
   test("has written the passwords down before the server hears them", () => {
-    const { status, wrote } = server({ breaksAt: "owner_password" })(["--from=COPY"]);
+    const { status, wrote, text, heard } = server({ breaksAt: "owner_password" })(["--from=COPY"]);
     expect(status).toBe(1);
+    expect(heard + text).not.toContain("local-steam-key");
     expect(wrote("site.env")!.DATABASE_URL).toContain("goodplay_site:");
   });
 

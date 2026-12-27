@@ -1,7 +1,8 @@
 import { type CSSProperties, Fragment, type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import type { Portrait, SmallGame, TasteWord } from "../../taste/answers.server.ts";
-import { turnWord, useTaste } from "../../taste/store.ts";
+import { useTaste } from "../../taste/store.ts";
+import { turnWord } from "../../taste/turn-word.ts";
 import { tasteName, YOU_LOVED } from "../../taste/words.ts";
 import { SmallCover } from "../cover";
 import { Icon } from "../icons";
@@ -32,6 +33,7 @@ export function LovedOnes({ loved, to }: LovedOnesProps) {
 }
 
 interface PortraitProps {
+  bring: ReactNode;
   portrait: Portrait;
   /** Which kind of game the wall is kept to. */
   kind: number | null;
@@ -46,7 +48,7 @@ interface PortraitProps {
  * of game. Covers say it at a glance, and a few words name it. A press on a
  * tile keeps the wall to that kind and shows its words.
  */
-export function OwnPortrait({ portrait: { kinds, alone }, kind, onKind, onRate, children }: PortraitProps) {
+export function OwnPortrait({ bring, portrait: { kinds, alone }, kind, onKind, onRate, children }: PortraitProps) {
   const several = kinds.length > 1;
   return (
     <section className="portrait" aria-label="What you love" data-kinds={Math.min(3, kinds.length)}>
@@ -84,6 +86,7 @@ export function OwnPortrait({ portrait: { kinds, alone }, kind, onKind, onRate, 
               Rate more <span className="long">games</span>
             </span>
           </button>
+          {bring}
         </li>
       </ul>
     </section>

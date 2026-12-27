@@ -4,6 +4,8 @@ import { request as sendHttp } from "node:http";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { beforeAll, expect, test, vi } from "vitest";
+import { fromSteam } from "../app/taste/imported.ts";
+import { EMPTY_FORM } from "../core/taste/verdicts.ts";
 import { serveSite } from "../app/serve.ts";
 import { Limits } from "../core/accounts/limits.ts";
 import { joinAccounts } from "../core/accounts/join.ts";
@@ -15,7 +17,7 @@ import { madeUpDatabase } from "./support/database.ts";
 
 const sql = await madeUpDatabase();
 let site: Site;
-beforeAll(async () => { site = await openSite(sql); }, 60_000);
+beforeAll(async () => { vi.stubEnv("STEAM_WEB_API_KEY", "made-up"); site = await openSite(sql); }, 60_000);
 const callback = "http://127.0.0.1:3214/back";
 const resource = HOME + "/mcp";
 const metadata = { client_name: "Test reader", redirect_uris: [callback], token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"] };
@@ -252,6 +254,33 @@ test("keeping a wish to play again and undoing it preserves both words", async (
   expect(await first()).toMatchObject({ opinion: null, state: "want" });
 });
 
+test("only the player sees From Steam, including after an app saves and undoes an opinion", async () => {
+  const browser = site.browser();
+  const token = await access(browser);
+  const account = await browser.account();
+  const games: [number, number, number][] = [[1, 8472, 1234567890123], [2, 300, 1234567890123]];
+  const saved = await browser.ask({ account, steam: { revision: 0, games } });
+  expect(saved.status).toBe(200);
+  const visible = async () => {
+    const { form, steam } = await (await browser.ask({ account, steam: { revision: 0 } })).json();
+    expect(steam.games).toEqual(games);
+    return fromSteam(steam.games, { ...EMPTY_FORM, ...form });
+  };
+  expect(await visible()).toEqual(games);
+  expect(await call(token, "read_list")).toEqual({ results: [], next: null, credit: expect.any(Object) });
+  const batch = randomUUID();
+  const result = await call(token, "save_games", { batch, games: [{ id: 1, opinion: "loved" }] });
+  expect(result.results[0].status).toBe("saved");
+  const list = await call(token, "read_list");
+  expect(list.results).toEqual([expect.objectContaining({ id: 1, opinion: "loved", state: null })]);
+  expect(await visible()).toEqual([games[1]]);
+  const undo = await call(token, "undo_save", { batch });
+  expect(undo.results[0].status).toBe("undone");
+  expect(await visible()).toEqual(games);
+  expect(await call(token, "read_list")).toEqual({ results: [], next: null, credit: expect.any(Object) });
+  expect(JSON.stringify({ result, list, undo })).not.toMatch(/:8472|1234567890123|minutes|hours|imported/);
+});
+
 test("merging revokes both apps, and deleting the account removes new grants and receipts", async () => {
   const one = site.browser();
   const other = site.browser();
@@ -259,7 +288,11 @@ test("merging revokes both apps, and deleting the account removes new grants and
   const first = await access(one);
   const second = await access(other);
   const id = await one.account() ?? "";
-  expect(await joinAccounts(sql, id, await other.account() ?? "")).toBe(id);
+  const secondId = await other.account() ?? "";
+  await one.ask({ account: id, steam: { revision: 0, games: [[1, 100, 1]] } });
+  await other.ask({ account: secondId, steam: { revision: 0, games: [[2, 200, 2]] } });
+  expect(await joinAccounts(sql, id, secondId)).toBe(id);
+  expect((await (await one.ask({ steam: { revision: 0 } })).json()).steam.games).toEqual([[2, 200, 2], [1, 100, 1]]);
   expect(await call(first, "read_list")).toBe("unauthorized");
   expect(await call(second, "read_list")).toBe("unauthorized");
   const token = await access(one);
@@ -270,6 +303,7 @@ test("merging revokes both apps, and deleting the account removes new grants and
   await one.leave("delete");
   expect(await call(token, "read_list")).toBe("unauthorized");
   expect(await receipts()).toHaveLength(0);
+  expect(await sql`select from account_lists where account_id in (${id}, ${secondId})`).toHaveLength(0);
 });
 
 test("search and write limits count rows across apps, with a separate chance to undo", async () => {

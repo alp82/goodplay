@@ -1,3 +1,4 @@
+import type { Imported } from "../taste/imported.ts";
 import { readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { type BackupKind, readLines, writeLines } from "../db/backup.ts";
@@ -22,6 +23,8 @@ interface AccountLine {
   joined: string[];
   ways: { id: string; way: string; their: string; password: string | null; created: string }[];
   revision: number;
+  steam?: Imported[];
+  steamRevision?: number;
   forgotten: { at: string; in: number } | null;
   games: { igdb: number; verdict: string | null; said: string; changed: string; revision: number }[];
   /** Missing in a backup from before there were states. */
@@ -39,6 +42,9 @@ export async function writeAccounts(sql: Database, path: string, now = new Date(
           coalesce((select jsonb_agg(jsonb_build_object('id', w.id, 'way', w.way, 'their', w.their_id, 'password', w.password, 'created', w.created_at) order by w.created_at)
             from account_ways w where w.account_id = a.id), '[]') as ways,
           coalesce(l.revision, 0) as revision,
+          coalesce(l.steam_revision, 0) as "steamRevision",
+          coalesce((select jsonb_agg(jsonb_build_array(g.igdb_id, s.entry->1, s.entry->2) order by s.n)
+            from jsonb_array_elements(l.steam_games) with ordinality as s(entry, n) join games g on g.id = (s.entry->>0)::int), '[]') as steam,
           case when l.forgotten_at is not null then jsonb_build_object('at', l.forgotten_at, 'in', l.forgotten_in) end as forgotten,
           coalesce((select jsonb_agg(jsonb_build_object('igdb', g.igdb_id, 'verdict', v.verdict, 'said', v.said_at, 'changed', v.changed_at, 'revision', v.revision) order by v.said_at)
             from account_verdicts v join games g on g.id = v.game_id where v.account_id = a.id), '[]') as games,
@@ -61,7 +67,7 @@ export interface RestoredAccounts {
   accounts: number;
   /** Accounts that are in the database already. Those stay as they are. */
   alreadyThere: number;
-  /** Words about games that this catalog doesn't know. */
+  /** List entries for games that this catalog doesn't know. */
   missing: number;
 }
 
@@ -80,9 +86,14 @@ export function restoreAccounts(sql: Database, path: string): Promise<RestoredAc
         insert into account_ways (id, account_id, way, their_id, password, created_at)
         select w.id, ${line.id}, w.way, w.their, w.password, w.created
         from jsonb_to_recordset(${tx.json(line.ways as never)}) as w(id text, way text, their text, password text, created timestamptz) on conflict do nothing`;
-      await tx`
-        insert into account_lists (account_id, revision, forgotten_at, forgotten_in)
-        values (${line.id}, ${line.revision + NEWER_BY}, ${line.forgotten?.at ?? null}, ${line.forgotten?.in ?? null})`;
+      const [{ kept }] = await tx<[{ kept: number }]>`
+        insert into account_lists (account_id, revision, forgotten_at, forgotten_in, steam_revision, steam_games)
+        values (${line.id}, ${line.revision + NEWER_BY}, ${line.forgotten?.at ?? null}, ${line.forgotten?.in ?? null},
+          ${(line.steamRevision ?? 0) + NEWER_BY},
+          coalesce((select jsonb_agg(jsonb_build_array(g.id, s.entry->1, s.entry->2) order by s.n)
+            from jsonb_array_elements(${tx.json(line.steam ?? [])}::jsonb) with ordinality as s(entry, n) join games g on g.igdb_id = (s.entry->>0)::int), '[]'))
+        returning jsonb_array_length(steam_games) as kept`;
+      restored.missing += (line.steam?.length ?? 0) - kept;
       // Without states "want to play" is still a verdict, and the database makes a state of it.
       await knowsStates(tx, line.states !== undefined);
       const games = await tx`
