@@ -53,6 +53,9 @@ export function homeAddress(env: NodeJS.ProcessEnv = (loadEnv(), process.env)): 
   throw new Error("GOODPLAY_URL has to start with https:// so that nobody on the way can read along.");
 }
 
+/** Whether people get the German pages. Until then everything below /de is an address that leads nowhere, and nothing speaks of it. */
+export const hasGerman = (env: NodeJS.ProcessEnv = (loadEnv(), process.env)): boolean => env.GOODPLAY_GERMAN?.trim() === "on";
+
 export const isLocal = (hostname: string) => hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
 
 /** Who runs a public site, and who works for them. The law wants to know. */

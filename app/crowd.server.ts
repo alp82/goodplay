@@ -1,5 +1,7 @@
 import { data } from "react-router";
 import { networkOf } from "../core/accounts/index.ts";
+import { inCommon } from "../core/in-common.ts";
+import { withoutRoot } from "../core/language.ts";
 import { PICTURES } from "../core/pictures/address.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
 import { MOST_BYTES, receive } from "./body.ts";
@@ -47,9 +49,12 @@ export class NoPlace extends Error {
 
   constructor(status: 429 | 503) {
     super("There is no place");
+    this.name = "NoPlace";
     this.status = status;
   }
 }
+/** By its name, because the line may be of the other language's build, which has a class of its own. */
+const isNoPlace = (error: unknown): error is NoPlace => error instanceof Error && error.name === "NoPlace";
 
 /** Always the same few letters, because making a whole page for each of thousands is what they would need to bring the site down. */
 const FULL = `<!doctype html>
@@ -148,14 +153,16 @@ export class Crowd {
   }
 }
 
-/** Apps share hosted networks. Turns inside this line give each account one tool at a time. */
-const apps = new Crowd({ longest: LONGEST, atOnce: 64, atWork: 12, forOne: 64, forOneAtWork: 12 });
-
-const [pages, searches, elsewhere, pictures] = [new Crowd(PAGES), new Crowd(SEARCHES), new Crowd(ELSEWHERE), new Crowd(PICTURES_TO_COME)];
+/** Both languages stand in the same lines. */
+const { apps, pages, searches, elsewhere, pictures } = inCommon("crowds", () => ({
+  /** Apps share hosted networks. Turns inside this line give each account one tool at a time. */
+  apps: new Crowd({ longest: LONGEST, atOnce: 64, atWork: 12, forOne: 64, forOneAtWork: 12 }),
+  pages: new Crowd(PAGES), searches: new Crowd(SEARCHES), elsewhere: new Crowd(ELSEWHERE), pictures: new Crowd(PICTURES_TO_COME),
+}));
 /** On this computer everybody has the same address, and nobody is a stranger. */
 const HERE = /^(127\.|unknown$|0:0:0$)/;
 
-function lineFor({ pathname, searchParams }: URL): Crowd {
+function lineFor(pathname: string, searchParams: URLSearchParams): Crowd {
   if (pathname === "/mcp") return apps;
   if (pathname.startsWith(PICTURES)) return pictures;
   if (pathname === "/taste/named" || searchParams.get("q")) return searches;
@@ -166,7 +173,7 @@ function lineFor({ pathname, searchParams }: URL): Crowd {
 async function orStandIn(answer: Promise<Response>, size: string, gone: AbortSignal): Promise<Response> {
   const status = await answer.then((response) => (response.ok ? response : response.status), (error: unknown) => {
     if (!gone.aborted) tally.noteTurnedAway();
-    return error instanceof NoPlace ? error.status : 503;
+    return isNoPlace(error) ? error.status : 503;
   });
   if (typeof status !== "number") return status;
   return new Response(standInFor(size), { status, headers: { "Content-Type": "image/png", "Cache-Control": "no-store", ...(status >= 429 && LATER) } });
@@ -175,19 +182,20 @@ async function orStandIn(answer: Promise<Response>, size: string, gone: AbortSig
 /** Around every page and every answer. A monitor always gets in, because it asks about exactly this. */
 export async function inTurn(request: Request, make: () => Promise<Response>, most = MOST_BYTES): Promise<Response> {
   const url = new URL(request.url);
-  if (url.pathname === "/health") return make();
+  const pathname = withoutRoot(url.pathname);
+  if (pathname === "/health") return make();
   const network = networkOf(request.headers.get(NETWORK_HEADER));
   if (request.method === "POST" && request.body) {
     const refusal = await receive(request, most, LONGEST, network, PAGES.forOne);
     if (typeof refusal === "number") return new Response(FULL, { status: refusal, headers: { ...FULL_HEADERS, Connection: "close" } });
     if (refusal) return refusal;
   }
-  const answer = lineFor(url).serve(HERE.test(network) ? null : network, make, request.signal);
-  if (url.pathname.startsWith(`${PICTURES}/`)) return orStandIn(answer, url.pathname.split("/")[2]!, request.signal);
+  const answer = lineFor(pathname, url.searchParams).serve(HERE.test(network) ? null : network, make, request.signal);
+  if (pathname.startsWith(`${PICTURES}/`)) return orStandIn(answer, pathname.split("/")[2]!, request.signal);
   try {
     return await answer;
   } catch (error) {
-    if (error instanceof NoPlace) return new Response(FULL, { status: error.status, headers: FULL_HEADERS });
+    if (isNoPlace(error)) return new Response(FULL, { status: error.status, headers: FULL_HEADERS });
     throw error;
   }
 }

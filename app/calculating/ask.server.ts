@@ -4,7 +4,7 @@ import { networkOf } from "../../core/accounts/index.ts";
 import { logLine } from "../../core/log.ts";
 import { NETWORK_HEADER } from "../account/network.ts";
 import { type AnswerTo, type AskedWith, type Question, type What } from "./questions.ts";
-import { Crew, NoAnswer } from "./crew.ts";
+import { canAskAgain, Crew } from "./crew.ts";
 
 /** The second one answers while the first has a long list. More would only take turns with the pages on a small computer. */
 const WORKERS = 2;
@@ -46,7 +46,7 @@ export async function calculateForPage<Name extends What>(what: Name, details: A
   try {
     return await calculate(what, details, who);
   } catch (error) {
-    if (error instanceof NoAnswer && error.isPassing) throw data(null, { status: 503, headers: { "Retry-After": String(TRY_AGAIN_AFTER) } });
+    if (canAskAgain(error)) throw data(null, { status: 503, headers: { "Retry-After": String(TRY_AGAIN_AFTER) } });
     throw error;
   }
 }

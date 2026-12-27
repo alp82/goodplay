@@ -1,4 +1,4 @@
-import { SteamOverflow } from "../../core/taste/imported.ts";
+import { isOverflow } from "../../core/taste/imported.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { data, Link, redirect, useFetcher, useRouteLoaderData } from "react-router";
 import { LONGEST_PASSWORD, type Opened, SHORTEST_PASSWORD } from "../../core/accounts/index.ts";
@@ -45,7 +45,7 @@ export async function action({ request }: Route.ActionArgs): Promise<Answer | Re
     const { is, what, email, wait } = opened as { is: Answer["is"]; what?: string; email?: string; wait?: number };
     return { is, what, email, wait } as Answer;
   } catch (error) {
-    if (error instanceof SteamOverflow) return { is: "full" };
+    if (isOverflow(error)) return { is: "full" };
     logFailure("Opening a link", error);
     return { is: "failed" } satisfies Answer;
   }

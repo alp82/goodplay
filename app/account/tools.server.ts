@@ -3,13 +3,14 @@ import { z } from "zod";
 import { type Accounts, batchList, entry, gameNumber, type Grant, listPage, Turns } from "../../core/accounts/index.ts";
 import { gamePath } from "../../core/catalog/names.ts";
 import { appGames, fromExport } from "../../core/catalog/search.ts";
+import { inCommon } from "../../core/in-common.ts";
 import { SOURCES } from "../../core/sources.ts";
 import { JSON_BYTES } from "../body.ts";
 import { readJson } from "../read-json.server.ts";
 import { sql } from "../database.server";
 
 const maximum = 50;
-const turns = new Turns(Math.max(1, Math.floor(sql.options.max / 4)), 2);
+const turns = inCommon("turns of apps", () => new Turns(Math.max(1, Math.floor(sql.options.max / 4)), 2));
 const lookup = z.strictObject({
   name: z.string().trim().min(1).max(200).regex(/^[^\0]+$/),
   year: z.int().min(1900).max(2200), platform: z.string().trim().min(1).max(80), steam: z.uint32().positive(), igdb: gameNumber,

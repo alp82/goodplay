@@ -5,7 +5,7 @@ import { MOST_RESULTS } from "../../core/feel/index.ts";
 import { logFailure } from "../../core/log.ts";
 import { MOST_GAMES, readForm, type TasteForm } from "../../core/taste/verdicts.ts";
 import { calculate, isBusyFor, TRY_AGAIN_AFTER, type Visitor, visitorOf } from "../calculating/ask.server.ts";
-import { NoAnswer } from "../calculating/crew.ts";
+import { canAskAgain } from "../calculating/crew.ts";
 import { sameCatalog, sql } from "../database.server";
 import { leftOfOwn, ownByFeel, queryOf } from "../feel/found.server.ts";
 import { gamesNamed } from "../feel/named.server.ts";
@@ -47,7 +47,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     const answer: (form: TasteForm, body: Body, visitor: Visitor) => Promise<unknown> = ANSWERS[what];
     return Response.json(await answer(form, body, visitor), { headers: { "cache-control": "no-store" } });
   } catch (error) {
-    if (error instanceof NoAnswer && error.isPassing) return refuse(503);
+    if (canAskAgain(error)) return refuse(503);
     // Whoever has left gets no answer, and nothing is wrong.
     if (request.signal.aborted) return refuse(500);
     logFailure(`Working out a taste (${what})`, error);

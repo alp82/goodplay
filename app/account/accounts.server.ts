@@ -1,5 +1,6 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { clearApps, Accounts, type AccountSettings, type Caller, networkOf, originFor, Post, readAccountSettings, sendWith } from "../../core/accounts/index.ts";
+import { inCommon } from "../../core/in-common.ts";
 import { logLine } from "../../core/log.ts";
 import { sql } from "../database.server";
 import { NETWORK_HEADER } from "./network.ts";
@@ -24,7 +25,7 @@ function setUp(): Kept {
 }
 
 /** Without accounts only this process can recognise a trip. Never reuse a session signature. */
-const local = randomBytes(32);
+const local = inCommon("trip secret", () => randomBytes(32));
 export function steamTripSecret() {
   const { settings } = (kept.goodplayAccounts ??= setUp());
   return createHmac("sha256", settings?.secret ?? local).update("GoodPlay Steam library trip").digest("hex");

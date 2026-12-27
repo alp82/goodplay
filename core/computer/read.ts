@@ -1,9 +1,10 @@
 import type { Database } from "../db/client.ts";
+import { inCommon } from "../in-common.ts";
 import type { Needs } from "./index.ts";
 import { SCALE } from "./scale.ts";
 
 const KEEP_MS = 60_000;
-const kept = new WeakMap<Database, { at: number; rows: Promise<ReadonlyMap<number, Needs>> }>();
+const kept = inCommon("needs", () => new WeakMap<Database, { at: number; rows: Promise<ReadonlyMap<number, Needs>> }>());
 
 /** This cache knows only games. A computer and the results for it live for one request. */
 export function readNeeds(sql: Database): Promise<ReadonlyMap<number, Needs>> {

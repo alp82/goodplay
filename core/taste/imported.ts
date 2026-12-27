@@ -51,4 +51,8 @@ export function combineSteam(first: Imported[], second: Imported[]): Imported[] 
   return games;
 }
 
-export class SteamOverflow extends Error {}
+export class SteamOverflow extends Error {
+  override name = "SteamOverflow";
+}
+/** By its name, because both languages have a build of their own and share what answers. */
+export const isOverflow = (error: unknown): boolean => error instanceof Error && error.name === "SteamOverflow";

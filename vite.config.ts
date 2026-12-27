@@ -1,5 +1,7 @@
 import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig, type Plugin } from "vite";
+import { oneLanguage } from "./app/texts/cut.ts";
+import { LANGUAGE } from "./core/language.ts";
 
 /** The workers that calculate are a program of their own beside the server. */
 const workers: Plugin = {
@@ -34,7 +36,7 @@ const SHARED = [
 ];
 
 export default defineConfig({
-  plugins: [reactRouter(), workers],
+  plugins: [oneLanguage(LANGUAGE), reactRouter(), workers],
   environments: {
     client: { build: { rollupOptions: { output: { codeSplitting: { groups: SHARED } } } } },
     ssr: { build: { rollupOptions: { input: { index: "virtual:react-router/server-build", calculating: "app/calculating/worker.ts", ordering: "app/word-planet/ordering.ts", drawing: "app/share/worker.ts" } } } },
