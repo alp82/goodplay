@@ -2,6 +2,7 @@ import { Fragment, type PointerEvent, type ReactNode, useRef, useState } from "r
 import type { FilterOption, FilterOptions } from "../../../core/catalog/overview.ts";
 import { type CatalogQuery, PLAY_MENU } from "../../../core/catalog/query.ts";
 import { yearsText } from "../chosen.ts";
+import { glideAside } from "./glide.ts";
 import type { Kind } from "./slot";
 import "../../line-panel.css";
 
@@ -19,6 +20,8 @@ const MAIN_PLATFORMS = 18;
 const SCORES = [90, 80, 70];
 const YEAR = { min: 1950, max: 2100 };
 const DECADES = [1970, 1980, 1990, 2000, 2010, 2020];
+
+glideAside();
 
 export default function Panel(props: Props) {
   return KINDS[props.kind](props);
