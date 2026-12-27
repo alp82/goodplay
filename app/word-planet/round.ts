@@ -4,15 +4,15 @@ import { drawTowers } from "./draw-towers.ts";
 import { drawTitles } from "./draw-titles.ts";
 import { drawWords, type Told, type WordPlace, wordSpot } from "./draw-words.ts";
 import { COLUMNS, OPEN, WALL, WHEELS } from "./groups.ts";
-import { type Look, lookAt, OPEN_AT, OPEN_AT_LOW } from "./look.ts";
-import { hallOf } from "./hall.ts";
+import { type Look, lookAt } from "./look.ts";
+import { hallOf, openTileOf, wholeRows } from "./hall.ts";
 import type { Hall, Loop } from "./loop.ts";
 import { Lanes, wedgesOn } from "./lanes.ts";
 import { middleOf } from "./begins.ts";
 import type { Room } from "./opening.ts";
 import { OnWay } from "./on-way.ts";
 import { endOf, type Spot } from "./places.ts";
-import { clamp, type Point, smooth } from "./play.ts";
+import { clamp, mix, type Point, smooth } from "./play.ts";
 import { wordRoom } from "./place-arrows.ts";
 import type { Way } from "./seam.ts";
 import { FIVE, GAP } from "./sizes.ts";
@@ -37,8 +37,6 @@ export interface Guest {
   words: Word[];
 }
 
-/** How much larger covers are before the wall than in the open tower. */
-const LARGER = 1.3;
 
 /**
  * The planet of words as a map: from the whole of it over its groups with columns of words, its three wheels and the open tower of one word to a wall of its games that goes on to both sides, without a jump anywhere.
@@ -145,22 +143,15 @@ export class Round extends OnWay {
   readonly swap = { k: -1, by: 0, t: 1 };
   /** At the end of the way nearer it gives a little. */
   give = 0;
-  /** How wide a cover of the open tower is, before anything makes it larger. */
-  get #openTile(): number {
-    const { play, look, isLow } = this;
-    const high = play.tall * (isLow ? OPEN_AT_LOW : OPEN_AT) - 92 - 4 * look.s;
-    const rows = isLow ? 2 : 3;
-    return Math.min((high * 0.75) / (rows + (rows - 1) * GAP * 0.75), (play.wide * 0.6) / (FIVE + (FIVE - 1) * GAP));
-  }
-  /** And how wide before the wall. Where only two rows fit under the page's head, they stay as large as they are. */
+  /** How wide a cover is before the wall. */
   get wallTile(): number {
-    return this.#openTile * (this.isLow ? 1 : LARGER);
+    return wholeRows(this).tile;
   }
   /** How much room the open tower takes from this height. */
   room(): Room {
     const { play, look } = this;
     const [opened, full] = [smooth(WHEELS, OPEN, look.z), smooth(OPEN, WALL, look.z)];
-    const tile = this.#openTile * (1 + 0.03 * this.give) * (1 + (this.isLow ? 0 : LARGER - 1) * full);
+    const tile = mix(openTileOf(this), this.wallTile, full) * (1 + 0.03 * this.give);
     const five = (tile * (FIVE + (FIVE - 1) * GAP)) / 2;
     return { opened, full, tile, half: five + Math.max(0, play.wide / 2 + tile * 1.2 - five) * full, gap: 0.16 };
   }
