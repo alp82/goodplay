@@ -60,7 +60,7 @@ body:has(.pc-dialog[open]) { overflow: hidden; }
 .pc-kind > button:hover { background-color: #ffffff09; }
 .pc-dialog button:focus-visible { outline: 2px solid white; outline-offset: -2px; }
 .pc-machine { width: 80px; flex: none; }
-.pc-parts { display: grid; gap: 12px; margin: 0 4px 18px 22px; }
+.pc-parts { display: grid; gap: 12px; margin: 18px 4px; }
 .pc-part { min-width: 0; }
 .pc-part label { display: block; font-size: .9rem; margin: 0 0 5px 2px; color: #cec3da; cursor: text; }
 .pc-input { position: relative; }
@@ -81,9 +81,7 @@ body:has(.pc-dialog[open]) { overflow: hidden; }
 }
 .pc-input input:focus { outline: none; border-color: #e6d5ff; box-shadow: 0 0 0 2px #c5a5ff30; }
 .pc-input input::placeholder { color: #c6bcd4; }
-.pc-input svg, .pc-input button { position: absolute; right: 0; top: 50%; transform: translateY(-50%); color: #d1c5e1; }
-.pc-input svg { right: 14px; pointer-events: none; }
-.pc-input button { font-size: 23px; width: 44px; }
+.pc-input svg { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: #d1c5e1; pointer-events: none; }
 .pc-options {
   position: fixed;
   inset: auto;
@@ -130,14 +128,13 @@ body:has(.pc-dialog[open]) { overflow: hidden; }
 .pc-options button:hover { background: #40344f; }
 .pc-actions { margin-top: 20px; color: #d8cde6; }
 .pc-actions button:last-child { padding: 0 25px; border-radius: 30px; background: #f3edfd; color: #241730; font-weight: 710; }
-@media (max-width: 500px), (max-height: 750px) {
+@media (max-width: 500px), (max-height: 840px) {
   .pc-dialog { padding: 10px 15px 16px; }
   .pc-head { margin-bottom: 3px; }
   .pc-head h2 { font-size: 1.45rem; }
   .pc-kind > button { padding: 6px 2px; gap: 12px; font-size: 1.04rem; }
-  .pc-parts { margin: 0 2px 10px 12px; gap: 6px; }
+  .pc-parts { margin: 10px 2px; gap: 6px; }
   .pc-part label { margin-bottom: 2px; }
   .pc-input input { height: 44px; font-size: 1rem; }
   .pc-actions { margin-top: 12px; }
 }
-.pc-part label span { color: var(--you); }

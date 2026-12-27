@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { fields, groupsFor, preset, readChoice, type Choice } from "./parts.ts";
+import { fields, groupsFor, withPart, type Choice } from "./parts.ts";
 import { follow, reveal } from "./placement.ts";
 import { choose } from "./store.ts";
 
@@ -42,15 +42,13 @@ export function Field({ pc, field }: { pc: Choice; field: number }) {
   const groups = useMemo(() => groupsFor(field, query ?? ""), [field, query]);
   const names = [...groups.values()].flat();
   const current = pc.parts[field]!;
-  const original = preset(pc.kind).parts[field]!;
   const expanded = query !== null;
   const open = () => {
     type("");
     highlight(Math.max(0, names.indexOf(current)));
   };
   const pick = (name: string) => {
-    const parts = pc.parts.with(field, name);
-    const choice = readChoice({ kind: pc.kind, parts });
+    const choice = name !== current && withPart(pc, field, name);
     if (choice) choose(choice);
     type(null);
   };
@@ -74,7 +72,7 @@ export function Field({ pc, field }: { pc: Choice; field: number }) {
   };
 
   return <div className="pc-part">
-    <label htmlFor={id}>{fields[field]}{current !== original && <span> · Yours</span>}</label>
+    <label htmlFor={id}>{fields[field]}</label>
     <div className="pc-input">
       <input id={id} ref={input} role="combobox" autoComplete="off" spellCheck={false} aria-autocomplete="list"
         aria-expanded={expanded} aria-controls={id + "-list"} aria-activedescendant={expanded && names[at] ? id + "-" + at : undefined}
@@ -82,8 +80,7 @@ export function Field({ pc, field }: { pc: Choice; field: number }) {
         onFocus={open} onClick={() => { if (!expanded) open(); }}
         onChange={(e) => { type(e.target.value); highlight(0); }}
         onBlur={() => type(null)} onKeyDown={keys} />
-      {current !== original ? <button type="button" aria-label={"Restore " + original} onClick={() => pick(original)}>↶</button> :
-        <svg width="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={expanded ? "M4 13l6-6 6 6" : "M4 7l6 6 6-6"} /></svg>}
+      <svg width="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={expanded ? "M4 13l6-6 6 6" : "M4 7l6 6 6-6"} /></svg>
     </div>
     {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role */}
     <div popover="manual" className="pc-options" ref={list} id={id + "-list"} role="listbox" aria-label={fields[field]}>

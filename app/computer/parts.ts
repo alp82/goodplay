@@ -2,21 +2,50 @@ import { findPart, graphicsCards, processors, presets, type Computer, type Part 
 
 export const memory = [2, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128].map((n) => n + " GB");
 export const fields = ["Graphics card", "Processor", "Memory"];
-export interface Choice { kind: number; parts: string[]; computer: Computer }
+/** Stands behind the presets, and is for whoever has other parts. */
+export const MINE = presets.length;
+/** What a choice is called, wherever it is named. */
+export const kinds = [...presets.map(({ name }) => name), "My computer"];
+/** `own` are the parts of "My computer", which a preset doesn't make anybody lose. */
+export interface Choice { kind: number; parts: string[]; computer: Computer; own?: string[] | undefined }
 
 export function preset(kind: number): Choice {
   const { graphics, processor, computer } = presets[kind]!;
   return { kind, parts: [graphics.name, processor.name, computer.memory + " GB"], computer };
 }
+const kindOf = (parts: string[]) => {
+  const kind = presets.findIndex((_, at) => preset(at).parts.join() === parts.join());
+  return kind < 0 ? MINE : kind;
+};
 
-// Re-read the names when the scale changes. Never trust a stored step.
-export function readChoice(value: unknown): Choice | null {
-  const { kind, parts } = (value ?? {}) as Choice;
-  if (!Number.isInteger(kind) || !presets[kind] || !Array.isArray(parts) || parts.length !== fields.length || !parts.every((part) => typeof part === "string")) return null;
+function readParts(parts: unknown): Pick<Choice, "parts" | "computer"> | null {
+  if (!Array.isArray(parts) || parts.length !== fields.length || !parts.every((part) => typeof part === "string")) return null;
   const graphics = findPart(graphicsCards, parts[0]!);
   const processor = findPart(processors, parts[1]!);
   if (!graphics || !processor || !memory.includes(parts[2]!)) return null;
-  return { kind, parts: [graphics.name, processor.name, parts[2]!], computer: { graphics: graphics.step, processor: processor.step, memory: parseInt(parts[2]!, 10) } };
+  return { parts: [graphics.name, processor.name, parts[2]!], computer: { graphics: graphics.step, processor: processor.step, memory: parseInt(parts[2]!, 10) } };
+}
+
+/** Re-read the names when the scale changes. Never trust a stored step. Browsers have stored own parts under the preset that they began with. */
+export function readChoice(value: unknown): Choice | null {
+  const { kind: stored, parts, own } = (value ?? {}) as Choice;
+  const read = readParts(parts);
+  if (!read || !Number.isInteger(stored) || !kinds[stored]) return null;
+  const kind = stored === MINE ? MINE : kindOf(read.parts);
+  return { kind, ...read, own: kind === MINE ? read.parts : readParts(own)?.parts };
+}
+
+/** What a press on a row chooses. "My computer" without parts of its own begins with those that stand there. */
+export function press(kind: number, pc: Choice | null): Choice {
+  if (kind !== MINE) return { ...preset(kind), own: pc?.own };
+  const everyday = preset(1);
+  const parts = pc?.own ?? pc?.parts ?? everyday.parts;
+  return { kind, ...(readParts(parts) ?? everyday), own: parts };
+}
+
+export function withPart(pc: Choice, field: number, name: string): Choice | null {
+  const parts = pc.parts.with(field, name);
+  return readChoice({ kind: kindOf(parts), parts, own: pc.own });
 }
 
 export function family(name: string): string {

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { presets, SCALE } from "../core/computer/index.ts";
-import { family, groupsFor, preset, readChoice } from "../app/computer/parts.ts";
+import { family, groupsFor, kinds, MINE, preset, press, readChoice, withPart } from "../app/computer/parts.ts";
 import { placement } from "../app/computer/placement.ts";
 import { testDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
@@ -13,6 +13,50 @@ test("the stored names recover each preset, ignoring stale step numbers", () => 
   expect(readChoice({ kind: 1, parts: ["", "", "8 GB"] })).toBeNull();
   expect(readChoice({ ...preset(0), kind: -1 })).toBeNull();
   expect(readChoice({ ...preset(1), parts: preset(1).parts.with(2, "large") })).toBeNull();
+});
+
+/** What a browser gives back after a reload. */
+const reloaded = (value: unknown) => readChoice(JSON.parse(JSON.stringify(value)));
+const CARD = "NVIDIA GeForce RTX 4070";
+const own = preset(2).parts.with(0, CARD);
+
+test("parts are a preset only when all three are its own", () => {
+  const mine = withPart(preset(2), 0, CARD)!;
+  expect([mine.kind, kinds[mine.kind], mine.parts]).toEqual([MINE, "My computer", own]);
+  expect(withPart(mine, 0, preset(2).parts[0]!)?.kind).toBe(2);
+  // Also when it isn't the one that somebody began with.
+  const [graphics, processor, memory] = preset(3).parts;
+  expect(withPart(withPart(withPart(preset(0), 0, graphics!)!, 1, processor!)!, 2, memory!)?.kind).toBe(3);
+});
+
+test("own parts outlast a preset and a reload, and the newest ones count", () => {
+  const mine = withPart(preset(2), 0, CARD)!;
+  const other = reloaded(press(0, reloaded(mine)))!;
+  expect([other.kind, other.parts]).toEqual([0, preset(0).parts]);
+  expect(press(MINE, other)).toEqual(mine);
+  const newer = withPart(other, 2, "64 GB")!;
+  expect(press(MINE, press(1, newer)).parts).toEqual(preset(0).parts.with(2, "64 GB"));
+  // Whoever comes by a preset part by part still has what stood there before.
+  expect(press(MINE, withPart(mine, 0, preset(2).parts[0]!)).parts).toEqual(own);
+});
+
+test("without own parts My computer takes those that stand there, and stays chosen", () => {
+  for (const [before, parts] of [[null, preset(1).parts], [preset(3), preset(3).parts]] as const) {
+    const mine = reloaded(press(MINE, before))!;
+    expect([mine.kind, mine.parts]).toEqual([MINE, parts]);
+    expect(mine.computer).toEqual(before?.computer ?? preset(1).computer);
+  }
+});
+
+test("what browsers stored before becomes My computer, and broken own parts are left out", () => {
+  const old = readChoice({ kind: 2, parts: own })!;
+  expect([old.kind, old.parts, old.own]).toEqual([MINE, own, own]);
+  expect(readChoice({ kind: 2, parts: preset(2).parts })?.kind).toBe(2);
+  for (const broken of [null, 7, "x", [], [1, 2, 3], ["", "", ""], own.with(2, "large")]) {
+    const read = readChoice({ kind: 1, parts: preset(1).parts, own: broken })!;
+    expect([read.kind, read.own]).toEqual([1, undefined]);
+  }
+  for (const broken of [7, "x", [], {}, { kind: MINE }, { kind: MINE + 1, parts: own }, { kind: MINE, parts: null, own }]) expect(readChoice(broken)).toBeNull();
 });
 
 test("families and partial names keep desktop and laptop models separate", () => {

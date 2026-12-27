@@ -42,7 +42,7 @@ if (typeof window !== "undefined") {
 export function choose(value: Choice | null) {
   change(value);
   try {
-    if (value) localStorage.setItem(key, JSON.stringify({ kind: value.kind, parts: value.parts }));
+    if (value) localStorage.setItem(key, JSON.stringify({ kind: value.kind, parts: value.parts, own: value.own }));
     else localStorage.removeItem(key);
   } catch {
     // Still available in this tab.

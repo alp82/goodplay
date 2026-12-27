@@ -29,6 +29,27 @@ journey("changing parts keeps the panel still and the names in this browser", ["
   await graphics.press("ArrowDown");
   await graphics.press("Enter");
   await expect(graphics).toHaveValue(/1060/);
+  const row = (name: string) => page.getByRole("dialog").getByRole("button", { name, exact: true });
+  const isChosen = async (name: string) => {
+    await expect(row(name)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("dialog").locator("[aria-pressed=true]")).toHaveCount(1);
+  };
+  await isChosen("My computer");
+  await expect(graphics).toBeFocused();
+  expect(await geometry(page)).toEqual(before);
+  await row("Old laptop").click();
+  await isChosen("Old laptop");
+  await expect(graphics).toHaveValue(/UHD.* 620/);
+  await row("My computer").click();
+  await isChosen("My computer");
+  await expect(graphics).toHaveValue(/1060/);
+  expect(await geometry(page)).toEqual(before);
+  await row("Gaming PC").click();
+  await isChosen("Gaming PC");
+  await page.reload();
+  await page.getByRole("button", { name: "Change computer, Gaming PC", exact: true }).click();
+  await row("My computer").click();
+  await expect(graphics).toHaveValue(/1060/);
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.locator(".podium").first()).toBeVisible();
   expect(posts.length).toBeGreaterThan(0);
@@ -38,10 +59,17 @@ journey("changing parts keeps the panel still and the names in this browser", ["
     expect(request.postDataJSON()).toEqual({ graphics: expect.any(Number), processor: expect.any(Number), memory: expect.any(Number) });
   }
   await page.reload();
-  await page.getByRole("button", { name: /Change computer/ }).click();
+  await expect(page.getByRole("button", { name: "Without My computer", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Change computer, My computer", exact: true }).click();
+  await isChosen("My computer");
   await expect(graphics).toHaveValue(/1060/);
   await page.getByRole("button", { name: "Forget computer" }).click();
   await expect(page.locator(".line-slot[data-on] > .pc-open")).toHaveCount(0);
+  await page.getByRole("button", { name: "Computer", exact: true }).click();
+  await expect(page.getByRole("combobox")).toHaveCount(0);
+  await row("My computer").click();
+  await isChosen("My computer");
+  await expect(graphics).toHaveValue(/Iris Xe/);
 });
 
 /** Says that this is a gaming computer, as somebody does who comes for the first time. */

@@ -59,7 +59,22 @@ function Showcase({ glass }: { glass: string }) {
   </g>;
 }
 
-const silhouettes = [Laptop, Desktop, Tower, Showcase];
+/** A screen, a small tower and a plant on it, as they stand on somebody's desk. */
+function Mine({ glass }: { glass: string }) {
+  return <g strokeLinejoin="round">
+    <path d="M47 70H61L63 84H75V89H33V84H45Z" fill="#c6bed7"/>
+    <rect x="8" y="21" width="92" height="53" rx="5" fill="#dfd5ec"/>
+    <rect x="12" y="25" width="84" height="42" rx="2" fill={glass}/>
+    <path d="M12 58Q34 38 56 51T96 44V67H12" fill="#74638e"/>
+    <rect x="108" y="43" width="40" height="47" rx="4" fill="#453954" stroke="#baacce" strokeWidth="2"/>
+    <path d="M115 51H141M115 57H141" stroke="#21182c" strokeWidth="3"/>
+    <circle cx="128" cy="74" r="7" fill="#292237" stroke="#dfcdfb" strokeWidth="2"/>
+    <path d="M128 31Q113 29 112 13 127 14 128 31ZM128 31Q129 9 142 5 147 22 128 31Z" fill="#a9c3b0"/>
+    <path d="M119 29H137L134 42H122Z" fill="#e6d3c8"/>
+  </g>;
+}
+
+const silhouettes = [Laptop, Desktop, Tower, Showcase, Mine];
 
 export function Machine({ kind }: { kind: number }) {
   const id = useId();
