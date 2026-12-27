@@ -17,20 +17,20 @@
     "routes/nowhere": 144
   },
   "styles": {
-    "start": 28,
-    "routes/games": 22,
-    "routes/charts": 25,
+    "start": 29,
+    "routes/games": 23,
+    "routes/charts": 26,
     "routes/game": 23,
-    "routes/feel": 28,
+    "routes/feel": 29,
     "routes/which-game": 20,
-    "routes/for-you": 21,
-    "routes/about": 18,
+    "routes/for-you": 22,
+    "routes/about": 19,
     "routes/sign-in": 20,
     "sign-up": 20,
     "routes/open-mail": 20,
     "routes/connect": 21, "use-with-ai": 21,
     "routes/account": 20,
-    "routes/privacy": 18,
+    "routes/privacy": 19,
     "routes/nowhere": 18
   },
   "answers": {
@@ -66,8 +66,8 @@
   },
   "later": {
     "light at the end": 1.5,
-    "planet effects": 22,
-    "planet signs": 1110,
+    "planet effects": 22.5,
+    "planet signs": 940,
     "largest planet sign": 30
   }
 }

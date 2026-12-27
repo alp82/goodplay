@@ -65,8 +65,8 @@ function drawNarrow(round: Round, { own, base, size, look }: Tower, o: number): 
     const slot = TOWER[j]!;
     let [y, w, seen] = [slot.y * size + (slot.w * size) / 1.5 + 4 * s, slot.w * size, 1];
     if (v < 1) {
-      // The largest one comes down from the edge of its group. All others grow out behind it.
-      if (shown >= 0 ? own === shown && j < round.blocks[round.landAt[own]!]!.lots.length : j === 0 && round.lotOf[own]! >= 0) continue;
+      // The largest one comes down from the edge of its group, and so does every other one that stands there. All others grow out behind them.
+      if (shown >= 0 ? own === shown && j < round.blocks[round.landAt[own]!]!.lots.length : round.onEdge[own]! & (1 << j)) continue;
       const e = j === 0 ? partOf(v, TO_WHEELS.first, 0.16 * off) : partOf(v, TO_WHEELS.rest, 0.12 * off + 0.02 * j);
       if (e < 0.01) continue;
       seen = smooth(0, 0.5, e);

@@ -1,4 +1,4 @@
-import { A, at, B, bits, dust, eyes, form, gone, halo, key, N, pressed, puff, rays, ring, rush, smoke } from "./_lib.js";
+import { A, at, B, bits, dust, eyes, form, gone, halo, key, N, pressed, puff, rays, ring, smoke } from "./_lib.js";
 
 // An egg that somebody is in. It looks out, has to sneeze, and that was a flame. It is so ashamed that it pulls the shell shut.
 const [X, Y] = [0, 34];
@@ -25,7 +25,7 @@ function dragon(p, x, y, { mood = "calm", look = 0, puffed = 0 } = {}) {
   eyes(p, x - 1, y - 10, { gap: 4, rx: 2.8, ry: 3.8, look, shut: mood === "sneeze" || mood === "tickle", up: mood === "shy" ? 1 : 0 });
 }
 export const sign = {
-  area: "world", groups: ["Creatures"], long: { come: 0.55, stay: 3, go: 0.35, fast: 5 },
+  area: "world", groups: ["Creatures"], long: { come: 0.55, stay: 3, go: 0.35 },
   come({ p, g, t, k }) {
     // The egg drops, wobbles, cracks.
     halo(g, 0, 0, 36, A, 0.28);
@@ -71,10 +71,5 @@ export const sign = {
     bits(p, X, Y - 26, (k - 1) * 0.05 + 0.02, [[-150, -90, 6, 6], [-90, -170, 5, 7], [-30, -120, 6, 5], [60, -180, 5, 7], [120, -110, 6, 6], [150, -30, 4, 7], [-140, 10, 5, 5]], N, { long: 0.34, g: 420 });
     if (k < 3) dragon(p, X + k * 6, 4 - k * 7, {});
     if (k > 2) gone(p, 12, -18, 32, -36, k - 3, A);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.3);
-    p.tx -= 2; dragon(p, X, 2, { look: -1 }); shell(p, X + 2, Y - 12, 0.1, true); shell(p, X, Y, 0, false); p.tx += 2;
-    rush(p, g, k, n, { long: 28, stretch: 1.06 });
   },
 };

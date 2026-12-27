@@ -1,4 +1,4 @@
-import { A, at, B, clamp, dust, form, gone, halo, key, N, pressed, rays, ring, rush, seg, wink } from "./_lib.js";
+import { A, at, B, clamp, dust, form, gone, halo, key, N, pressed, rays, ring, seg, wink } from "./_lib.js";
 
 // An hourglass runs out. Only the last grain will not let go of the neck: it holds out, looks down, and is shaken off.
 const R = 19; // how wide a bulb is
@@ -30,7 +30,7 @@ function glass(p, sand, { falls = false, beat = 0, a = 0, grain = null, x = 0, y
   });
 }
 export const sign = {
-  area: "good", groups: ["How long"], long: { come: 0.55, stay: 3.6, go: 0.35, fast: 5 },
+  area: "good", groups: ["How long"], long: { come: 0.55, stay: 3.6, go: 0.35 },
   come({ p, g, t }) {
     // It comes spinning, and stands with all its sand above.
     halo(g, 0, 0, 34, B, 0.24);
@@ -72,10 +72,5 @@ export const sign = {
     halo(g, 0, 0, [34, 30, 20, 0, 0, 0, 0][k], B, 0.22);
     if (k < 3) pressed(p, 0, 0, [1, 0.7, 0.35][k], [1, 0.7, 0.35][k], (s) => glass(s, 0.5, { a: k * 0.9, lies: 1 }));
     gone(p, 0, 4, 28, -26, k - 3, B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 36, B, 0.28);
-    p.tx -= 4; glass(p, 0.5, { a: -0.22, falls: true, beat: k, lies: 0.5 }); p.tx += 4;
-    rush(p, g, k, n, { long: 28, stretch: 1.04 });
   },
 };

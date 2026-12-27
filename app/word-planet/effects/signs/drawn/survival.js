@@ -1,4 +1,4 @@
-import { A, at, B, bits, clamp, halo, hash, key, M, N, rush, smoke, wink } from "./_lib.js";
+import { A, at, B, bits, clamp, halo, hash, key, M, N, smoke, wink } from "./_lib.js";
 
 // A fire in the wind. It nearly goes out, one last ember is left, and then somebody finds a twig.
 function flame(p, x, y, high, lean, beat, C0 = B, C1 = A) {
@@ -38,7 +38,7 @@ const winds = (p, t, much) => {
 };
 const sparks = (p, t, much, lean) => { for (let q = 0; q < 6; q += 1) { const u = (t * 1.15 + q / 6) % 1; if (q / 6 < much && u > 0.1) p.rect(Math.round(Math.sin(q * 2.4 + u * 5) * 9 + lean * u * 26), Math.round(8 - u * 38), u < 0.6 ? 2 : 1, u < 0.6 ? 2 : 1, u < 0.4 ? A[6] : u < 0.75 ? B[5] : B[3]); } };
 export const sign = {
-  area: "action", groups: ["Survival"], long: { come: 0.6, stay: 3, go: 0.35, fast: 5 },
+  area: "action", groups: ["Survival"], long: { come: 0.6, stay: 3, go: 0.35 },
   come({ p, g, t, k }) {
     // The wood falls, a stone strikes, and it catches.
     const y = key(t, [0, -10], [0.1, 0, "in"], [0.15, -2], [0.2, 0]);
@@ -83,10 +83,5 @@ export const sign = {
     else for (const [n, [x, y]] of [[-13, 19], [-4, 16], [6, 18], [14, 20], [0, 21]].entries()) p.rect(x, y + (k - 4) * 3, 5 - (k - 4) * 2 + (n % 2), 2, k < 5 ? M[4] : M[3]);
     smoke(p, 0, 12, k / 6.5, { many: 7, wide: 16, rise: 34, r: 7, lean: 12, base: 4 });
     if (k < 3) winds(p, 0.2 + k * 0.07, 1);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 40, B, 0.34);
-    at(p, -8, 0, 0, (s) => { flame(s, -4, 17, 36, 0.75, k * 2 + 1); wood(s, 30); });
-    rush(p, g, k, n, { long: 32, stretch: 1.02 });
   },
 };

@@ -2,8 +2,9 @@ import { type CatalogQuery, LAST_PAGE, PAGE_SIZE } from "../../core/catalog/quer
 import { catalogHint } from "../../core/catalog/search.ts";
 import { JSON_BYTES } from "../body.ts";
 import { CHARTS } from "../charts/address.ts";
-import { bothParts, findScored, findUnscored } from "../charts/charts.server.ts";
+import { bothParts, findScored, findUnscored, readHanging } from "../charts/charts.server.ts";
 import { type Computer, readComputer, readNeeds } from "../../core/computer/index.ts";
+import type { FoundPage } from "../../core/find/index.ts";
 import { sql } from "../database.server.ts";
 import { readJson } from "../read-json.server.ts";
 import { findWished } from "../wished.server.ts";
@@ -38,8 +39,12 @@ export async function action({ request, params, url }: Route.ActionArgs) {
     const start = Number(url.searchParams.get("offset"));
     const page = 1 + start / PAGE_SIZE;
     if (!Number.isSafeInteger(page) || page < 1 || page > LAST_PAGE) return refuse(400);
-    const { games, pageCount } = await pageOf({ ...query, page }, url.searchParams.has("rest"), request, pc);
-    return reply({ games: games.map((game) => ({ ...game, hint: hint(game.id) })), more: games.length === PAGE_SIZE && page < pageCount });
+    const isRest = url.searchParams.has("rest");
+    const batch = ({ games, pageCount }: Pick<FoundPage, "games" | "pageCount">) => ({ games: games.map((game) => ({ ...game, hint: hint(game.id) })), more: games.length === PAGE_SIZE && page < pageCount });
+    if (isRest || page !== query.page) return reply(batch(await pageOf({ ...query, page }, isRest, request, pc)));
+    // With its first games comes all that stands around the list, so that everything changes at once.
+    const { found: { games, ...found }, rest: _, ...around } = await readHanging(query, request, pc);
+    return reply({ ...batch({ games, pageCount: found.pageCount }), around: { found, ...around } });
   } catch {
     return refuse(503);
   }

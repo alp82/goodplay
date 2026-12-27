@@ -1,4 +1,4 @@
-import { at, B, dust, form, gone, halo, key, N, pressed, rays, ring, rush, seg, wink } from "./_lib.js";
+import { at, B, dust, form, gone, halo, key, N, pressed, rays, ring, seg, wink } from "./_lib.js";
 
 // A warning sign that hangs on one nail. It warns of everything but that. It swings, falls onto its own foot, and climbs back.
 const GROUND = 34;
@@ -23,7 +23,7 @@ function sign0(p, x, y, a, { heat = 5, squash = 1 } = {}) {
 const nail = (p) => { p.rect(NAIL[0] - 1, NAIL[1] - 1, 3, 3, N[7]); p.rect(NAIL[0] - 1, NAIL[1] + 1, 3, 1, N[3]); };
 const HANG = 0.1;
 export const sign = {
-  area: "good", groups: ["Be warned"], long: { come: 0.6, stay: 3.1, go: 0.35, fast: 5 },
+  area: "good", groups: ["Be warned"], long: { come: 0.6, stay: 3.1, go: 0.35 },
   come({ p, g, t, k }) {
     // The post is rammed in, the sign thrown onto its nail.
     halo(g, 0, 0, 34, B, 0.24);
@@ -71,10 +71,5 @@ export const sign = {
     halo(g, 0, 0, [34, 30, 20, 0, 0, 0, 0][k], B, 0.22);
     if (k < 3) { pressed(p, 0, GROUND, 1, [1, 0.7, 0.3][k], (s) => post(s)); pressed(p, 0, 10, [1, 0.75, 0.35][k], [1, 0.75, 0.35][k], (s) => sign0(s, k * 3, NAIL[1] + k * 6, HANG + k * 0.7)); }
     gone(p, 6, 8, 28, -26, k - 3, B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 36, B, 0.28);
-    p.tx -= 4; post(p, 0.06); sign0(p, NAIL[0] + 4, NAIL[1], 0.3 + (k % 2) * 0.05); p.tx += 4;
-    rush(p, g, k, n, { long: 28, stretch: 1.02 });
   },
 };

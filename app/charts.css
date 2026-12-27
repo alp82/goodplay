@@ -22,6 +22,25 @@
 .behind[data-leaves] {
   opacity: 0;
 }
+/* What the server sent is for no computer. When one was chosen before, it only holds the place until the games for that one are there. */
+:is(html[data-pc] .charts-room:not([data-pc="here"]), .charts-room[data-pc="waits"]) :is(.behind, .charts-head p, .years, .pick-button, .charts-usual) {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+.charts-room[data-pc="here"] {
+  & :is(.charts-head p, .years) {
+    transition: opacity 300ms ease;
+  }
+  & .behind {
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+.pc-list {
+  animation: charts-come 300ms ease backwards;
+}
 .charts-head {
   display: flex;
   flex-wrap: wrap;
@@ -403,6 +422,12 @@
   .podium-place {
     font-size: 2.1em;
   }
+  [data-pc] .years { height: 44px; align-items: center; }
+  [data-pc] .years a { align-items: center; height: 44px; }
+  [data-pc] .years :is(i, img) { display: none; }
+  [data-pc] .years [aria-current] { text-decoration: underline; }
+  [data-pc] .podium { margin-top: 12px; }
+  [data-pc] .podium li:first-child a { align-items: center; }
 }
 
 /* Covers that travel to their new places */

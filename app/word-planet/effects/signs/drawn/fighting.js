@@ -1,4 +1,4 @@
-import { A, at, B, burst, form, gone, halo, hash, key, N, puff, rays, ring, rush, TAU, whiten } from "./_lib.js";
+import { A, at, B, burst, form, gone, halo, hash, key, N, puff, rays, ring, TAU, whiten } from "./_lib.js";
 import { Rng } from "../../core/index.js";
 
 // Two of them in one cloud of dust: a fist here, a boot there, stars. Then they stop, look at us, and go on.
@@ -55,7 +55,7 @@ function eyes(p, x, y, look, isShut, C) {
   }
 }
 export const sign = {
-  area: "action", groups: ["Fighting"], long: { come: 0.55, stay: 2.6, go: 0.35, fast: 5 },
+  area: "action", groups: ["Fighting"], long: { come: 0.55, stay: 2.6, go: 0.35 },
   come({ p, g, k }) {
     const far = [30, 23, 13, 7][k];
     if (k < 4) {
@@ -95,12 +95,5 @@ export const sign = {
     if (k < 4) { fist(p, -d, -d * 0.55, -2.4 - k * 0.5, A); boot(p, d, -d * 0.5, -0.6 + k * 0.6); }
     else { gone(p, -26, -14, -38, -24, k - 3, A); gone(p, 26, -13, 38, -22, k - 3, B); }
     star(p, d * 0.7, d * 0.5, k); star(p, -d * 0.8, d * 0.45, k + 1);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 4, 0, 40, A, 0.3, 0.7);
-    fist(p, -26, -3 + (k % 2) * 3, Math.PI, A);
-    boot(p, -9, k % 2 ? 18 : 16, 2.3);
-    cloud(p, k * 2, 0.95);
-    rush(p, g, k, n, { long: 24, stretch: 1.05 });
   },
 };

@@ -101,6 +101,11 @@ export const GAME_MODE = { alone: 1, multiplayer: 2, coop: 3, splitScreen: 4, mm
 export const LANGUAGE_SUPPORT = { voices: 1, subtitles: 2, interface: 3 } as const;
 export const PLATFORM_TYPE = { console: 1, arcade: 2, portable: 5 } as const;
 export const WII_U = 41;
+/**
+ * What somebody's own PC runs: Windows, Mac, Linux and DOS, games in a browser,
+ * and headsets that hang on a PC. Old home computers such as the C64 are none.
+ */
+export const PC_PLATFORMS = [6, 14, 3, 13, 82, 161, 162, 163, 385];
 export const GENRE = {
   fighting: 4, shooter: 5, platform: 8, puzzle: 9, racing: 10, realTimeStrategy: 11, sport: 14, strategy: 15,
   turnBasedStrategy: 16, tactical: 24, quiz: 26, cardsAndBoards: 35, moba: 36,

@@ -10,6 +10,8 @@ let revision = 0;
 function change(value: Choice | null) {
   revision++;
   current = value;
+  // See early.tsx.
+  if (!value) delete document.documentElement.dataset.pc;
   for (const hear of listeners) hear();
 }
 
@@ -21,6 +23,7 @@ async function load() {
     if (revision === before) change(value || null);
   } catch {
     // When storage is off the choice lasts until reload.
+    if (!current) delete document.documentElement.dataset.pc;
   }
 }
 if (typeof window !== "undefined") {

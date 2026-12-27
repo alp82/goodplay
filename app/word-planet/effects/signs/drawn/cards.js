@@ -1,4 +1,4 @@
-import { A, at, B, bits, dust, form, gone, halo, hash, key, N, ring, rush, smoke, TAU, wink } from "./_lib.js";
+import { A, at, B, bits, dust, form, gone, halo, hash, key, N, ring, smoke, TAU, wink } from "./_lib.js";
 
 // A house of cards on a board. The last card is a joker, it takes a deep breath, and that was the house.
 const GROUND = 28;
@@ -63,7 +63,7 @@ function house(p, up, fall = -1) {
   }
 }
 export const sign = {
-  area: "brains", groups: ["Cards and boards"], long: { come: 0.6, stay: 3, go: 0.35, fast: 5 },
+  area: "brains", groups: ["Cards and boards"], long: { come: 0.6, stay: 3, go: 0.35 },
   come({ p, g, t, k }) {
     // The board is dealt, and the cards run up on it.
     halo(g, 0, 0, 36, A, 0.28);
@@ -104,10 +104,5 @@ export const sign = {
     if (k < 3) { if (k < 2) board(p); for (const [q, [x, y, a, isFlat]] of HOUSE.entries()) { const u = [0.35, 0.75, 1][k]; if (!isFlat) card(p, x * (1 - u) + q * 0.3, y * (1 - u) + 8, a * (1 - u), q, { back: q % 2 === 0 }); } return joker(p, 0, [-14, -4, 6][k], 0, { grin: true }); }
     gone(p, 0, 6, 36, -18, k - 3, A); gone(p, 0, 6, -34, -22, k - 3, B);
     bits(p, 0, 0, (k - 2) * 0.05, [[-60, -60, 3, 7], [40, -90, 3, 6], [80, -20, 2, 7]], N, { long: 0.3 });
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.3);
-    p.tx -= 2; board(p); house(p, 99); joker(p, 0, TOP[1], (k % 2) * 0.08); p.tx += 2;
-    rush(p, g, k, n, { long: 28, stretch: 1.04 });
   },
 };

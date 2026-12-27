@@ -1,4 +1,4 @@
-import { A, B, form, gone, halo, key, M, N, pressed, ring, rush, seg, TAU, wink, at, dust } from "./_lib.js";
+import { A, B, form, gone, halo, key, M, N, pressed, ring, seg, wink, at, dust } from "./_lib.js";
 
 // Heart or skull: a coin shall decide. It lands on its edge, and rolls away.
 const GROUND = 27;
@@ -27,7 +27,7 @@ function coin(p, x, y, { flat = 1, a = 0, side = 0 } = {}) {
 const FLOOR = GROUND - 10;
 const spins = (p, y, turn) => coin(p, 0, y, { flat: Math.cos(turn), side: Math.cos(turn) < 0 ? 1 : 0 });
 export const sign = {
-  area: "story", groups: ["Choices"], long: { come: 0.55, stay: 3, go: 0.35, fast: 5 },
+  area: "story", groups: ["Choices and endings"], long: { come: 0.55, stay: 3, go: 0.35 },
   come({ p, g, t, k }) {
     // The two answers stand up, and the coin is in the air.
     halo(g, 0, 0, 34, A, 0.26);
@@ -68,10 +68,5 @@ export const sign = {
     halo(g, 0, 0, [34, 30, 22, 0, 0, 0, 0][k], A, 0.25);
     if (k < 4) { stage(p, [1, 0.95, 0.6, 0.2][k]); board(p, -1, 0, [1.05, 0.7, 0.3, 0.1][k]); board(p, 1, 0, [1.05, 0.7, 0.3, 0.1][k]); }
     if (k < 3) spins(p, [-30, -34, -33][k], k * 1.2); else gone(p, 0, -28, 22, -40, k - 3, B);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 36, A, 0.3);
-    p.tx -= 3; board(p, -1, 0.06); board(p, 1, 0.06); stage(p, 0.94); coin(p, 0, -8, { flat: Math.cos((k / n) * TAU + 0.6), side: k > 2 ? 1 : 0 }); p.tx += 3;
-    rush(p, g, k, n, { long: 28, stretch: 1.04 });
   },
 };

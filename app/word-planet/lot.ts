@@ -5,7 +5,7 @@ import type { Place } from "./groups.ts";
 /** Where the browser remembers which words the die has brought already, until the window is closed. */
 const KEY = "goodplay:thrown";
 /** Groups that nobody wants to be handed. */
-const NEVER = new Set(["Be warned", "Fears"]);
+const NEVER = new Set(["Time and money", "Be warned"]);
 /** A word with fewer games is found, and not thrown. Of what a filter leaves every one will do. */
 const LEAST = 30;
 

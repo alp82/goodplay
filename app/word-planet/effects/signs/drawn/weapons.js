@@ -1,4 +1,4 @@
-import { A, at, B, ball, clamp, crescent, form, gone, halo, key, M, N, pressed, ring, rush, TAU, whiten, wink } from "./_lib.js";
+import { A, at, B, ball, clamp, crescent, form, gone, halo, key, M, N, pressed, ring, TAU, whiten, wink } from "./_lib.js";
 
 // A sword that is proud of itself. Somebody throws an apple, and it is two.
 function sword(p, x, y, a, gleam = -1) {
@@ -29,7 +29,7 @@ function apple(p, x, y, a, half = 0) {
 }
 const REST = [-6, 14, 0.36];
 export const sign = {
-  area: "action", groups: ["Weapons"], long: { come: 0.55, stay: 2.6, go: 0.3, fast: 5 },
+  area: "action", groups: ["Weapons"], long: { come: 0.55, stay: 2.6, go: 0.3 },
   come({ p, g, k, u }) {
     // It falls in and turns so quickly that it is a ring. Then it stands.
     halo(g, 0, 0, 34 * Math.min(1, u * 1.6), A, 0.28);
@@ -80,11 +80,5 @@ export const sign = {
     const [y, a, long] = [[15, 0.3, 0.95], [18, 0.08, 0.86], [14, 0.08, 1.05]][k];
     if (k === 2) for (const dx of [-8, 8]) p.line(-3 + dx, 14, -4 + dx, 30, A[5]);
     pressed(p, -3, 20, 1, long, (s) => sword(s, -3, y, a));
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 4, 0, 40, A, 0.26, 0.6);
-    // It cuts its way: the blade turned towards us, and all of it leaves light behind.
-    sword(p, 8, 21, -0.72 + (k % 2) * 0.06);
-    rush(p, g, k, n, { long: 36, stretch: 1.12, squash: 1 });
   },
 };

@@ -1,4 +1,4 @@
-import { A, at, B, form, gone, halo, key, N, pressed, ring, rush, turned, wink } from "./_lib.js";
+import { A, at, B, form, gone, halo, key, N, pressed, ring, turned, wink } from "./_lib.js";
 
 // Two masks, as in the theater. One laughs, turns around and cries. Then the other one looks out from behind it, and finds that funny.
 const FACE = [[-15, -15], [-9, -18], [0, -16], [9, -18], [15, -15], [15, 2], [11, 12], [5, 18], [0, 20], [-5, 18], [-11, 12], [-15, 2]];
@@ -23,7 +23,7 @@ function mask(p, x, y, a, C, mood, { turn = 0, open = 1, tear = -1, look = 0 } =
 const FRONT = [-9, 3, -0.1];
 const BACK = [14, -5, 0.16];
 export const sign = {
-  area: "mood", groups: ["Feelings"], long: { come: 0.6, stay: 3, go: 0.35, fast: 5 },
+  area: "mood", groups: ["Feelings"], long: { come: 0.6, stay: 3, go: 0.35 },
   come({ p, g, t, k }) {
     // The two spin in from both sides and stand face to face.
     halo(g, 0, 0, 36, A, 0.3);
@@ -58,10 +58,5 @@ export const sign = {
     halo(g, 0, 0, [36, 34, 28, 0, 0, 0, 0][k], A, 0.28);
     if (k < 3) { mask(p, BACK[0] + [0, 4, 11][k], BACK[1] + [2, 1, -4][k], BACK[2] + k * 0.3, A, -1, { turn: k * 0.17 }); mask(p, FRONT[0] - [0, 4, 11][k], FRONT[1] + [3, 2, -2][k], FRONT[2] - k * 0.3, B, 1, { turn: k * 0.17 }); return; }
     gone(p, -24, 2, -40, -20, k - 3, B); gone(p, 26, -6, 40, -26, k - 3, A);
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 38, A, 0.32);
-    mask(p, 11, -4 + (k % 2), 0.1, A, -1); mask(p, -13, 2 - (k % 2), -0.14, B, 1);
-    rush(p, g, k, n, { long: 28, stretch: 1.08 });
   },
 };

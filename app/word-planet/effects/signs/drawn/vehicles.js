@@ -1,4 +1,4 @@
-import { A, at, B, dust, form, gone, halo, key, N, pressed, puff, rays, ring, rush, shine, TAU } from "./_lib.js";
+import { A, at, B, dust, form, gone, halo, key, N, pressed, puff, rays, ring, shine, TAU } from "./_lib.js";
 
 // A small car on its way. A bump throws it off its own wheels, and it comes back down on them.
 const ROAD = 21;
@@ -36,7 +36,7 @@ function road(p, at0, w = 34) {
 }
 const beam = (g, x, y) => { for (const [d, k] of [[13, 0.3], [8, 0.3]]) shine(g, [[x, y - 2], [x + d, y - 2 - d * 0.42], [x + d, y + 3 + d * 0.5], [x, y + 2]], A, k); };
 export const sign = {
-  area: "action", groups: ["Vehicles"], long: { come: 0.6, stay: 2.4, go: 0.35, fast: 5 },
+  area: "action", groups: ["Vehicles"], long: { come: 0.6, stay: 2.4, go: 0.35 },
   come({ p, g, t, k }) {
     // The wheels come first. The rest falls on them.
     const wx = key(t, [-0.05, -28], [0.2, 0, "out"]);
@@ -83,10 +83,5 @@ export const sign = {
       body(s, x, 8, [-0.1, -0.16, -0.1][k]);
       for (const w of [-14, 14]) wheel(s, x + w, w > 0 ? 15 - [2, 4, 2][k] : 15, k * 2);
     });
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 40, A, 0.26, 0.6);
-    at(p, -6, 0, 0, (s) => { body(s, 0, 8, -0.06); wheel(s, -14, 15, k * 1.7); wheel(s, 14, 14, k * 1.7); }, true);
-    rush(p, g, k, n, { long: 24, stretch: 1.02 });
   },
 };

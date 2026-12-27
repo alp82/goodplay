@@ -98,14 +98,14 @@ export class Fan implements Step {
   }
 
   covers(): number[] {
-    return this.names().flatMap((g) => this.#frame.tops[g]!.slice(0, MOST).map((k) => keyOf(k, 0)));
+    return this.names().flatMap((g) => this.#frame.best[g]!.slice(0, MOST).map(({ k, nth }) => keyOf(k, nth)));
   }
   cover(k: number, j: number): Place {
     const g = this.#frame.g(k);
     const { a } = this.blade(g);
     if (this.isAhead && Math.abs(a) > this.open + 0.06) return this.#onPlanet(k, j, g);
-    const nth = j === 0 ? this.#frame.topOf[k]! : -1;
-    const own = nth >= 0 && nth < MOST ? this.#inBlade(g, nth) : null;
+    const at = this.#frame.bestAt.get(keyOf(k, j)) ?? MOST;
+    const own = at < MOST ? this.#inBlade(g, at) : null;
     return own && own.seen > 0.02 ? own : this.#onSpoke(k, j);
   }
   /** Behind the name, one after the other. Two fit between the names and the marks, also where they stand askew. */
@@ -171,7 +171,8 @@ export class Fan implements Step {
     const lines = this.blade(g).step * from > 100 * s ? 2 : 1;
     const out: { k: number; from: number; down: number }[] = [];
     let [line, x] = [0, 0];
-    for (const k of this.#frame.tops[g]!) {
+    for (const { k, nth } of this.#frame.best[g]!) {
+      if (nth > 0) break;
       const w = this.#frame.measure(this.#frame.text(k), WORD * s);
       if (x > 0 && x + w > room) [line, x] = [line + 1, 0];
       if (line >= lines) break;
@@ -185,7 +186,7 @@ export class Fan implements Step {
     const { s } = this.#frame;
     const g = this.#frame.g(k);
     const { a } = this.blade(g);
-    const own = this.#frame.topOf[k]! >= 0 ? this.#listed(g).find((one) => one.k === k) : undefined;
+    const own = this.#frame.bestAt.has(keyOf(k, 0)) ? this.#listed(g).find((one) => one.k === k) : undefined;
     if (!own) {
       const folded = this.#folded(k).a;
       return hidden(on(this.ball(), folded, this.#start(folded) - this.ball().r), 5 * s, folded);

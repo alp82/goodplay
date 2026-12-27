@@ -1,106 +1,80 @@
-import { A, at, B, dust, form, halo, key, N, pressed, rays, ring, rush, wink } from "./_lib.js";
+import { A, at, B, dust, form, gone, halo, hash, key, M, N, pressed, ring, seg, wink } from "./_lib.js";
 
-// A crane builds a house that never ends. Every second floor comes down crooked, and gets a tap with the hook.
-const GROUND = 29;
-const HIGH = 11;
-const CX = 11;
-/** One floor, its foot at y. Each has something else in it. */
-function floor(p, x, y, kind, { tilt = 0, lit = false, base = 4 } = {}) {
-  at(p, x, y, tilt, (s) => {
-    form(s, (q, c) => q.rect(-13, -HIGH, 26, HIGH, c), kind % 2 ? A : B, { base: kind % 2 ? base : 3, hi: kind % 2 ? 7 : 5, lo: 1, soft: false });
-    const D = kind % 2 ? A : B;
-    // Joints between its parts.
-    s.rect(-12, -4, 24, 1, D[2]); for (const q of [-7, 1, 8]) s.rect(q, -3, 1, 2, D[2]);
-    for (const q of [-9, -1, 7]) { s.rect(q - 1, -10, 5, 6, D[1]); s.rect(q, -9, 3, 4, lit ? N[7] : D[2]); if (!lit) s.px(q, -9, N[5]); }
-    // Studs on top, as such parts have them.
-    for (const q of [-9, -2, 5]) { s.rect(q, -HIGH - 2, 5, 2, D[kind % 2 ? 5 : 4]); s.rect(q, -HIGH - 2, 5, 1, D[6]); }
-  });
+// Bricks fall and snap into a house, exactly by plan. One piece is left over. It always is.
+const FLOOR = 35;
+const U = 7; // one stud wide
+const H = 9; // one brick high
+/** One brick with its studs, its lower left corner at (x, y). */
+function brick(p, x, y, n, C, tone = 4) {
+  const w = n * U;
+  for (let q = 0; q < n; q += 1) { p.rect(x + q * U + 1, y - H - 3, U - 2, 3, C[tone]); p.rect(x + q * U + 1, y - H - 3, U - 2, 1, C[Math.min(7, tone + 2)]); p.rect(x + q * U + U - 2, y - H - 2, 1, 2, C[tone - 2]); }
+  p.rect(x, y - H, w, H, C[tone]);
+  p.rect(x, y - H, w, 1, C[Math.min(7, tone + 2)]); p.rect(x, y - H, 1, H, C[Math.min(7, tone + 1)]);
+  p.rect(x, y - 1, w, 1, C[tone - 2]); p.rect(x + w - 1, y - H, 1, H, C[tone - 2]);
 }
-function crane(p, trolley, hookY, load, sway = 0) {
-  // The mast and the arm, out of struts.
-  const mast = -25;
-  for (let y = -26, q = 0; y < GROUND - 2; y += 6, q += 1) p.line(mast + (q % 2 ? 6 : 0), y, mast + (q % 2 ? 0 : 6), Math.min(GROUND - 1, y + 6), A[3]);
-  p.rect(mast - 1, -28, 2, GROUND + 28, A[5]); p.rect(mast + 6, -28, 2, GROUND + 28, A[3]);
-  for (let x = mast - 8; x < 28; x += 6) { p.line(x, -26, x + 3, -31, A[3]); p.line(x + 3, -31, x + 6, -26, A[3]); }
-  p.rect(mast - 10, -32, 66, 1, A[6]); p.rect(mast - 10, -27, 66, 2, A[4]);
-  form(p, (s, c) => s.rect(mast - 11, -27, 8, 9, c), B, { base: 3, hi: 5, lo: 1, soft: false });
-  form(p, (s, c) => s.rect(mast - 1, -26, 10, 9, c), A, { base: 5, hi: 7, lo: 2, soft: false });
-  p.rect(mast + 4, -24, 4, 4, N[6]);
-  form(p, (s, c) => s.rect(mast - 5, GROUND - 1, 16, 3, c), B, { base: 3, hi: 5, lo: 1, soft: false });
-  // The trolley, its rope, the hook.
-  p.rect(trolley - 4, -26, 8, 3, N[5]); p.rect(trolley - 4, -26, 8, 1, N[7]);
-  p.line(trolley - 1, -23, trolley + sway - 1, hookY - 4, N[4]); p.line(trolley + 1, -23, trolley + sway + 1, hookY - 4, N[6]);
-  p.rect(trolley + sway - 2, hookY - 4, 5, 3, B[5]); p.rect(trolley + sway, hookY - 1, 1, 3, N[7]); p.rect(trolley + sway - 2, hookY + 2, 3, 1, N[7]); p.px(trolley + sway - 2, hookY + 1, N[7]);
-  if (load) { p.line(trolley + sway, hookY + 1, trolley + sway - 9, hookY + 7, N[6]); p.line(trolley + sway, hookY + 1, trolley + sway + 9, hookY + 7, N[6]); }
+// The plan, from below: column, row, how wide, color. Three walls with a door and a window, and a roof in steps.
+const PLAN = [[-4, 0, 2, 0], [1, 0, 3, 0], [-4, 1, 2, 1], [1, 1, 1, 1], [3, 1, 1, 1], [-4, 2, 4, 0], [0, 2, 4, 1], [-3, 3, 3, 2], [0, 3, 3, 2], [-2, 4, 4, 2]];
+const COLOR = [A, N, B];
+const TONE = [4, 6, 4];
+const X = -2;
+const place = (c, r) => [X + c * U, FLOOR - 2 - r * H];
+function ground(p) { form(p, (s, c) => s.rect(-38, FLOOR - 2, 76, 5, c), B, { base: 3, hi: 5, lo: 1, soft: false }); for (let q = 0; q < 10; q += 1) p.rect(-36 + q * U + 1, FLOOR - 4, 5, 2, B[q % 2 ? 4 : 5]); }
+function inside(p) { const [x, y] = place(-2, 0); p.rect(x, y - 2 * H, 3 * U, 2 * H, B[1]); }
+/** What stands of it. `drop(k)` is how high above its place each brick still is; null: not there yet. */
+function house(p, drop, isDone = false) {
+  if (drop(0) !== null) inside(p);
+  if (isDone) { const [x, y] = place(-2, 0); p.rect(x + 1, y - 2 * H + 3, 2 * U + 4, 2 * H - 3, M[3]); p.rect(x + 13, y - 8, 2, 2, N[7]); }
+  for (const [k, [c, r, n, color]] of PLAN.entries()) { const d = drop(k); if (d === null) continue; const [x, y] = place(c, r); brick(p, x, Math.round(y - d), n, COLOR[color], TONE[color]); }
 }
-const ground = (p, w = 38) => form(p, (s, c) => s.rect(CX - w / 2, GROUND, w, 3, c), B, { base: 3, hi: 5, lo: 1, soft: false });
-const GAP = 5;
-const HALF = 1.4;
+/** The piece that belongs nowhere, with a face of its own. */
+function rest(p, x, y, { a = 0, look = 0, shut = false, up = 0 } = {}) {
+  at(p, x, y, a, (s) => { brick(s, -U, H / 2, 2, M, 5); if (shut) { s.rect(-4, 0, 3, 1, N[0]); s.rect(2, 0, 3, 1, N[0]); return; } for (const q of [-4, 2]) { s.rect(q, -2, 3, 4, N[7]); s.rect(q + 1 + look, -1 + up, 1, 2, N[0]); } });
+}
 export const sign = {
-  area: "building", groups: ["Building"], long: { come: 0.65, stay: HALF * 2, go: 0.4, fast: 5 },
+  area: "building", groups: ["Building"], shift: [0, 1], long: { come: 0.7, stay: 2.8, go: 0.35 },
   come({ p, g, t }) {
-    // The crane is pushed up out of the ground like an aerial, then its arm goes out.
-    halo(g, 0, 0, 34, A, 0.24);
-    const up = key(t, [0, 0.2], [0.2, 1.06, "out"], [0.27, 1]);
-    const out = key(t, [0.15, 0.08], [0.38, 1.04, "out"], [0.45, 1]);
-    pressed(p, -22, GROUND, 1, up, (q) => { crane(q, 11, -8, false); for (let i = 0; i < q.C.length; i += 1) { const [x, y] = [(i % q.w) - q.tx, Math.floor(i / q.w) - q.ty]; if (x > -16 && y < 0 && x > -16 + out * 50) q.C[i] = 0; } });
-    if (t > 0.3) { const y = key(t, [0.3, GROUND - 26], [0.42, GROUND, "in"]); floor(p, CX, y - HIGH, 0, { lit: t > 0.55 }); floor(p, CX, y, 1, { lit: t > 0.55 }); }
-    if (t > 0.18) ground(p, key(t, [0.15, 8], [0.3, 38, "out"]));
-    dust(p, CX, GROUND, t - 0.42, { wide: 22, r: 5, long: 0.25 });
+    // All bricks at once, row after row, each with a click.
+    halo(g, 0, 0, 34, A, 0.26);
+    pressed(p, 0, FLOOR, key(t, [0, 0.2], [0.1, 1, "out"]), 1, ground);
+    house(p, (k) => { const from = 0.02 + PLAN[k][1] * 0.09 + (k % 2) * 0.03; return t < from ? null : key(t, [from, 26 - PLAN[k][1] * 5], [from + 0.13, 0, "in"], [from + 0.16, 1], [from + 0.2, 0]); }, t > 0.6);
+    dust(p, X, FLOOR - 2, t - 0.15, { wide: 34, r: 3, long: 0.25 });
   },
-  stay({ p, g, t }) {
-    halo(g, 0, 0, 34, A, 0.24);
-    const n = Math.floor(t / HALF + 1e-6) % 2;
-    const e = t - n * HALF;
-    const SETS = 0.62;
-    // The house has two floors above the ground. When a third stands on it, all of it sinks by one.
-    const sink = key(e, [1.08, 0], [1.3, HIGH, "io"]);
-    const wobble = ring(e - SETS, 1.4, 34, 0.3);
-    for (const [q, kind] of [[0, n + 1], [1, n]]) {
-      const y = GROUND - q * HIGH + sink;
-      if (y - HIGH > GROUND) continue;
-      floor(p, CX + (q ? Math.round(wobble) : 0), y, kind, { lit: true });
-    }
-    const top = GROUND - 2 * HIGH;
-    const isCrooked = n === 1;
-    const drop = key(e, [0, -10], [0.26, -10], [0.5, -4], [SETS, 0, "in"]);
-    const x = key(e, [0, 27], [0.28, CX, "out"]);
-    const sway = e < SETS ? Math.round(Math.sin(e * 11) * 3 * (1 - e / SETS)) : 0;
-    const TAP = 0.94;
-    const tilt = isCrooked ? key(e, [SETS, 0], [SETS + 0.06, 0.2, "out"], [TAP, 0.17], [TAP + 0.05, -0.05], [TAP + 0.1, 0]) : 0;
-    if (e < SETS) {
-      const show = e > 0.04;
-      if (show) { floor(p, x + sway, top + drop, n + 2, {}); }
-      crane(p, Math.min(26, x), top + drop - HIGH - GAP , show, x > 26 ? x - 26 + sway : sway);
-    } else {
-      floor(p, CX, top + sink, n + 2, { tilt, lit: e > 1.02 });
-      // Up it goes, comes back as a hammer, and is quite content.
-      const hook = isCrooked ? key(e, [SETS, -18], [0.74, -21, "out"], [0.84, -21], [TAP, -14, "in"], [1.04, -20, "out"], [HALF, -19]) : key(e, [SETS, -18], [0.76, -20, "out"], [HALF, -19]);
-      crane(p, isCrooked ? key(e, [SETS, CX], [0.8, CX - 6], [1.05, CX - 5], [HALF, 26]) : key(e, [0.8, CX], [HALF, 26]), hook, false);
-      if (isCrooked && e >= TAP && e < TAP + 0.12) rays(p, CX - 6, top - HIGH - 1, 4, e < TAP + 0.05 ? 9 : 12, 8, e < TAP + 0.05 ? N : A);
-      dust(p, CX, top, e - SETS, { wide: 20, r: 4, long: 0.32 });
-      if (e > 1.02 && e < 1.14) wink(p, CX + 12, top - HIGH - 1 + sink, 4, N[7], A[6]);
-    }
-    // The ground hides what has sunk.
-    for (let y = GROUND; y < 43; y += 1) for (let q = -6; q < 32; q += 1) { const i = (y + p.ty) * p.w + q + p.tx; if (p.C[i]) p.C[i] = 0; }
+  stay({ p, g, t, k }) {
+    halo(g, 0, 0, 34, A, 0.26);
     ground(p);
+    const HOP = 1.15;
+    const POP = 1.62;
+    const beat = Math.floor(k / 2);
+    // The left over piece falls beside it, looks at the house, takes a run, and jumps onto the roof. The house does not want it.
+    const land = t - 0.4;
+    const squeeze = t >= HOP + 0.28 && t < POP ? 2 : 0;
+    const spit = t - POP;
+    house(p, (q) => {
+      const r = PLAN[q][1];
+      return -(squeeze && r > 2 ? 1 : 0) + (spit >= 0 && spit < 0.25 ? Math.max(0, ring(spit, 3, 20, 0.25)) * (r / 2) : 0) + (t < 0.12 && r > 3 ? Math.round(ring(t, 2, 26, 0.12)) : 0);
+    }, true);
+    const roof = place(0, 4)[1] - H - 5;
+    if (t < 0.12) { wink(p, 24, -8, t < 0.06 ? 5 : 3, N[7], M[6]); }
+    if (t >= 0.1 && t < 0.4) return rest(p, 32, key(t, [0.1, -32], [0.4, FLOOR - 7, "in"]), { a: (t - 0.4) * 9, look: -1 });
+    if (t < 0.4) return;
+    dust(p, 32, FLOOR - 3, land, { wide: 10, r: 3, long: 0.25, many: 2 });
+    if (t < HOP) {
+      const back = key(t, [0.95, 0], [1.1, 3]);
+      return rest(p, 32 + back, FLOOR - 7 - Math.max(0, Math.round(ring(land, 3, 22, 0.25))), { a: back * 0.06, look: t > 0.6 && t < 0.75 ? 1 : -1, shut: (t > 0.75 && t < 0.83) || (t > 1 && t < HOP) });
+    }
+    if (t < HOP + 0.28) { const u = seg(t, HOP, HOP + 0.28); return rest(p, 35 + (X - 35) * u, FLOOR - 7 + (roof - FLOOR + 7) * u - Math.sin(u * Math.PI) * 14 * (1 - u * 0.4), { a: -u * 6.28, look: -1 }); }
+    if (t < POP) return rest(p, X + (t > POP - 0.18 ? (beat % 2 ? 1 : -1) : 0), roof + 1, { up: 1, look: 0, shut: t < POP - 0.24 });
+    // Off it goes in a high bow, over to where it lay before. By the time it lands another one could fall.
+    if (spit < 0.55) { const u = spit / 0.55; const s = 1 - u * 0.5; pressed(p, X + 44 * u, roof - 30 * u + 62 * u * u, s, s, (d) => rest(d, X + 44 * u, roof - 30 * u + 62 * u * u, { a: u * 9, look: 1 })); }
+    if (spit < 0.1) for (const w of [-1, 0, 1]) p.line(X + w * 9, roof + 3, X + w * 13, roof - 4 - (w ? 0 : 3), N[7]);
+    const q = t - 2.3;
+    if (q > 0 && q < 0.12) wink(p, place(-2, 0)[0] + 14, FLOOR - 12, 3, N[7], A[6]);
   },
   go({ p, g, k }) {
-    // Taken apart, and quicker than it was built.
-    halo(g, 0, 0, 34, A, 0.24 * Math.max(0, 1 - k / 7));
-    const e = k / 20;
-    if (k < 5) ground(p, [38, 38, 30, 18, 6][k]);
-    if (k < 5) pressed(p, -22, GROUND, 1, [1, 1.04, 0.8, 0.45, 0.16][k], (s) => crane(s, 24 - k * 5, -18, false));
-    for (const [q, kind] of [[0, 1], [1, 0]]) if (k < 2) floor(p, CX + (k ? (q ? 2 : -1) : 0), GROUND - q * HIGH, kind, { lit: k === 0 });
-    if (k >= 2) for (const [q, [x, y, vx, vy]] of [[-9, 24, -50, -60], [0, 24, 20, -90], [9, 24, 66, -50], [-8, 11, -76, -80], [1, 11, 6, -120], [10, 11, 84, -84]].entries()) { const v = (k - 2) / 20; const s = [9, 8, 7, 5, 3, 2][k - 2]; const [px, py] = [CX + x + vx * v, y + vy * v + 230 * v * v]; if (s > 1) { p.rect(px - s / 2, py - s / 2, s, s, (q % 2 ? A : B)[4]); p.rect(px - s / 2, py - s / 2, s, 1, (q % 2 ? A : B)[6]); } }
-    if (k > 1) dust(p, CX, GROUND, e - 0.08, { wide: 28, r: 5, long: 0.3 });
-  },
-  fast({ p, g, k, n }) {
-    halo(g, 0, 0, 36, A, 0.28);
-    p.tx -= 4;
-    floor(p, CX, GROUND, 1, { lit: true }); floor(p, CX, GROUND - HIGH, 0, { lit: true });
-    crane(p, CX, -8 + (k % 2), false, 3);
-    p.tx += 4;
-    rush(p, g, k, n, { long: 30, stretch: 1.04, squash: 1 });
+    // Thrown back into the box: everything jumps apart, and the box is shut.
+    halo(g, 0, 0, [34, 30, 0, 0, 0, 0, 0][k], A, 0.25);
+    if (k < 1) ground(p);
+    if (k < 5) for (const [q, [c, r, n, color]] of PLAN.entries()) { if (k > 1 && q % 2) continue; const [x, y] = place(c, r); const v = k / 20; const s = [1, 0.95, 0.7, 0.5, 0.25][k]; const [bx, by] = [x + (x + n * 3) * v * 4, y - 60 * v - (r * 26) * v + 420 * v * v * (0.6 + hash(q))]; pressed(p, bx + 7, by - 4, s, s, (d) => brick(d, Math.round(bx), Math.round(Math.min(by, FLOOR)), Math.min(n, 3), COLOR[color], TONE[color])); }
+    gone(p, 0, 4, 24, -32, k - 3, B);
   },
 };

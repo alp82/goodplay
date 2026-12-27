@@ -15,6 +15,9 @@ A writer's estimate for a Windows game after patches. Just playable and comforta
 **Computer hint**
 Runs well when the computer meets comfortable, just about when it meets only just playable, probably too demanding when a minimum is missed. Unknown comes before too demanding in the list. None of these measures speed or counts towards a score.
 
+**Game for a computer**
+One that runs on somebody's own PC: on Windows, Mac, Linux or DOS, in a browser, or with a headset that hangs on a PC. Old home computers such as the C64 are none. That is a fact and no estimate. So whoever has chosen a computer doesn't see a game in Top games that is out for other platforms only, unless they ask for a platform. One without any known platform stays, and so does one that is probably too demanding.
+
 ## The catalog
 
 **Game**
@@ -393,7 +396,11 @@ _Avoid_: quiz, puzzle (a puzzle is something that games have)
 One riddle as somebody plays it. Its address is a deck and a number in it.
 
 **Area**
-One of six parts of what a game feels like: mood, action, brains, building, story and world. Each has a color and a sign. It sorts words for the eye and has no part in how alike two games are.
+One of seven parts of what somebody looks for in a game. Six say what it feels like: mood, action, brains, building, story and world. The seventh, "For when", says when and for whom, and stands only on the planet of words and in the panel of the line. Each has a color and a sign. It sorts words for the eye and has no part in how alike two games are.
+
+**Group**
+Between 8 and about 45 related words in one area, such as "Horror" or "City and empire". It has a name, a drawn sign and an address, and is only there for the eye.
+_Avoid_: category
 
 **Own word**
 A word on a game's page for what it feels like. It stands in the column of its area.
