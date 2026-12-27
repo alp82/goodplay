@@ -1,3 +1,4 @@
+import { LANGUAGE } from "../../core/language.ts";
 import { COLUMNS, OPEN, WALL, WHEELS } from "./groups.ts";
 import { clamp, type Point, smooth } from "./play.ts";
 import type { Places } from "./places.ts";
@@ -65,8 +66,8 @@ const BETWEEN = 0.3;
  * areas are wide. Both move half of it. `high` is how far from the middle of the planet they stand.
  */
 export function asideOf(index: number, count: number, { turnOf, wideOf, size, high }: { turnOf: (index: number) => number; wideOf: (index: number) => number; size: number; high: number }): number {
-  // The last two stand at both sides of each other.
-  if (count < 3) return 0;
+  // In English none needs it. The last two stand at both sides of each other.
+  if (LANGUAGE !== "de" || count < 3) return 0;
   const own = [turnOf(index), wideOf(index)] as const;
   const missing = (step: number) => {
     const other = (index + step + count) % count;
