@@ -61,6 +61,9 @@ jobs:
       # The browser of this part, in the version that package-lock.json names.
       - if: matrix.part != 'code'
         run: npx playwright install --with-deps "${PART%-*}"
+      # Playwright doesn't bring it, and without it Firefox now and then draws no planet (playwright.config.ts).
+      - if: startsWith(matrix.part, 'firefox')
+        run: sudo apt-get install -y --no-install-recommends libegl1 libgles2
       # Firefox draws with WebGL only where there is a screen, also when it shows no window, and Chromium only there in good time. The line above brings a made-up one.
       - if: matrix.part != 'code'
         run: xvfb-run --auto-servernum npm run verify -- --all --part="$PART" --base="$BASE"
