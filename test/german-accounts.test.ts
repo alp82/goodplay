@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
@@ -71,5 +71,7 @@ test("a page to share names a picture of its own language", async () => {
   // One process draws both, one after the other. This list has veils on it, so no cover has to be there.
   const [en, de] = [await drawn(english), await drawn(german)];
   expect(de.equals(en)).toBe(false);
+  // Each is stored only after it was sent, and the folder can't go before that.
+  await vi.waitUntil(async () => (await readdir(process.env.GOODPLAY_SHARE!)).filter((name) => !name.startsWith(".")).length === 2, { timeout: 5_000, interval: 5 });
   vi.unstubAllEnvs();
 });

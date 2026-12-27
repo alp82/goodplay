@@ -241,8 +241,8 @@ for (const storage of ["available", "blocked", "ignoring writes"]) {
       });
     }
     if (storage === "blocked") {
-      // The router warns when it can't remember scroll positions.
-      trouble.expect(/Failed to save scroll positions in sessionStorage.*blocked/, /The console says: (?:.*blocked|JSHandle@object) \(\/sign-in\)/);
+      // The router warns when it can't remember scroll positions. In Firefox the test itself passes errors on, so there they come from no page.
+      trouble.expect(/Failed to save scroll positions in sessionStorage.*blocked/, /The console says: .*blocked \((?:\/sign-in|debugger eval code)\)/);
       await page.addInitScript(() => {
         Object.defineProperty(window, "sessionStorage", {
           get() {
