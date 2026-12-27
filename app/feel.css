@@ -277,6 +277,7 @@
 }
 /* "Schwertkampf" is one word, and would run into the next column. */
 .own-areas:lang(de) {
+  flex-wrap: wrap;
   > li {
     min-width: min-content;
   }
