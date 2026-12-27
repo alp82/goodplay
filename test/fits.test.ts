@@ -40,7 +40,7 @@ test("whoever leaves before there is an answer ends nothing for the others", asy
 
 test("only the best are named, so whoever compares knows the platform and the years", async () => {
   await gamesThatFeel(read("more=feel.tension&platform=switch&from=2015&play=many-online"), somebody());
-  expect(asked[0]!.with.mix.among).toEqual({ platform: "switch", from: 2015, to: null, play: "many-online" });
+  expect(asked[0]!.with.mix.among).toEqual({ platform: "switch", from: 2015, to: null, play: "many-online", age: null });
 });
 
 test("the comparison only ranks upcoming releases when asked", async () => {

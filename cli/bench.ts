@@ -57,6 +57,7 @@ async function measure(sql: Database): Promise<void> {
     "Catalog, by company": catalog(["alone", "two-on-one-screen", "four-on-one-screen", "two-online", "four-online", "many-online"].flatMap((play) => [
       `play=${play}`, `play=${play}&sort=newest`, `play=${play}&perhaps=1`, `play=${play}&platform=game-boy&sort=best`,
     ])),
+    "Catalog, by age": catalog(["age=3", "age=6&sort=best", "age=12&sort=newest", "age=3&genre=pinball", "age=16&play=two-online"]),
     "Catalog, several filters": catalog([
       "genre=puzzle&platform=game-boy", "genre=moba&platform=ios&sort=best", "genre=shooter&theme=horror&platform=linux&from=1995&to=1999",
       "genre=racing&score=75&sort=best", "theme=romance&platform=game-boy&from=2001&to=2001", "genre=pinball&theme=4x-explore-expand-exploit-and-exterminate&platform=xbox-series-x-s",

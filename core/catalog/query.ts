@@ -50,6 +50,12 @@ export const PLAYS = {
 
 export type Play = keyof typeof PLAYS;
 
+/** How old the youngest one who plays can be. The same steps are on the boxes. */
+export const AGES = [3, 6, 12, 16];
+/** From then on somebody may play everything. */
+const GROWN_UP = 18;
+export const ageText = (age: number): string => `For ${age}-year-olds`;
+
 /** What the catalog page shows. Every part of it lives in the URL. */
 export interface CatalogQuery {
   /** From a sentence. A known release whose earliest possible day is still ahead. */
@@ -64,6 +70,8 @@ export interface CatalogQuery {
   /** The lowest score to show, 0 to 100. */
   score: number | null;
   play: Play | null;
+  /** Only games that are known to be for somebody of this age. */
+  age: number | null;
   /** What it has to feel like, as slugs of the words on the planet of words. A game has to have all of them. */
   words: string[] | null;
   /** Whatever else a sentence of the search by feel says, as it stands in its address: `like=17379&never=feel.fear`. */
@@ -93,6 +101,7 @@ export function readCatalogQuery(params: URLSearchParams, usual?: Sort): Catalog
     to: whole(params.get("to"), 1950, 2100),
     score: whole(params.get("score"), 1, 100),
     play,
+    age: whole(params.get("age"), 1, GROWN_UP - 1),
     words: readWords(params),
     feel: readFeeling(params),
     perhaps: params.get("perhaps") === "1" && canBeUnknown(play),
@@ -152,7 +161,7 @@ export function withSide(address: string, side: Side): string {
 export function writeCatalogQuery(query: CatalogQuery): URLSearchParams {
   const params = new URLSearchParams();
   if (query.text) params.set("q", query.text);
-  for (const name of ["play", "genre", "theme", "platform", "from", "to", "score"] as const) {
+  for (const name of ["play", "age", "genre", "theme", "platform", "from", "to", "score"] as const) {
     if (query[name] !== null) params.set(name, String(query[name]));
   }
   if (query.upcoming) params.set("upcoming", "1");
@@ -174,7 +183,7 @@ export function changed(query: CatalogQuery, change: Partial<CatalogQuery>): Cat
 }
 
 /** Whether somebody looks for certain games. Another order alone finds all of them. */
-export const looksFor = ({ upcoming, text, genre, theme, platform, from, to, score, play, words, feel }: CatalogQuery): boolean => !!upcoming || text !== "" || [genre, theme, platform, from, to, score, play, words, feel].some((filter) => filter !== null);
+export const looksFor = ({ upcoming, text, genre, theme, platform, from, to, score, play, age, words, feel }: CatalogQuery): boolean => !!upcoming || text !== "" || [genre, theme, platform, from, to, score, play, age, words, feel].some((filter) => filter !== null);
 
 export function catalogPath(query: CatalogQuery): string {
   const params = writeCatalogQuery(query).toString();

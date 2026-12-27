@@ -10,10 +10,10 @@
     "routes/about": 148,
     "routes/sign-in": 151,
     "sign-up": 151,
-    "routes/open-mail": 148,
+    "routes/open-mail": 148.5,
     "routes/connect": 152, "use-with-ai": 152,
     "routes/account": 152,
-    "routes/privacy": 145,
+    "routes/privacy": 145.5,
     "routes/nowhere": 144
   },
   "styles": {

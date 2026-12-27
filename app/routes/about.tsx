@@ -121,6 +121,9 @@ export default function About({ loaderData }: Route.ComponentProps) {
           review or who wrote it.
         </p>
         <p>
+          The filter for ages goes by the age ratings that IGDB lists, such as USK, PEGI and ESRB, and by Steam's where a game has none.
+        </p>
+        <p>
           Awards, and names, years and links that IGDB doesn't have, come from <a href="https://www.wikidata.org/">Wikidata</a>.
         </p>
         <p>

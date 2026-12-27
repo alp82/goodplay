@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { onTestFinished } from "vitest";
 import type { Database } from "../../core/db/client.ts";
 import { type UpkeepOptions, type UpkeepReport, runUpkeep } from "../../core/upkeep/run.ts";
-import { madeUpCatalog, madeUpSteamTotals } from "../../made-up/catalog.ts";
+import { madeUpCatalog, madeUpSteamShop, madeUpSteamTotals } from "../../made-up/catalog.ts";
 import { startFakeIgdb } from "../../made-up/fake-igdb.ts";
 import { startFakeSteam } from "../../made-up/fake-steam.ts";
 import { startFakeWikidata } from "../../made-up/fake-wikidata.ts";
@@ -23,11 +23,11 @@ export async function upkeepWorld(sql: Database) {
   // This catalog was migrated before the first tick of its made-up clock.
   await sql`update migrations set applied_at = ${time}`;
   const tables = madeUpCatalog(seconds(new Date("2026-11-01T00:00:00Z")));
-  const totals = madeUpSteamTotals();
+  const [totals, shop] = [madeUpSteamTotals(), madeUpSteamShop()];
   const items = [...madeUpItems(), HOOKLINE];
   const articles = madeUpArticles();
   const igdb = await startFakeIgdb(tables, { enforceLimits: false });
-  const steam = await startFakeSteam(totals);
+  const steam = await startFakeSteam(totals, shop);
   const wikidata = await startFakeWikidata(items);
   const wikipedia = await startFakeWikipedia(articles);
   const backups = await mkdtemp(join(tmpdir(), "goodplay-upkeep-"));
@@ -41,7 +41,7 @@ export async function upkeepWorld(sql: Database) {
     steam: steam.apiUrl, wikidata: wikidata.apiUrl, wikipedia: wikipedia.apiUrl,
   };
   return {
-    tables, totals, items, articles, igdb, steam, wikidata, wikipedia, backups, log, urls,
+    tables, totals, shop, items, articles, igdb, steam, wikidata, wikipedia, backups, log, urls,
     now: () => time,
     pass(milliseconds: number) {
       time = new Date(time.getTime() + milliseconds);

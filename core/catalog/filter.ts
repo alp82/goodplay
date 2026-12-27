@@ -46,6 +46,8 @@ export async function readFilter(sql: Database, query: CatalogQuery, today: Date
   if (query.from !== null) conditions.push(sql`c.release_year >= ${query.from}`);
   if (query.to !== null) conditions.push(sql`c.release_year <= ${query.to}`);
   if (query.play !== null) conditions.push(canPlay(sql, query.play, query.perhaps, platforms));
+  // An unknown age is no answer to this question, so those games stay away.
+  if (query.age !== null) conditions.push(sql`c.age <= ${query.age}`);
   // Half a point less, because scores are shown rounded.
   if (query.score !== null) conditions.push(sql`${scoreOf(sql, query.side)} >= ${query.score - 0.5}::real`);
   if (query.upcoming) {

@@ -86,10 +86,18 @@ Separate platform grades and numbers count together for one magazine. A range su
 
 ## Lists and search
 
+### `core/catalog/ages.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `STEPS` | 0, 6, 12, 16, 18 | The ages of the USK and of Steam. PEGI's 3 and 7 are 0 and 6 there, and "from 13" is 12. Everything else goes up to the next step | ages |
+
 ### `core/catalog/query.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
+| `AGES` | 3, 6, 12, 16 | How old the youngest one is. 3 finds the games for everybody: "all ages" would read like no filter at all | age-filter |
+| `GROWN_UP` | 18 | From then on the address filters nothing. Any age below that counts, also one that the line doesn't offer | catalog |
 | `PAGE_SIZE` | 24 | Fills a wall, and pages stay quick | catalog |
 | `COUNT_LIMIT` | 10_000 | Nobody pages further, also not with a computer, and a filter gets there faster | bench, computer-lists |
 | `MAX_TEXT` | 100 | Longer than any name that somebody types | nobody |
@@ -961,12 +969,30 @@ More times are in the table [Motion](look.md#motion).
 | `RateLimiter` | 4, 8 | Requests a second and open ones, for all programs together | terms, igdb-client |
 | `IGDB_PAGE_SIZE` | 500 | The most that IGDB sends at once | terms |
 
-### `core/steam/sync.ts`
+### `core/steam/calls.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `DAILY_CALLS` | 97_500 | Calls a day for upkeep, leaving 2,500 for libraries | terms, steam |
-| `MAX_REFUSALS` | 6 | Then the run ends, and the next one goes on | steam |
+| `MAX_REFUSALS` | 6 | Then the run ends, and the next one goes on | steam, steam-shop |
+
+### `core/steam/store.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ASK_AGAIN_AFTER` | 90 | Days. Ages and descriptions hardly ever change, and all apps together are 3,300 calls | steam-shop |
+| `AT_ONCE` | 1_000 | Apps looked up at a time, because finding the next ones takes a second or two | nobody |
+
+### `core/steam/client.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ITEMS_AT_ONCE` | 50 | Apps in one question to the shop. Steam names no limit, and all 50 were answered in half a second | steam-shop |
+
+### `core/steam/sync.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
 | `ENOUGH_REVIEWS`, `MAX_DOUBTS` | 20 · 5 | When so many games with so many reviews lose half of them in a row, Steam is at fault | steam-pace |
 | `BELIEVED_AFTER` | 20 hours | A loss that Steam still reports then is real | steam-pace |
 | `NEW_FOR` | 90 days | Unknown games this new go before the older ones, because a hit is unknown at first | nobody |

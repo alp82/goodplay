@@ -1,5 +1,5 @@
 import type { FilterOption, FilterOptions } from "../../../core/catalog/overview.ts";
-import { type CatalogQuery, PLAY_MENU, type Sort } from "../../../core/catalog/query.ts";
+import { AGES, ageText, type CatalogQuery, PLAY_MENU, type Sort } from "../../../core/catalog/query.ts";
 
 /** The same choices as lists of the browser, for whoever has no scripts. */
 export default function WithoutScripts({ query, options, orders }: { query: CatalogQuery; options: FilterOptions; orders: [sort: Sort, name: string][] }) {
@@ -7,6 +7,7 @@ export default function WithoutScripts({ query, options, orders }: { query: Cata
   return (
     <div className="line-plain">
       <Select name="play" label="With whom" any="Alone or together" list={plays} chosen={query.play} />
+      <Select name="age" label="Age" any="Any age" list={AGES.map((age) => ({ slug: String(age), name: ageText(age) }))} chosen={query.age === null ? null : String(query.age)} />
       <Select name="platform" label="Platform" any="Any platform" list={options.platforms} chosen={query.platform} />
       <Select name="genre" label="Genre" any="Any genre" list={options.genres} chosen={query.genre} />
       <Select name="theme" label="Theme" any="Any theme" list={options.themes} chosen={query.theme} />
@@ -30,14 +31,14 @@ export default function WithoutScripts({ query, options, orders }: { query: Cata
   );
 }
 
-function Select({ name, label, any, list, chosen }: { name: string; label: string; any: string; list: FilterOption[]; chosen: string | null }) {
+function Select({ name, label, any, list, chosen }: { name: string; label: string; any: string; list: (Omit<FilterOption, "games"> & { games?: number })[]; chosen: string | null }) {
   return (
     <label>
       {label}{" "}
       <select name={name} defaultValue={chosen ?? ""}>
         <option value="">{any}</option>
         {chosen !== null && !list.some(({ slug }) => slug === chosen) && <option value={chosen}>{chosen}</option>}
-        {list.map(({ slug, name: option, games }) => <option key={slug} value={slug}>{`${option} (${games.toLocaleString("en")})`}</option>)}
+        {list.map(({ slug, name: option, games }) => <option key={slug} value={slug}>{games === undefined ? option : `${option} (${games.toLocaleString("en")})`}</option>)}
       </select>
     </label>
   );

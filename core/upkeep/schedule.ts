@@ -2,15 +2,18 @@ import type { Queryable } from "../db/client.ts";
 import { readOrigin } from "../igdb/store.ts";
 import type { SourceId } from "../sources.ts";
 import { dueExtras } from "../steam/extras.ts";
-import { callsLeft, isDueApp, steamApps } from "../steam/sync.ts";
+import { callsLeft } from "../steam/calls.ts";
+import { ITEMS_AT_ONCE } from "../steam/client.ts";
+import { dueInStore } from "../steam/store.ts";
+import { isDueApp, steamApps } from "../steam/sync.ts";
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 
-/** Every source has a step of its own, and IGDB three. */
+/** Every source has a step of its own, IGDB three and Steam two. */
 type IgdbStep = "full" | "changes" | "roll-call";
-export type StepName = "backup" | IgdbStep | Exclude<SourceId, "igdb"> | "rebuild" | "audit" | "tidy";
+export type StepName = "backup" | IgdbStep | Exclude<SourceId, "igdb"> | "store" | "rebuild" | "audit" | "tidy";
 
 interface Plan {
   title: string;
@@ -40,6 +43,8 @@ export const PLAN: Record<StepName, Plan> = {
   rebuild: { title: "Rebuild", every: DAY, late: 3 * DAY, longest: 2 * HOUR },
   // It follows the rebuild, and that one says so when nothing runs any more.
   audit: { title: "Audit", every: 0, late: Infinity, longest: HOUR },
+  // The next rebuild takes what it brings into the catalog. It has none of its own, because a day's new games are few.
+  store: { title: "Steam shop", every: DAY, late: Infinity, longest: 2 * HOUR },
   steam: { title: "Steam totals", every: 0, late: 3 * DAY, longest: 2 * HOUR },
   tidy: { title: "Tidying up", every: 7 * DAY, late: 60 * DAY, longest: HOUR },
 };
@@ -111,12 +116,20 @@ export async function dueAt(sql: Queryable, state: StepState, now: Date): Promis
 }
 
 async function wantedAt(sql: Queryable, { step, lastDone }: StepState, now: Date): Promise<Date | null> {
+  if (step === "store") return storeWantedAt(sql, lastDone, now);
   if (step === "steam") return (await callsLeft(sql, now)) >= WORTH_STARTING && (await hasDueApp(sql, now)) ? now : null;
   if (step === "audit") return (await hasNewCatalog(sql, lastDone)) ? now : null;
   // Without a first import there is nothing that could have changed.
   if (!lastDone) return step === "changes" || step === "roll-call" ? null : now;
   if (step === "rebuild" && (await hasNews(sql, lastDone))) return now;
   return new Date(lastDone.getTime() + PLAN[step].every);
+}
+
+/** A full question is asked at once. The few apps that are new since are asked about once a day. */
+async function storeWantedAt(sql: Queryable, lastDone: Date | null, now: Date): Promise<Date | null> {
+  const due = (await callsLeft(sql, now)) >= WORTH_STARTING ? (await dueInStore(sql, now)).length : 0;
+  if (due === 0) return null;
+  return lastDone && due < ITEMS_AT_ONCE ? new Date(lastDone.getTime() + PLAN.store.every) : now;
 }
 
 /** Whether a migration or a source changed anything since the last rebuild began. */

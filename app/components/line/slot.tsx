@@ -4,7 +4,7 @@ import { useLate } from "../late.ts";
 import "../../line.css";
 
 /** A slot whose panel is in `panels.tsx`. */
-export type Kind = "kind" | "platform" | "years" | "play" | "score";
+export type Kind = "kind" | "platform" | "years" | "play" | "age" | "score";
 
 const bringPanels = () => import("./panels");
 /** What the panels hold comes when somebody goes near them. */

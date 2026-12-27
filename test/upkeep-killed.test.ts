@@ -8,6 +8,7 @@ import { databaseUrl } from "../core/config.ts";
 import { withDatabase } from "../core/db/client.ts";
 import { LOCK } from "../core/db/locks.ts";
 import { STEPS, type StepName } from "../core/upkeep/schedule.ts";
+import { madeUpAppId } from "../made-up/catalog.ts";
 import { emptyDatabase, testDatabase } from "./support/database.ts";
 import { DAY, stepsOf, upkeepWorld } from "./support/upkeep.ts";
 
@@ -35,12 +36,15 @@ const everything = async () => ({
   items: await sql`select item, label, read_version, removed_at is null as there from wikidata_items order by 1`,
   articles: await sql`select page_id, read_revision, removed_at is null as there from wikipedia_articles order by 1`,
   reviews: await sql`select page_id, position, reviewer, score from wikipedia_reviews order by 1, 2`,
+  shop: await sql`select app_id, age, german from steam_store order by 1`,
   tries: await sql`select app_id, result from steam_checks order by 1`,
 });
 
 /** A week later a lot is different everywhere. */
-function change({ tables, totals, items, articles, pass }: World): void {
-  pass(50 * DAY);
+function change({ tables, totals, shop, items, articles, pass }: World): void {
+  // By then Steam's shop is asked again about every game too.
+  pass(100 * DAY);
+  shop.set(madeUpAppId(2), { age: "16" });
   tables.putGame({ id: 1300, name: "Brand New Kettle", slug: "brand-new-kettle", platforms: [6], genres: [12] });
   tables.put("games", { ...tables.table("games").get(9)!, name: "The Falconer's Last Debt" });
   tables.table("games").get(1)!.rating = 91;
@@ -91,7 +95,7 @@ async function killReading(world: World, step: StepName): Promise<void> {
   igdb.interfere = (endpoint, body) => void (endpoint === "games" && !step.startsWith("wiki") && body.includes(ASKS[step] ?? "nothing") && reached());
   wikidata.interfere = (query) => void (step === "wikidata" && query.includes(ASKS.wikidata!) && reached());
   wikipedia.interfere = (question) => void (step === "wikipedia" && question.has(ASKS.wikipedia!) && reached());
-  steam.interfere = () => void (step === "steam" && steam.asked.length % 5 === 4 && reached());
+  steam.interfere = (what) => void ((what === "shop" ? step === "store" : step === "steam" && steam.asked.length % 5 === 4) && reached());
   const program = start(world);
   await Promise.race([midway, once(program, "exit")]);
   await end(program);
@@ -140,11 +144,11 @@ test("killed at every step, it goes on, never leaves half a catalog, and ends wi
     seen.push([step, isDeepStrictEqual(now, before) ? "old" : "new"]);
     world.pass(60_000);
   }
-  expect(seen).toEqual([["backup", "old"], ["full", "old"], ["wikidata", "old"], ["wikipedia", "old"], ["rebuild", "new"], ["steam", "new"], ["tidy", "new"]]);
+  expect(seen).toEqual([["backup", "old"], ["full", "old"], ["wikidata", "old"], ["wikipedia", "old"], ["rebuild", "new"], ["store", "new"], ["steam", "new"], ["tidy", "new"]]);
   await world.run();
   expect(await everything()).toEqual(wanted);
   const killed = await sql<{ step: string; times: number }[]>`select step, count(*)::int as times from upkeep_steps where state = 'killed' group by step`;
-  expect(Object.fromEntries(killed.map(({ step, times }) => [step, times]))).toEqual({ backup: 1, full: 1, wikidata: 1, wikipedia: 1, rebuild: 2, steam: 1, tidy: 1 });
+  expect(Object.fromEntries(killed.map(({ step, times }) => [step, times]))).toEqual({ backup: 1, full: 1, wikidata: 1, wikipedia: 1, rebuild: 2, store: 1, steam: 1, tidy: 1 });
 }, 60_000);
 
 test("killed in the changes and in the roll call, it finds everything all the same", async () => {

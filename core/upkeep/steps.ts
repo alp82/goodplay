@@ -12,6 +12,7 @@ import type { Origin } from "../igdb/store.ts";
 import type { Clock } from "../limiter.ts";
 import { rebuildAll } from "../rebuild.ts";
 import type { SteamClient } from "../steam/client.ts";
+import { syncSteamStore } from "../steam/store.ts";
 import { syncSteamReviews } from "../steam/sync.ts";
 import type { WikidataClient } from "../wikidata/client.ts";
 import { importWikidata } from "../wikidata/import.ts";
@@ -103,6 +104,14 @@ export const WORK: Record<StepName, (context: StepContext) => Promise<StepResult
     const audit = await runAudit(sql, at);
     await keepAudit(sql, audit, at);
     return { counts: { "above their limit": audit.lines.filter(isOverLimit).length, worse: audit.lines.filter(gotWorse).length } };
+  },
+
+  async store({ sql, sources, signal, now, log }) {
+    const { calls, asked, ages, german, ended } = await syncSteamStore({
+      sql, client: sources.steam(), signal, now, log, until: new Date(now().getTime() + STEAM_TURN), ...sources.steamPace,
+    });
+    if (ended === "refused by Steam" || ended === "too many errors") throw new Error(`Steam: ${ended} after ${calls} calls.`);
+    return { counts: { calls, asked, ages, german }, stopped: ended === "stopped" };
   },
 
   async steam({ sql, sources, signal, now, log, trust }) {

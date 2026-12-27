@@ -28,9 +28,28 @@ export type SteamAnswer =
 /** The reviews of some days, or those of people who play the game mostly on a Steam Deck. */
 export type ReviewPart = { from: Date; to: Date } | "steam-deck";
 
+/** What Steam's shop in Germany says about an app. Null where it says nothing. */
+export interface StoreItem {
+  appId: string;
+  /** From which age: 0, 6, 12, 16 or 18, as the USK says it, or Steam by its own questions to the maker. */
+  age: number | null;
+  /** The short description that somebody gets who reads German. Often it is in English all the same. */
+  description: string | null;
+}
+
+export type StoreAnswer =
+  | { kind: "items"; items: StoreItem[] }
+  | { kind: "slow-down"; retryAfter: number | undefined }
+  | { kind: "error"; reason: string };
+
+/** As many as Steam answers at once without cutting anything. */
+export const ITEMS_AT_ONCE = 50;
+
 export interface SteamClient {
   /** Of all reviews, or of a part of them. */
   reviewTotals(appId: string, part?: ReviewPart): Promise<SteamAnswer>;
+  /** Up to `ITEMS_AT_ONCE` apps. One that the shop doesn't show has an item without anything in it. */
+  storeItems(appIds: string[]): Promise<StoreAnswer>;
 }
 
 /**
@@ -40,30 +59,64 @@ export interface SteamClient {
  */
 export function createSteamClient(options: { apiUrl?: string } = {}): SteamClient {
   const apiUrl = options.apiUrl ?? API_URL;
-  return {
-    async reviewTotals(appId, part) {
-      const input = JSON.stringify({
-        appid: Number(appId),
-        languages: ["all"],
-        review_type: 0,
-        purchase_type: ALL_PURCHASES,
-        filter_offtopic_activity: true,
-        num_per_page: 1,
-        ...partFilters(part),
-      });
-      try {
-        const response = await fetch(
-          `${apiUrl}/IUserReviewsService/GetAppReviews/v1/?input_json=${encodeURIComponent(input)}`,
-          { headers: { Accept: "application/json", "User-Agent": "GoodPlay" }, signal: AbortSignal.timeout(REQUEST_TIMEOUT) },
-        );
-        if (response.status === 429) return { kind: "slow-down", retryAfter: retryAfter(response.headers) };
-        if (!response.ok) return { kind: "error", reason: `Steam answered with status ${response.status}` };
-        return readTotals(await response.json(), response.headers.get("x-eresult"));
-      } catch (error) {
-        return { kind: "error", reason: error instanceof SyntaxError ? "Steam sent no valid JSON" : describeError(error) };
-      }
-    },
+  const ask = async <Answer>(method: string, input: object, read: (body: unknown, result: string | null) => Answer): Promise<Answer | Extract<SteamAnswer, { kind: "slow-down" | "error" }>> => {
+    try {
+      const response = await fetch(
+        `${apiUrl}/${method}/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`,
+        { headers: { Accept: "application/json", "User-Agent": "GoodPlay" }, signal: AbortSignal.timeout(REQUEST_TIMEOUT) },
+      );
+      if (response.status === 429) return { kind: "slow-down", retryAfter: retryAfter(response.headers) };
+      if (!response.ok) return { kind: "error", reason: `Steam answered with status ${response.status}` };
+      return read(await response.json(), response.headers.get("x-eresult"));
+    } catch (error) {
+      return { kind: "error", reason: error instanceof SyntaxError ? "Steam sent no valid JSON" : describeError(error) };
+    }
   };
+  return {
+    reviewTotals: (appId, part) => ask("IUserReviewsService/GetAppReviews", {
+      appid: Number(appId),
+      languages: ["all"],
+      review_type: 0,
+      purchase_type: ALL_PURCHASES,
+      filter_offtopic_activity: true,
+      num_per_page: 1,
+      ...partFilters(part),
+    }, readTotals),
+    storeItems: (appIds) => ask("IStoreBrowseService/GetItems", {
+      ids: appIds.map((appId) => ({ appid: Number(appId) })),
+      context: { language: "german", country_code: "DE" },
+      data_request: { include_ratings: true, include_basic_info: true },
+    }, (body) => readItems(body, new Set(appIds))),
+  };
+}
+
+/** Whose age it is in Germany: the USK's, or that of Steam's own questions. Other boards mean other things by a number. */
+const GERMAN_AGES = [4, 17];
+const AGES = ["0", "6", "12", "16", "18"];
+const LONGEST_DESCRIPTION = 2_000;
+
+/** Steam names each app that was asked for, also one that it doesn't show. An answer without any of them is a fault, and says nothing about them. */
+function readItems(body: unknown, asked: Set<string>): StoreAnswer {
+  const sent = (body as { response?: { store_items?: unknown } } | null)?.response?.store_items;
+  const items = (Array.isArray(sent) ? sent : []).flatMap((item: SentItem | null): StoreItem[] => {
+    const appId = String(item?.id);
+    if (!item || !asked.has(appId)) return [];
+    const { game_rating: rating, basic_info: info } = item;
+    const description = typeof info?.short_description === "string" ? info.short_description.replaceAll("\0", "").trim() : "";
+    return [{ appId, age: ageIn(rating), description: description.length <= LONGEST_DESCRIPTION ? description || null : null }];
+  });
+  return items.length > 0 ? { kind: "items", items } : { kind: "error", reason: "Steam sent nothing about the apps that were asked for" };
+}
+
+function ageIn(rating: SentItem["game_rating"]): number | null {
+  const isOurs = rating?.banned !== true && GERMAN_AGES.includes(rating?.agency as number) && AGES.includes(rating?.rating as string);
+  return isOurs ? Number(rating?.rating) : null;
+}
+
+interface SentItem {
+  id?: unknown;
+  game_rating?: { agency?: unknown; rating?: unknown; banned?: unknown };
+  basic_info?: { short_description?: unknown };
 }
 
 const seconds = (time: Date) => Math.floor(time.getTime() / 1000);

@@ -17,9 +17,9 @@ import "../../line.css";
 
 const WithoutScripts = lazy(() => import("./without-scripts"));
 
-const KINDS: [Kind, name: string][] = [["kind", "Kind"], ["platform", "Platform"], ["years", "Year"], ["play", "With whom"], ["score", "Score"]];
+const KINDS: [Kind, name: string][] = [["kind", "Kind"], ["platform", "Platform"], ["years", "Year"], ["play", "With whom"], ["age", "Age"], ["score", "Score"]];
 /** Which of them a filter belongs to. */
-export const kindOf = (what: string): Kind | null => ({ genre: "kind", theme: "kind", platform: "platform", from: "years", play: "play", score: "score" } as const)[what] ?? null;
+export const kindOf = (what: string): Kind | null => ({ genre: "kind", theme: "kind", platform: "platform", from: "years", play: "play", age: "age", score: "score" } as const)[what] ?? null;
 
 interface Props {
   ref?: Ref<HTMLElement>;
@@ -82,7 +82,7 @@ export function Line({ ref, found, text, wish, options, feels, address, onTry = 
         {isAsked && (
           <button type="button" className="line-all" aria-label="Let go of everything" onClick={() => {
             chooseComputer(null);
-            choose({ text: "", genre: null, theme: null, platform: null, from: null, to: null, score: null, play: null, words: null, feel: null }, undefined);
+            choose({ text: "", genre: null, theme: null, platform: null, from: null, to: null, score: null, play: null, age: null, words: null, feel: null }, undefined);
           }}>
             <Icon name="close" />
           </button>
@@ -118,11 +118,12 @@ function slotsFor(query: CatalogQuery, { said, unsaid }: Props["found"], options
     platform: nameOf(options.platforms, query.platform ?? said?.platform ?? null),
     years: yearsText(from, to) ?? "",
     play: play ? PLAYS[play][0] : "",
+    age: query.age === null ? "" : `Age ${query.age}`,
     score: query.score === null ? "" : `${query.score} and up`,
   };
-  const without: Record<Kind, Partial<CatalogQuery>> = { kind: { genre: null, theme: null }, platform: { platform: null }, years: { from: null, to: null }, play: { play: null }, score: { score: null } };
+  const without: Record<Kind, Partial<CatalogQuery>> = { kind: { genre: null, theme: null }, platform: { platform: null }, years: { from: null, to: null }, play: { play: null }, age: { age: null }, score: { score: null } };
   return KINDS.map(([kind, name]) => {
-    const typed = kind === "kind" || kind === "score" ? undefined : unsaid[kind];
+    const typed = kind === "kind" || kind === "age" || kind === "score" ? undefined : unsaid[kind];
     const isChosen = Object.keys(without[kind]).some((filter) => query[filter as keyof CatalogQuery] !== null);
     return { kind, name, chosen: chosen[kind], letGo: chosen[kind] && (isChosen || typed !== undefined) ? without[kind] : null, typed };
   });

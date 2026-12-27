@@ -25,6 +25,7 @@ npm run upkeep -- restore              # puts the newest backups into a database
 | `wikipedia` | week | Critics' scores from new or changed articles. After migration 021 the next run also reads unchanged articles again in batches of 50. Each article keeps its reviews until its replacement is stored | 4 minutes and more, and 45 the first time |
 | `rebuild` | after a migration or news from a source, at least daily | Matches, scores, search, catalog, similar games, and places on the planet for new ones | 5 minutes. The first planet takes 1 to 2 more |
 | `audit` | after each rebuild | Whether anything is wrong with more games than its limit allows ([the audit](catalog-quality.md#the-audit)) | 16 seconds |
+| `store` | day, and at once when 50 are waiting | From which age Steam's shop says a game is, and its short description in German. New games, then answers older than 90 days | A few seconds, and about 40 minutes the first time |
 | `steam` | see below | Review totals | 100 games a minute |
 | `tidy` | week | Of old values the last of each month, once they are older than 90 days | 1 minute |
 
@@ -72,6 +73,8 @@ Once a week the same step asks two more questions about each of the 14,300 games
 
 When Steam gives a total, the positive and negative counts must add up to it. Steam can leave out a zero. If the numbers disagree or the total is too large to store, the previous answer stays and the import goes on with the next app. Ten errors in a row end the run.
 
+**The shop** answers for 50 games at once, so all 163,500 are 3,300 calls. Add-ons are left out, because they have no page. The first round goes in turns of 30 minutes, the best known first, and the filter "Age" gets better with each rebuild after that. A refusal, or a game that Germany's shop doesn't show, takes nothing away ([`store.ts`](../core/steam/store.ts)).
+
 Of Valve’s 100,000 calls per day, upkeep can use 97,500. [Importing Steam games](going-online.md#importing-steam-games) can use 100 per UTC hour. A rolling day crosses at most 25 such hours. Both count a call before sending it, including a failed call.
 
 The numbers are in [`core/steam/pace.ts`](../core/steam/pace.ts) and [`core/steam/extras.ts`](../core/steam/extras.ts).
@@ -85,6 +88,7 @@ The numbers are in [`core/steam/pace.ts`](../core/steam/pace.ts) and [`core/stea
 | Names, links, awards and critics' scores from Wikidata | 3 days |
 | Critics' scores from Wikipedia | 7 days |
 | Steam reviews | 3, 14 or 45 days, see above |
+| Ages and German descriptions from Steam | 90 days |
 | Steam reviews of the last 90 days and from the Steam Deck | 7 days |
 
 Add an hour for the timer and the time that the steps take.

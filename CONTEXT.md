@@ -77,6 +77,10 @@ _Avoid_: player count, mode
 **Age rating**
 From which age a game is, by one of seven boards such as USK or PEGI. A page shows one: that of the reader's own region, or the next best.
 
+**Age**
+How old the youngest one who plays is, as somebody chooses it in the line. Each game has one age for that: 0, 6, 12, 16 or 18, made from all its age ratings, and from Steam's where no board has rated it. A game without any is _of unknown age_ and never shown for a child.
+_Avoid_: age group, parental control, for kids
+
 **Series**
 Games that belong together. IGDB splits this into collections and franchises. Pages say "series" for both.
 

@@ -1,6 +1,7 @@
 import type { Queryable, Transaction } from "../db/client.ts";
 import { EROTIC_KEYWORDS, EROTIC_THEME, GAME_STATUS } from "../igdb/terms.ts";
 import { heldNames, heldVotes, sureIds } from "../matching/counts.ts";
+import { collectAges } from "./ages.ts";
 import { forgetWords } from "./known-words.ts";
 import { countVotes, popularityOf } from "./popularity.ts";
 import { firstRelease } from "./releases.ts";
@@ -28,16 +29,18 @@ export async function rebuildCatalog(tx: Transaction, today: Date): Promise<void
   }
   await tx`analyze listed`;
   await tx`delete from catalog c where not exists (select from listed l where l.game_id = c.game_id)`;
+  await collectAges(tx);
   await tx`
     insert into catalog
     select g.id, coalesce(x.name, g.name), l.sort_name, case when x.name is null then g.slug else replace(l.sort_name, ' ', '-') end, g.type_id, g.cover_image_id,
       coalesce(make_date(said.year, 1, 1), r.date), case when said.year is not null then 'year' else coalesce(r.precision, 'unknown') end,
       coalesce(said.year::text, r.label), coalesce(said.year, extract(year from r.date)::smallint),
-      g.genre_ids, g.theme_ids, coalesce(ported.platform_ids, g.platform_ids), ${EROTIC_THEME} = any(g.theme_ids) or g.keyword_ids && ${EROTIC_KEYWORDS}::int[],
+      g.genre_ids, g.theme_ids, coalesce(ported.platform_ids, g.platform_ids), ${isErotic(tx)},
       ${popularityOf(tx)},
       ${scoreColumns(tx)},
       -- Whom one plays with is worked out from the new catalog, so until then it stays as it was.
-      coalesce(before.plays, '{}')
+      coalesce(before.plays, '{}'),
+      case when ${isErotic(tx)} then 18 else ages.age end
     from listed l
     join games g on g.id = l.game_id
     left join catalog before on before.game_id = g.id
@@ -55,6 +58,7 @@ export async function rebuildCatalog(tx: Transaction, today: Date): Promise<void
       where f.kind = 'port' group by f.main_game_id
     ) ported on ported.main_game_id = g.id
     left join game_scores s on s.game_id = g.id
+    left join known_ages ages on ages.game_id = g.id
     on conflict (game_id) do update set
       name = excluded.name, sort_name = excluded.sort_name, slug = excluded.slug, type_id = excluded.type_id,
       cover_image_id = excluded.cover_image_id, release_date = excluded.release_date,
@@ -63,11 +67,14 @@ export async function rebuildCatalog(tx: Transaction, today: Date): Promise<void
       platform_ids = excluded.platform_ids, erotic = excluded.erotic, popularity = excluded.popularity,
       score_state = excluded.score_state, combined = excluded.combined, critics = excluded.critics,
       players = excluded.players, score_rank = excluded.score_rank,
-      critic_votes = excluded.critic_votes, player_votes = excluded.player_votes
+      critic_votes = excluded.critic_votes, player_votes = excluded.player_votes, age = excluded.age
     where catalog is distinct from excluded`;
   await countTerms(tx);
   await countGames(tx);
 }
+
+/** Whether the game `g` is erotic. */
+const isErotic = (sql: Queryable) => sql`(${EROTIC_THEME} = any(g.theme_ids) or g.keyword_ids && ${EROTIC_KEYWORDS}::int[])`;
 
 /**
  * The year that Wikidata has for a game `g` without any date on IGDB. Where both

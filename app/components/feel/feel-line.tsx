@@ -80,13 +80,13 @@ function useRoom(line: RefObject<HTMLElement | null>, offered: string, says: str
   }, [line, offered, says]);
 }
 
-const SLOTS: [Kind, name: string, any: Partial<Among>][] = [["platform", "Platform", { platform: null }], ["years", "Year", { from: null, to: null }], ["play", "With whom", { play: null }]];
+const SLOTS: [Kind, name: string, any: Partial<Among>][] = [["platform", "Platform", { platform: null }], ["years", "Year", { from: null, to: null }], ["play", "With whom", { play: null }], ["age", "Age", { age: null }]];
 
 /** Which games may hang there at all, chosen as on "All games". */
 function Slots({ among, options, onPick }: { among: Among; options: FilterOptions; onPick: (among: Among) => void }) {
   const { Panel, bring } = usePanel();
   const query: CatalogQuery = readCatalogQuery(new URLSearchParams(amongParams(among)));
-  const chosen: Partial<Record<Kind, string>> = { platform: nameOf(options.platforms, among.platform), years: [among.upcoming && "Upcoming", yearsText(among.from, among.to)].filter(Boolean).join(" "), play: among.play ? PLAYS[among.play][0] : "" };
+  const chosen: Partial<Record<Kind, string>> = { platform: nameOf(options.platforms, among.platform), years: [among.upcoming && "Upcoming", yearsText(among.from, among.to)].filter(Boolean).join(" "), play: among.play ? PLAYS[among.play][0] : "", age: among.age === null ? "" : `Age ${among.age}` };
   const change = (choice: Partial<Among>) => {
     const next = { ...among, ...choice };
     if ("from" in choice || "to" in choice) delete next.upcoming;

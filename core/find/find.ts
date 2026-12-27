@@ -43,6 +43,7 @@ const BY_GENRE = 2.1;
 const BY_BOTH = -0.1;
 /** Whoever asks for something like a game gets the order of how alike they are, however well known they are. */
 const IN_ORDER = 10;
+/** What the search lets go of by itself when nothing is found. The age is none of them: it is there for a child. */
 const FILTERS = [["play"], ["genre"], ["theme"], ["platform"], ["from", "to"], ["score"], ["words"]] as const;
 /** So many words are tried when nothing is found. */
 const MOST_TRIED = 6;
@@ -116,6 +117,7 @@ function goneFrom(words: string[], rest: string[]): string {
 /** Everything that somebody could let go of, one at a time. Nothing when there is only one, because then all games are left. */
 function waysOut(query: CatalogQuery, { said, unsaid }: Pick<FoundPage, "said" | "unsaid">): Let[] {
   const filters = FILTERS.filter((names) => names.some((name) => query[name] !== null));
+  const chosen = filters.length + (query.age === null ? 0 : 1);
   const feels = query.words ?? [];
   const words = query.text.split(/\s+/).filter(Boolean);
   const without = (gone: string, text: string): Let => ({ what: "text", words: gone, word: null, query: changed(query, { text }) });
@@ -125,7 +127,7 @@ function waysOut(query: CatalogQuery, { said, unsaid }: Pick<FoundPage, "said" |
     // "On the Switch" goes as a whole.
     ...Object.values(unsaid).filter((rest) => rest !== "").map((rest) => without(goneFrom(words, rest.split(" ")), rest)),
     ...(words.length > 1 ? words.slice(0, MOST_TRIED).map((gone) => without(gone, words.filter((word) => word !== gone).join(" "))) : []),
-    ...(words.length > 0 && filters.length > 0 ? [{ what: "text" as const, words: query.text, word: null, query: changed(query, { text: "" }) }] : []),
+    ...(words.length > 0 && chosen > 0 ? [{ what: "text" as const, words: query.text, word: null, query: changed(query, { text: "" }) }] : []),
   ];
-  return filters.length + Math.max(0, feels.length - 1) + (said || words.length > 1 ? words.length : Math.min(1, words.length)) > 1 ? all : [];
+  return chosen + Math.max(0, feels.length - 1) + (said || words.length > 1 ? words.length : Math.min(1, words.length)) > 1 ? all : [];
 }
