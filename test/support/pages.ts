@@ -3,6 +3,7 @@ import { createServer } from "vite";
 import { afterAll } from "vitest";
 import { catalogStamp } from "../../core/db/migrate.ts";
 import type { Database } from "../../core/db/client.ts";
+import type { Language } from "../../core/language.ts";
 import { addressOfSite } from "./database.ts";
 
 /** Ends the workers and the connections that the site has opened for itself. */
@@ -12,9 +13,10 @@ export async function letGo(): Promise<void> {
   await goodplayDatabase?.end();
 }
 
-/** The real routes on a test database, with their workers, without opening a port. */
-export async function openSite(sql: Database): Promise<(path: string, init?: RequestInit) => Promise<Response>> {
+/** The real routes on a test database, with their workers, without opening a port. The German ones stand below /de. */
+export async function openSite(sql: Database, language: Language = "en"): Promise<(path: string, init?: RequestInit) => Promise<Response>> {
   process.env.DATABASE_URL = await addressOfSite(sql);
+  process.env.GOODPLAY_LANGUAGE = language;
   const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
   afterAll(async () => {
     await letGo();

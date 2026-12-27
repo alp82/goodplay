@@ -16,6 +16,8 @@ interface Options {
   phone: boolean;
   /** On the site whose games make a planet. The other one has too few. */
   planet: boolean;
+  /** On the site that has the German pages, below /de. The other two say nothing of them. */
+  german: boolean;
   /** Games that this visitor has said something about, by their number. */
   said: Partial<Record<"loved" | "fine" | "no" | "want", number[]>>;
 }
@@ -82,7 +84,8 @@ export const test = base.extend<Options & Tools>({
   phone: [false, { option: true }],
   said: [{}, { option: true }],
   planet: [false, { option: true }],
-  baseURL: async ({ planet }, use) => use(planet ? site().planet : site().address),
+  german: [false, { option: true }],
+  baseURL: async ({ planet, german }, use) => use(planet ? site().planet : german ? site().german : site().address),
   viewport: async ({ phone }, use) => use(phone ? PHONE : WINDOW),
   hasTouch: async ({ phone }, use) => use(phone),
   // Firefox has no phone to offer. There it is a narrow window with a finger.
@@ -145,7 +148,10 @@ function judge({ found }: Trouble, { outputDir, annotations }: TestInfo): void {
 async function prepare(context: BrowserContext, browserName: string, address: string): Promise<void> {
   const { files } = site();
   // What waits for a connection is lost when the network changes, and that is nearly always one of these. The other browsers ask the server.
-  if (browserName === "chromium") await context.route(`${address}/assets/**`, (route) => route.fulfill({ path: join(files, new URL(route.request().url()).pathname) }));
+  if (browserName === "chromium") await context.route(`${address}/assets/**`, (route) => {
+    const { pathname } = new URL(route.request().url());
+    return route.fulfill({ path: files.map((folder) => join(folder, pathname)).find((path) => existsSync(path)) ?? join(files[0]!, pathname) });
+  });
   await context.route(`${address}${PICTURES}/**`, (route) => {
     const body = pictureFor(route.request().url());
     return route.fulfill(body ? { contentType: "image/svg+xml", body } : { status: 404 });
@@ -238,13 +244,16 @@ export async function slowToDraw(page: Page): Promise<{ hold: () => Promise<void
 /** An address that no other test has. */
 export const anyMailbox = () => `${randomBytes(6).toString("hex")}@goodplay.example`;
 
+/** The next mail that the site has sent to an address. */
+export const mailTo = async (email: string): Promise<string> => (await fetch(`${site().mails}/${encodeURIComponent(email)}`)).text();
+
 /** Asks for a link by mail on the page that is open, and opens it. */
 export async function signIn(page: Page, email: string): Promise<void> {
   const field = page.getByRole("textbox", { name: "Email" });
   await field.fill(email);
   await field.press("Enter");
   await shows(page, "Check your mail");
-  const mail = await (await fetch(`${site().mails}/${encodeURIComponent(email)}`)).text();
+  const mail = await mailTo(email);
   await page.goto(/http\S+\/sign-in\/mail#\S+/.exec(mail)![0]);
   await expect(page.getByRole("link", { name: "Your account" })).toBeVisible();
   await still(page);

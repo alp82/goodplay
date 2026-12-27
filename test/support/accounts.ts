@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { createRequestHandler, type ServerBuild } from "react-router";
-import { createServer } from "vite";
+import { createServer, type ViteDevServer } from "vite";
 import { afterAll, vi } from "vitest";
 import { catalogStamp } from "../../core/db/migrate.ts";
 import type { Database } from "../../core/db/client.ts";
+import { type Language, languageOf } from "../../core/language.ts";
 import { NO_CHANGES } from "../../core/taste/changes.ts";
 import type { ListAnswer, ListQuestion } from "../../core/taste/changes.ts";
 import { type FakeMailbox, startFakeMailbox } from "../../made-up/fake-mailbox.ts";
@@ -31,8 +32,8 @@ let people = 0;
 export const newAddress = (name = "somebody") => `${name}-${++people}@example.com`;
 export const newNumber = () => `7656119${String(++people).padStart(10, "0")}`;
 
-/** The real routes, with a made-up Google, Discord, Steam and mailbox around them. */
-export async function openSite(sql: Database): Promise<Site> {
+/** The real routes, with a made-up Google, Discord, Steam and mailbox around them. With `inGerman` the other language lies below /de, in the same process, as on a server. */
+export async function openSite(sql: Database, { inGerman = false } = {}): Promise<Site> {
   const [ways, box] = await Promise.all([startFakeWays(CLIENT), startFakeMailbox()]);
   const giveBack = ways.takeOver();
   Object.assign(process.env, {
@@ -40,14 +41,21 @@ export async function openSite(sql: Database): Promise<Site> {
     GOOGLE_CLIENT_ID: CLIENT.clientId, GOOGLE_CLIENT_SECRET: CLIENT.clientSecret, DISCORD_CLIENT_ID: CLIENT.clientId, DISCORD_CLIENT_SECRET: CLIENT.clientSecret,
     SMTP_URL: box.url, MAIL_FROM: "GoodPlay <hello@goodplay.example>", GOODPLAY_URL: "",
   });
-  const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
+  const vites: ViteDevServer[] = [];
+  const buildIn = async (language: Language) => {
+    process.env.GOODPLAY_LANGUAGE = language;
+    const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
+    vites.push(vite);
+    return (await vite.ssrLoadModule("virtual:react-router/server-build")) as ServerBuild;
+  };
   afterAll(async () => {
     giveBack();
     await letGo();
-    await Promise.all([vite.close(), ways.close(), box.close()]);
+    await Promise.all([...vites.map((vite) => vite.close()), ways.close(), box.close()]);
   });
-  const build = (await vite.ssrLoadModule("virtual:react-router/server-build")) as ServerBuild;
-  const handle = createRequestHandler(build);
+  const build = await buildIn("en");
+  const [english, german] = [createRequestHandler(build), inGerman ? createRequestHandler(await buildIn("de")) : null];
+  const handle = (request: Request) => (german && languageOf(new URL(request.url).pathname) === "de" ? german : english)(request);
   const catalog = await catalogStamp(sql);
   const page = (request: Request) => {
     if (!request.headers.has("x-goodplay-catalog")) request.headers.set("x-goodplay-catalog", catalog);
