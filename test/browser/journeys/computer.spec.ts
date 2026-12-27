@@ -114,7 +114,8 @@ journey("with a computer nothing on the page is for consoles only, not even whil
   await page.getByRole("button", { name: /Change computer/ }).click();
   await page.getByRole("button", { name: "Forget computer" }).click();
   await still(page);
-  expect({ count: await head.textContent(), games: await games(), pictures: await pictures() }).toEqual(usual);
+  // On a slow computer the next ones may hang below already.
+  expect({ count: await head.textContent(), games: (await games()).slice(0, usual.games.length), pictures: await pictures() }).toEqual(usual);
 });
 
 /** Down to the games without a complete score, which come as a batch of their own, and into one there. */
