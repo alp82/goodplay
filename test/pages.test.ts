@@ -163,9 +163,9 @@ describe("whose scores count", () => {
   });
 });
 
-test("the start page asks with whom one plays, and all games say how many there are", async () => {
-  const [start, games] = await Promise.all(["/", "/games"].map(async (path) => (await request(path)).text()));
-  expect(start).toMatch(/<form[^>]* action="\/feel".*?<select[^>]* name="play".*?<option value="two-on-one-screen">Two on one screen<\/option>/s);
+test("all games ask with whom one plays and say how many there are, and the start page keeps what was said", async () => {
+  const [start, games] = await Promise.all(["/?play=two-on-one-screen", "/games"].map(async (path) => (await request(path)).text()));
+  expect(start).toMatch(/<form[^>]* action="\/feel".*?<select[^>]* name="play".*?<option value="two-on-one-screen" selected="">Two on one screen<\/option>/s);
   expect(games).toMatch(/<form[^>]* action="\/games".*?<noscript>.*?<select[^>]* name="play".*?<option value="two-on-one-screen">Two on one screen \(3\)<\/option>/s);
 });
 
