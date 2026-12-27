@@ -1,6 +1,7 @@
 import { eligibleSteam } from "../steam/library.ts";
 import type { Database, Transaction } from "../db/client.ts";
-import { combineSteam, type Imported, MOST_IMPORTED, sameImports, type SteamAnswer, type SteamQuestion, uniteSteam } from "../taste/imported.ts";
+import { sameImports } from "../taste/imported-apart.ts";
+import { combineSteam, type Imported, MOST_IMPORTED, type SteamAnswer, type SteamQuestion, uniteSteam } from "../taste/imported.ts";
 
 /**
  * Takes a change to the imported games, or says why not. The list row is

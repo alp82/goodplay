@@ -277,7 +277,7 @@ button.taste-tile:active {
     border-radius: 23px;
   }
   /* As narrow as it is, this wall still has the columns of a computer. */
-  .wall[data-beside] {
+  .own .wall[data-beside] {
     container-name: beside;
   }
 }

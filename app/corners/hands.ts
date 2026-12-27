@@ -76,6 +76,9 @@ function signTouched(x: number, y: number, target: EventTarget | null): HTMLElem
   return nearest(closed, x, y, asFinger);
 }
 
+/** A sign may still come up or grow below a press that began beside it. It lets that through to the cover, or the click would belong to neither. It ends with the next move and not with the press, because the click comes after that. */
+const goesThrough = (does: boolean) => document.documentElement.toggleAttribute("data-press-through", does);
+
 function down(event: PointerEvent): void {
   if (!event.isTrusted) return;
   [isByKeys, eatsClick, from] = [false, false, scrollY];
@@ -83,6 +86,7 @@ function down(event: PointerEvent): void {
   const { clientX: x, clientY: y, pointerId: id, target } = event;
   const isFinger = event.pointerType !== "mouse";
   const on = isFinger ? signTouched(x, y, target) : signUnder(x, y);
+  goesThrough(!isFinger && !on);
   pressed = { id, x, y, on, planet: planetAt(target) };
   on?.setAttribute("data-down", "");
   press(on !== null);
@@ -101,6 +105,7 @@ function move(event: PointerEvent): void {
   if (!isMouse) return;
   if (event.movementX !== 0 || event.movementY !== 0) isByKeys = false;
   if (event.buttons !== 0) return;
+  goesThrough(false);
   const on = signUnder(x, y);
   pointAt(wordOn(on));
   // On a planet the next cover would come closer under a sign that reaches over the edge.

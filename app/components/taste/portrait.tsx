@@ -1,7 +1,8 @@
 import { type CSSProperties, Fragment, type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import type { Portrait, SmallGame, TasteWord } from "../../taste/answers.server.ts";
-import { turnWord, useTaste } from "../../taste/store.ts";
+import { useTaste } from "../../taste/store.ts";
+import { turnWord } from "../../taste/turn-word.ts";
 import { tasteName, YOU_LOVED } from "../../taste/words.ts";
 import { SmallCover } from "../cover";
 import { Icon } from "../icons";

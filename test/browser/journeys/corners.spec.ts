@@ -27,6 +27,37 @@ async function near(page: Page): Promise<string> {
   return nameOf(page);
 }
 
+for (const [when, rested] of [["are about to come up there", 0], ["are still growing there", 100]] as const) {
+  journey(`a quick press on the corner of a cover opens the game, also while its signs ${when}`, ["charts", "game"], async ({ page }) => {
+    // High enough for all of the first cover above the line.
+    await page.setViewportSize({ width: 1366, height: 1100 });
+    await page.clock.install();
+    await open(page, "/top-games");
+    const cover = (await page.locator(".podium > li .cover").first().boundingBox())!;
+    // The heart ends 9 pixels from the edge and is 40 wide, and four fifths of that when it comes. So it is there only once it has grown.
+    const pointAtHeart = () => page.mouse.move(cover.x + cover.width - 45, cover.y + cover.height - 29);
+    const grow = (state: string) => page.evaluate((to) => {
+      const styles = new CSSStyleSheet();
+      styles.replaceSync(`.corners * { animation-play-state: ${to} !important }`);
+      document.adoptedStyleSheets = [styles];
+    }, state);
+    await page.clock.pauseAt(Date.now() + 60_000);
+    await grow("paused");
+    await pointAtHeart();
+    await page.clock.runFor(rested);
+    await expect(openSigns(page)).toHaveCount(rested ? 1 : 0);
+    await page.mouse.down();
+    await page.clock.runFor(200);
+    await grow("running");
+    await expect(sign(page, "loved")).toBeVisible();
+    await expect.poll(() => page.locator(".corners-open").evaluate((row) => row.getAnimations({ subtree: true }).length), "The signs are as large as they get").toBe(0);
+    await page.mouse.up();
+    await page.clock.resume();
+    await expect(page).toHaveURL(/\/game\//);
+    expect(await ownWords(page)).toEqual([]);
+  });
+}
+
 journey("what somebody says on the planet stands on that game everywhere, and the same press takes it back", ["games", "charts", "for-you", "game"], async ({ page }) => {
   await open(page, "/games");
   await expect(globe(page)).toBeVisible();

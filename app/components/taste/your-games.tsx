@@ -5,7 +5,7 @@ import { EMPTY_FORM, type TasteForm } from "../../../core/taste/verdicts.ts";
 import { useIsHeld } from "../../corners/held.ts";
 import type { Portrait } from "../../taste/answers.server.ts";
 import { useAnswer } from "../../taste/ask.ts";
-import { waitsText } from "../../account/steam-words.ts";
+import { waitsText } from "../../account/seldom.ts";
 import { dropSteam, removeSteam, retrySteam } from "../../taste/steam-steps.ts";
 import { fromSteam, type SteamChange } from "../../taste/imported.ts";
 import { ownList, useTaste } from "../../taste/store.ts";

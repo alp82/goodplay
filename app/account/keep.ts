@@ -3,25 +3,16 @@ import { hasChanges } from "../../core/taste/changes.ts";
 import { idsIn } from "../../core/taste/verdicts.ts";
 import type { Link } from "../taste/list.ts";
 import { followList, ownList } from "../taste/store.ts";
-import type { Sync } from "./sync.ts";
+import { askServer, Sync } from "./sync.ts";
 
 /** How often an open page looks whether another device has changed something. */
 const LOOKS_EVERY = 20_000;
 
-/** Only somebody with an account needs the part that talks to it. */
-let sync: Sync | undefined;
+/** It comes with the page, for everybody. As a file of its own it was still on its way when somebody left, and what they had just said stayed here until they came back. */
+const sync = new Sync(ownList, askServer);
 export async function syncNow(last = false): Promise<boolean> {
   const { link } = ownList.state;
-  if (!link || link.is === "ended") return true;
-  if (!sync) {
-    try {
-      const { Sync, askServer } = await import("./sync.ts");
-      sync ??= new Sync(ownList, askServer);
-    } catch {
-      return false;
-    }
-  }
-  return sync.now(last);
+  return !link || link.is === "ended" ? true : sync.now(last);
 }
 
 /** From then on the browser knows better than the page that the server sent whether somebody is signed in. */

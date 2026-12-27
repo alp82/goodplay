@@ -27,19 +27,14 @@ export const MOST_IMPORTED = 50_000;
 export const NO_STEAM: SteamList = { revision: 0, games: [] };
 
 export function readSteamList(from: unknown, most = MOST_IMPORTED): SteamList | null {
-  if (!isRecord(from) || !Number.isInteger(from.revision) || typeof from.revision !== "number" || from.revision < 0 || from.revision >= 2 ** 31) return null;
-  if (!Array.isArray(from.games) || from.games.length > most) return null;
-  const seen = new Set<number>();
-  const games: Imported[] = [];
-  for (const entry of from.games) {
-    if (!Array.isArray(entry) || entry.length !== 3) return null;
-    const [id, minutes, at] = entry;
-    if (!isId(id) || seen.has(id) || !Number.isSafeInteger(minutes) || minutes < 1 || minutes > MOST_IMPORTED * 0xffff_ffff || !Number.isSafeInteger(at) || at < 1 || at > 8.64e15) return null;
-    seen.add(id);
-    games.push([id, minutes, at]);
-  }
-  return { revision: from.revision, games: byTime(games) };
+  if (!isRecord(from) || !isWithin(from.revision, 0, 2 ** 31 - 1) || !Array.isArray(from.games) || from.games.length > most || !from.games.every(isImported)) return null;
+  const { revision, games } = from;
+  return new Set(games.map(([id]) => id)).size === games.length ? { revision, games: byTime(games) } : null;
 }
+
+const isWithin = (value: unknown, least: number, most: number): value is number => Number.isSafeInteger(value) && (value as number) >= least && (value as number) <= most;
+const isImported = (entry: unknown): entry is Imported =>
+  Array.isArray(entry) && entry.length === 3 && isId(entry[0]) && isWithin(entry[1], 1, MOST_IMPORTED * 0xffff_ffff) && isWithin(entry[2], 1, 8.64e15);
 
 const byTime = (games: Imported[]) => games.sort((a, b) => b[1] - a[1]);
 
@@ -52,14 +47,6 @@ export function uniteSteam(first: Imported[], second: Imported[]): Imported[] {
   }
   return byTime([...games.values()]);
 }
-
-/** What came with an import and isn't in a list. */
-export function importsBeyond(list: Imported[], games: Imported[]): Imported[] {
-  const known = new Map(list.map(([id, minutes, at]) => [id, `${minutes} ${at}`]));
-  return games.filter(([id, minutes, at]) => known.get(id) !== `${minutes} ${at}`);
-}
-export const hasImports = (list: Imported[], games: Imported[]) => importsBeyond(list, games).length === 0;
-export const sameImports = (one: Imported[], other: Imported[]) => one.length === other.length && hasImports(one, other);
 
 /** Two accounts that become one have the games of both, or stay as they are. */
 export function combineSteam(first: Imported[], second: Imported[]): Imported[] {

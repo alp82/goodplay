@@ -94,7 +94,7 @@ export default function SignIn({ loaderData, actionData, matches }: Route.Compon
   }, [signedIn, to, navigate]);
 
   return (
-    <main id="content" className="sign">
+    <main id="content" className="sign-page">
       <PageHead title={isNew ? "Sign up" : "Sign in"} path={null} />
       <meta name="robots" content="noindex" />
       <OwnShelf steam={list.steam} form={form} others={loaderData.covers} />

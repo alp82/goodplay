@@ -130,7 +130,8 @@
   height: var(--high);
   pointer-events: auto;
 }
-.corners .own-sign[data-shut] {
+.corners .own-sign[data-shut],
+[data-press-through] .corners .own-sign {
   pointer-events: none;
 }
 .own-sign .icon {

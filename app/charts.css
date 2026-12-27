@@ -424,17 +424,17 @@
   box-shadow: 0 8px 26px rgb(4 2 8 / 0.5);
   will-change: transform, opacity;
 }
-[data-flies] :is(.cover, .tile::before) {
+.charts [data-flies] :is(.cover, .tile::before) {
   visibility: hidden;
 }
-[data-flies=""] :is(.caption, .place, .corners) {
+.charts [data-flies=""] :is(.caption, .place, .corners) {
   opacity: 0;
 }
-[data-game] :is(.caption, .place) {
+.charts [data-game] :is(.caption, .place) {
   transition: opacity 260ms ease;
 }
 /* Its words already stand at the new place, so they go at once. */
-[data-game][data-flies=""] :is(.caption, .place) {
+.charts [data-game][data-flies=""] :is(.caption, .place) {
   transition: none;
 }
 /* Whoever comes to it with Tab sees it above the line, and not below. */

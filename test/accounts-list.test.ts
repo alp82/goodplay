@@ -1,3 +1,4 @@
+import { turnWord } from "../app/taste/turn-word.ts";
 import { dropSteam, importSteam, removeSteam, retrySteam } from "../app/taste/steam-steps.ts";
 import { setTimeout as pause } from "node:timers/promises";
 import { loadMadeUpCatalog } from "../made-up/load.ts";
@@ -5,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { isUnsent, leave } from "../app/account/depart.ts";
 import { Sync } from "../app/account/sync.ts";
 import { eligibleSteam } from "../core/steam/library.ts";
-import { waitsText } from "../app/account/steam-words.ts";
+import { waitsText } from "../app/account/seldom.ts";
 import { type Keeper, OwnList } from "../app/taste/list.ts";
 import { rebuildAll } from "../core/rebuild.ts";
 import { disconnectSteam } from "../core/accounts/imported.ts";
@@ -138,7 +139,7 @@ describe("signing up", () => {
     const device = new Device();
     device.list.say(CELESTE, "loved");
     device.list.say(HADES, "no");
-    device.list.turn({ key: "weather.storm", text: "storms" });
+    turnWord({ key: "weather.storm", text: "storms" }, device.list);
     const before = device.list.state.form;
     expect(await device.signIn(me)).toBe(true);
     expect(device.list.state.step).toMatchObject({ says: "Your 2 games are in your account now", undone: true });
@@ -242,7 +243,7 @@ describe("a long list", () => {
 
   test("goes into the account in parts, and all of it arrives in one go", async () => {
     const device = withGames(MOST_GAMES);
-    device.list.turn({ key: "weather.storm", text: "storms" });
+    turnWord({ key: "weather.storm", text: "storms" }, device.list);
     expect(await device.signIn(me)).toBe(true);
     expect(device.asked).toBeGreaterThanOrEqual(MOST_GAMES / MOST_AT_ONCE);
     expect(device.list.state.form.games).toHaveLength(MOST_GAMES);
@@ -618,7 +619,7 @@ describe("a session that ended somewhere else", () => {
     device.account = null;
     await device.sync();
     expect(device.says()).toEqual({});
-    expect(device.list.state).toMatchObject({ link: { is: "ended" }, step: { signIn: true } });
+    expect(device.list.state).toMatchObject({ link: { is: "ended" }, step: { goesOn: { to: "/sign-in" } } });
     await device.signIn(me);
     expect([device.says(), await stored()]).toEqual([{ 1: "loved", 2: "loved" }, { 1: "loved", 2: "loved" }]);
   });
@@ -834,6 +835,61 @@ describe("From Steam", () => {
     expect(after).toBeNull();
     a.list.undo();
     expect(a.says()).toEqual({});
+  });
+
+  test("what waited since signing out is there in the same moment as the account's list, so no page takes them for somebody new", async () => {
+    const guest = new Device();
+    guest.importsSteam = false;
+    importSteam(guest.list, [[1, 120, 10]]);
+    await guest.signIn(me);
+    leave(guest.list, "out");
+    const seen: number[] = [];
+    guest.list.tell = () => {
+      if (guest.list.state.link?.is === "in") seen.push(guest.list.state.steam.change?.games.length ?? 0);
+    };
+    await guest.signIn(me);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(new Set(seen)).toEqual(new Set([1]));
+  });
+
+  test("the part that only few need can't be loaded: ratings still reach the account, and the rest follows on the next look", async () => {
+    const { a, b } = await twoDevices();
+    vi.doMock("../app/account/seldom.ts", () => {
+      throw new Error("No connection");
+    });
+    try {
+      const tab = a.open();
+      importSteam(tab.list, [[2, 60, 20]]);
+      tab.list.say(HADES, "loved");
+      expect(await tab.sync.now()).toBe(false);
+      expect(await stored()).toEqual({ 2: "loved" });
+      expect(tab.list.state.steam.change).toBeDefined();
+      const guest = new Device();
+      guest.list.say(CELESTE, "fine");
+      expect(await guest.signIn(me)).toBe(false);
+      expect(guest.says()).toEqual({ 1: "fine" });
+      vi.doUnmock("../app/account/seldom.ts");
+      expect(await guest.sync()).toBe(true);
+      expect(await stored()).toEqual({ 1: "fine", 2: "loved" });
+      expect(await tab.sync.now()).toBe(true);
+      await settle(b);
+      expect(b.list.state.steam.games).toEqual([[2, 60, 20]]);
+    } finally {
+      vi.doUnmock("../app/account/seldom.ts");
+    }
+  });
+
+  test("a guest's new import leaves alone what still waits here for an account", async () => {
+    const { a } = await twoDevices();
+    a.importsSteam = false;
+    importSteam(a.list, [[2, 60, 20]]);
+    await a.sync();
+    leave(a.list, "out");
+    importSteam(a.list, [[9, 5, 30]]);
+    removeSteam(a.list);
+    a.importsSteam = true;
+    await a.signIn(me);
+    expect(a.list.state.steam.change?.games).toEqual([[2, 60, 20]]);
   });
 
   test("a new guest removal in another tab owns its own Undo", () => {

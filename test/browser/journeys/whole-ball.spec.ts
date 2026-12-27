@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { height, lets, planetIsThere } from "../support/planets.ts";
-import { expect, journey, open, type Page, still, test } from "../support/test.ts";
+import { expect, holdBack, journey, open, type Page, still, test } from "../support/test.ts";
 
 // In half as many pixels a slow computer draws the planet more than twice as fast, see phone-wheel.spec.ts.
 test.use({ planet: true, deviceScaleFactor: 0.5 });
@@ -25,26 +25,30 @@ async function lightOf(page: Page, { x, y, high }: { x: number; y: number; high:
 function differs(a: Buffer, b: Buffer): number {
   return a.reduce((sum, one, at) => sum + Math.abs(one - b[at]!), 0) / a.length;
 }
+/** Two pictures of a planet that stands never differ by more than 0.05. */
+const STANDS = 0.3;
 for (const [kind, size] of [["computer", { width: 1280, height: 900 }], ["phone", { width: 390, height: 844 }]] as const) journey(`on a ${kind} the whole planet stands still until somebody turns it`, ["feel"], async ({ page }) => {
   await page.setViewportSize(size);
+  // Covers come one by one, with pauses that a busy computer makes longer, and each changes the picture. Without them every game is a tile in its own color at the same place.
+  await holdBack(page, /\/planet\/covers/);
   await open(page, "/");
   await planetIsThere(page);
   const box = (await sign(page).boundingBox())!;
-  // The sign is above the middle. A quarter of the planet above it are covers, and neither a name nor the die.
+  // The sign is above the middle. A quarter of the planet above it are games, and neither a name nor the die. The first hint lights only the sign, and without a hand no other one follows.
   const far = size.width > 700 ? 200 : 85;
   const clip = { x: box.x + box.width / 2 - far / 2, y: box.y + box.height / 2 - far, width: far, height: far * 0.6 };
   const looks = async () => sharp(await page.screenshot({ clip })).greyscale().raw().toBuffer();
-  // Covers come until then, and the last light settles.
+  // The last light settles.
   let before = await looks();
   await expect(async () => {
     await lets(page, 400);
     const now = await looks();
     const by = differs(before, now);
     before = now;
-    expect(by).toBeLessThan(0.5);
-  }).toPass();
+    expect(by, "It comes to stand").toBeLessThan(STANDS);
+  }).toPass({ timeout: 20_000 });
   await lets(page, 3_000);
-  expect(differs(before, await looks()), "Nobody has touched it").toBeLessThan(1);
+  expect(differs(before, await looks()), "Nobody has touched it").toBeLessThan(STANDS);
   expect(await sign(page).evaluate((own) => own.getAnimations({ subtree: true }).length), "The sign stands still, too").toBe(0);
   await page.keyboard.press("ArrowRight");
   await expect.poll(async () => differs(before, await looks()), "A key turns it").toBeGreaterThan(5);

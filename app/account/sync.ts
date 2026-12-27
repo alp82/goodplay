@@ -1,12 +1,13 @@
-import { received } from "./received.ts";
-import { type BrowserSteam, type Problem, type SteamChange, toSend } from "../taste/imported.ts";
-import { MOST_IMPORTED, type SteamQuestion } from "../../core/taste/imported.ts";
-import { Follower } from "./news.ts";
-import { catalog } from "../taste/catalog.ts";
 import { type Changes, firstOf, hasChanges, type ListAnswer, type ListQuestion, MOST_AT_ONCE, NO_CHANGES } from "../../core/taste/changes.ts";
 import { MOST_GAMES, MOST_TRAITS } from "../../core/taste/verdicts.ts";
+import { catalog } from "../taste/catalog.ts";
+import type { SteamChange } from "../taste/imported.ts";
 import type { Link, OwnList } from "../taste/list.ts";
-import { end, swap } from "./depart.ts";
+import { received } from "./received.ts";
+import type { Seldom } from "./seldom.ts";
+
+/** Somebody whose list is still here. */
+type Asking = Exclude<Link, { is: "ended" }>;
 
 /** What the server says to a question, or null when it can't be reached or is too busy. */
 export type Reply = ListAnswer | "signed out" | "another account" | null;
@@ -24,18 +25,36 @@ const MOST_TURNS = Math.ceil((2 * (2 * MOST_GAMES + MOST_TRAITS)) / MOST_AT_ONCE
 export class Sync {
   readonly #list: OwnList;
   readonly #ask: Ask;
-  readonly #follower: Follower;
   #running: Promise<boolean> | null = null;
   #again = false;
   /** The server is of an older version, and would send the whole list each time for states that it doesn't know. */
   #isOlder = false;
+  #seldom: Seldom | undefined;
+  #loading: Promise<Seldom | undefined> | undefined;
 
   constructor(list: OwnList, ask: Ask) {
-    [this.#list, this.#ask, this.#follower] = [list, ask, new Follower(list)];
+    [this.#list, this.#ask] = [list, ask];
   }
 
-  /** Sends what is waiting and gets what is new. True when nothing is left to send. */
-  now(isLast = false): Promise<boolean> {
+  /**
+   * Sends what is waiting and gets what is new. True when nothing is left to
+   * send. The games from Steam come after that, and their part may still have
+   * to load. Whatever is said meanwhile doesn't wait for it.
+   */
+  async now(isLast = false): Promise<boolean> {
+    const isDone = await this.#turns(isLast);
+    const { link, steam } = this.#list.state;
+    if (isLast || this.#seldom || link?.is !== "in" || !steam.change) return isDone;
+    return (await this.#load()) ? this.#turns(false) : false;
+  }
+
+  /** What only few need. When it can't be had, everything stays as it is, and the next look tries it again. */
+  #load = () => (this.#loading ??= import("./seldom.ts").then((module) => (this.#seldom = new module.Seldom(this.#list)), () => {
+    this.#loading = undefined;
+    return undefined;
+  }));
+
+  #turns(isLast: boolean): Promise<boolean> {
     if (this.#running && !isLast) {
       this.#again = true;
       return this.#running;
@@ -53,68 +72,58 @@ export class Sync {
       this.#again = false;
       const { link } = this.#list.state;
       if (!link || link.is === "ended") return true;
-      // What somebody said goes first and by itself, so that nothing about Steam can hold it back.
-      const change = this.#waiting() ? undefined : this.#change(link);
-      const steam = change?.write === tried ? undefined : change;
-      const changes = link.is === "in" ? firstOf(link.waiting) : NO_CHANGES;
-      const reply = await this.#ask(this.#question(link, changes, steam), isLast);
-      // No reply, including a refusal, belongs to a later sign-in.
-      if (!this.#list.current(link)) {
-        if (this.#again) continue;
-        return false;
-      }
-      if (!this.#hear(reply, link, changes, steam)) {
-        this.#miss(link, "offline");
-        return false;
-      }
+      const next = this.#steam(link);
+      const steam = next?.write === tried ? undefined : next;
+      const isHeard = await this.#exchange(link, isLast, steam);
+      if (isHeard === null && this.#again) continue;
+      if (!isHeard) return false;
       tried = steam?.write ?? tried;
       if (this.#again || this.#waiting()) continue;
-      const next = this.#change(this.#list.state.link);
-      if (!next || next.write === tried) return !next;
+      const rest = this.#steam(this.#list.state.link);
+      if (!rest || rest.write === tried) return !rest;
     }
     return false;
   }
 
+  /** One question and its answer. Null when the answer belongs to an earlier sign-in, also when it is a refusal. */
+  async #exchange(link: Asking, isLast: boolean, steam?: SteamChange): Promise<boolean | null> {
+    // The answer needs it, and both can come at the same time.
+    if (link.is === "joining") void this.#load();
+    const changes = link.is === "in" ? firstOf(link.waiting) : NO_CHANGES;
+    const reply = await this.#ask(this.#question(link, changes, steam), isLast);
+    const isSeldom = typeof reply === "string" || (reply && link.is === "joining");
+    const canHear = !isSeldom || (await this.#load());
+    if (!this.#list.current(link)) return null;
+    if (canHear && this.#hear(reply, link, changes, steam)) return true;
+    this.#seldom?.miss(link, "offline");
+    return false;
+  }
+
+  /** The change to the games from Steam that goes next. What somebody said goes first and by itself, so that nothing about Steam can hold it back. */
+  #steam(link: Link | null): SteamChange | undefined {
+    return link && !this.#waiting() ? this.#seldom?.change(link) : undefined;
+  }
+
   /** False when nobody has answered, or an older server that says nothing about Steam. */
-  #hear(reply: Reply, link: Exclude<Link, { is: "ended" }>, changes: Changes, steam?: SteamChange): boolean {
+  #hear(reply: Reply, link: Asking, changes: Changes, sent?: SteamChange): boolean {
+    const seldom = this.#seldom;
     if (reply === null) return false;
-    if (reply === "signed out") end(this.#list);
-    else if (reply === "another account") swap(this.#list);
+    if (typeof reply === "string") seldom?.over(reply);
     else {
       this.#isOlder = !reply.states;
-      this.#list.receive((now) => {
-        const result = received(now, reply, link, changes, steam);
-        if (result) this.#follower.heard(result);
-        return result?.next;
-      });
-      return !steam || reply.steam !== undefined;
+      this.#list.receive((now) => (link.is === "joining" ? seldom?.joins(now, reply) : received(now, reply, link, changes, sent && reply.steam && seldom?.answered(now, reply.steam, sent))));
+      return !sent || reply.steam !== undefined;
     }
     return true;
   }
 
-  /** The change to the games from Steam that can be sent. More than the server takes never leaves the browser. */
-  #change(link: Link | null): SteamChange | undefined {
-    const change = link?.is === "in" ? toSend(this.#list.state.steam) : undefined;
-    if (!link || !change || change.games.length <= MOST_IMPORTED) return change;
-    this.#miss(link, "full");
-  }
-
-  /** The account didn't take them, or nobody answered. They stay in this browser. */
-  #miss(link: Link, problem: Problem) {
-    this.#list.receive((now) => {
-      const change = now.steam && toSend(now.steam);
-      if (!now.steam || !change || change.problem === problem || !this.#list.current(link)) return;
-      const steam: BrowserSteam = { ...now.steam, change: { ...change, problem } };
-      return { ...now, steam };
-    });
-  }
-
-  #question(link: Exclude<Link, { is: "ended" }>, changes: Changes, change?: SteamChange): ListQuestion {
+  #question(link: Asking, changes: Changes, change?: SteamChange): ListQuestion {
     const now = Date.now();
     if (link.is === "joining") return { account: null, since: 0, changes, steam: { revision: 0 }, now };
     // An older page took a newer list without its states. Then all of it comes once more.
     const since = this.#isOlder || link.states === link.revision ? link.revision : 0;
-    return { account: link.account, since, changes, steam: steamQuestion(this.#list.state.steam.revision, change), now };
+    const { revision } = this.#list.state.steam;
+    return { account: link.account, since, changes, steam: (change && this.#seldom?.question(revision, change)) ?? { revision }, now };
   }
 
   #waiting() {
@@ -122,9 +131,6 @@ export class Sync {
     return link?.is === "joining" || (link?.is === "in" && hasChanges(this.#isOlder ? { ...link.waiting, states: [] } : link.waiting));
   }
 }
-
-const steamQuestion = (revision: number, change?: SteamChange): SteamQuestion =>
-  change ? { revision, games: change.games, write: change.write, ...(change.is === "join" && { merge: true }) } : { revision };
 
 /** Asks in the body of a request, so that what somebody says stands in no address, no log and no history. */
 export const askServer: Ask = async (question, isLast) => {

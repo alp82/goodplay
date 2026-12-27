@@ -29,7 +29,7 @@ export function end(list: OwnList) {
     const steam = leftBehind(now.steam, now.link);
     if (now.link?.is !== "in") return { next: now };
     const waits = hasChanges(now.link.waiting) || steam.left !== undefined;
-    return { next: { form: EMPTY_FORM, link: { ...now.link, is: "ended" }, steam }, says: { says: signedOut(waits), undone: true, signIn: true } };
+    return { next: { form: EMPTY_FORM, link: { ...now.link, is: "ended" }, steam }, says: { says: signedOut(waits), undone: true, goesOn: { to: "/sign-in", text: "Sign in" } } };
   });
 }
 
