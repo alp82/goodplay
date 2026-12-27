@@ -652,6 +652,7 @@
   }
   .page-signs small:lang(de) {
     font-stretch: 78%;
+    word-spacing: 0.16em;
   }
 }
 
