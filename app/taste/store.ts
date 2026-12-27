@@ -6,17 +6,21 @@ import { forget } from "./remembered.ts";
 export const ownerOf = (link: Link | null) => link?.is === "in" ? (link.visit ?? link.account) : (link?.is ?? "guest");
 
 /** The one list of this page. Every tab reads and writes the same entries of the browser's storage, see `list.ts`. */
-export const ownList = new OwnList(() => localStorage);
+const locks = typeof window !== "undefined" && navigator.locks;
+export const ownList = new OwnList(() => {
+  if (typeof window !== "undefined" && !locks) throw new Error();
+  return localStorage;
+}, locks ? (change) => locks.request("goodplay.taste", change) : undefined);
 
 const listeners = new Set<() => void>();
 ownList.tell = (before) => {
   if (ownerOf(before) !== ownerOf(ownList.state.link)) forget();
   for (const listener of listeners) listener();
 };
-const follow = ({ key }: StorageEvent) => ownList.reread(key);
+const follow = ({ key }: StorageEvent) => ownList.turn(() => ownList.reread(key));
 
 function subscribe(listener: () => void) {
-  if (listeners.size === 0) addEventListener("storage", follow);
+  if (locks && listeners.size === 0) addEventListener("storage", follow);
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

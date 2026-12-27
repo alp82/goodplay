@@ -62,16 +62,21 @@ export function readKept(storage: () => Keeper): Kept {
   };
   const link = readLink(read(ACCOUNT));
   const own = readOwn(read(STATES));
-  const account = link?.is === "in" ? link.account : null;
+  const account = signedIn(link)?.account ?? null;
   const isTheirs = own !== null && link?.is !== "ended" && (own.of === null || own.of === account);
   // Nobody is signed in any more, and an older version knew nothing of this entry.
   if (own?.of && link === null) drop(storage, STATES);
-  const form = withStates(readForm(read(FORM)) ?? EMPTY_FORM, isTheirs ? own.states : []);
+  // A tab can see the form before the account entry. Older forms have no owner.
+  const form = withStates(formOf(read(FORM), account), isTheirs ? own.states : []);
   const raw = read(STEAM);
   // Older tabs can sign out without knowing about this entry.
   const steam = isRecord(raw) && raw.of === account ? readSteamList(raw) : null;
   if (isRecord(raw) && raw.of && raw.of !== account) drop(storage, STEAM);
   return { form, steam: steam ?? NO_STEAM, link: own ? withWaiting(link, own, form) : link };
+}
+
+function formOf(value: unknown, account: string | null) {
+  return isRecord(value) && value.of && value.of !== account ? EMPTY_FORM : readForm(value) ?? EMPTY_FORM;
 }
 
 function drop(storage: () => Keeper, key: string) {
@@ -103,23 +108,44 @@ function withWaiting(link: Link | null, own: KeptStates, form: TasteForm): Link 
   return { ...link, ...add(link, addChanges({ ...NO_CHANGES, states: left }, here).states) };
 }
 
+const signedIn = (link: Link | null) => link?.is === "in" ? link : null;
+
 export function keepIn(storage: Keeper, { form, link, steam = NO_STEAM }: Kept) {
   const keepsSteam = steam.revision || steam.games.length;
   if (!keepsSteam) storage.removeItem(STEAM);
   const { states = [], ...older } = form;
+  const signed = signedIn(link);
+  const of = signed?.account;
   if (form.games.length === 0 && Object.keys(form.traits).length === 0) storage.removeItem(FORM);
-  else storage.setItem(FORM, JSON.stringify(older));
+  else storage.setItem(FORM, JSON.stringify({ ...older, of }));
   if (link === null) storage.removeItem(ACCOUNT);
   else storage.setItem(ACCOUNT, JSON.stringify({ ...withoutStates(link), visit: link.visit }));
   // The last one, because it is dropped when it belongs to an account that isn't there.
   const waits = link?.is === "joining" ? link.left : link;
   const own: KeptStates = {
-    of: link?.is === "in" ? link.account : null, revision: link?.is === "in" ? link.states : null, states,
+    of: of ?? null, revision: signed && signed.states, states,
     waiting: waits && waits.waiting.states.length > 0 ? { account: waits.account, states: waits.waiting.states } : null,
   };
   if (states.length === 0 && own.waiting === null && own.revision === null) storage.removeItem(STATES);
   else storage.setItem(STATES, JSON.stringify(own));
   if (keepsSteam) storage.setItem(STEAM, JSON.stringify({ ...steam, of: own.of }));
+}
+
+/** Only unsent words survive an intervening visit by somebody else. */
+export function pending(storage: () => Keeper, account: string, extra?: Changes | null): Changes {
+  const key = ACCOUNT + ":" + account;
+  try {
+    const store = storage();
+    if (extra === null) store.removeItem(key);
+    else {
+      const was = readChanges(JSON.parse(store.getItem(key) ?? "null")) ?? NO_CHANGES;
+      if (!extra) return was;
+      store.setItem(key, JSON.stringify(addChanges(was, extra)));
+    }
+  } catch {
+    // Storage is unavailable.
+  }
+  return NO_CHANGES;
 }
 
 function withoutStates(link: Link) {
