@@ -1,6 +1,5 @@
 import { eligibleSteam } from "../steam/library.ts";
 import type { Database, Transaction } from "../db/client.ts";
-import { sameImports } from "../taste/imported-apart.ts";
 import { combineSteam, type Imported, MOST_IMPORTED, type SteamAnswer, type SteamQuestion, uniteSteam } from "../taste/imported.ts";
 
 /**
@@ -11,24 +10,19 @@ import { combineSteam, type Imported, MOST_IMPORTED, type SteamAnswer, type Stea
 export async function exchangeSteam(tx: Transaction, account: string, known: number, request: SteamQuestion, isOn: boolean): Promise<SteamAnswer> {
   const [current] = await tx<[SteamAnswer]>`select steam_revision as revision, steam_games as games from account_lists where account_id = ${account}`;
   if (!request.games) return current;
-  const written = { ...(request.write && { written: request.write }) };
   const save = async (games: Imported[]) => {
     await tx`update account_lists set steam_games = ${tx.json(games)}, steam_revision = steam_revision + 1 where account_id = ${account}`;
-    return { revision: known + 1, games, ...written };
+    return { revision: known + 1, games };
   };
-  // Nobody can tell a removal from another one, so a late one has to be content with the list as it is.
-  if (!request.games.length) return request.revision === known ? save([]) : current;
+  // Check under the row lock, even if a newer removal left the very same empty list.
+  if (request.revision !== known) return { ...current, problem: "changed" };
+  if (!request.games.length) return save([]);
   if (!isOn) return { ...current, problem: "off" };
   const all = request.merge ? uniteSteam(current.games, request.games) : request.games;
   const eligible = await eligibleSteam(tx, all.map(([id]) => id));
   const games = all.filter(([id]) => eligible.has(id));
-  // The answer to the first try was lost, or there is nothing new.
-  if (sameImports(current.games, games)) return { ...current, ...written };
-  // A single change since then that left games there was no removal. With more of them nobody knows.
-  const isInTime = request.revision === known || (request.merge && request.revision === known - 1 && current.games.length > 0);
-  if (!isInTime) return { ...current, problem: "changed" };
   if (games.length > MOST_IMPORTED) return { ...current, problem: "full" };
-  return { ...(await save(games)), ...(request.merge && { previous: current.games }) };
+  return save(games);
 }
 
 export async function joinSteam(tx: Transaction, into: string, from: string) {

@@ -4,7 +4,8 @@ import { noteInvited, wasInvited } from "../../account/invited.ts";
 import { useSignedIn } from "../../account/keep.ts";
 import { games } from "../../account/words.ts";
 import type { loader } from "../../root";
-import { gameCount, useTaste } from "../../taste/store.ts";
+import { gameCount } from "../../taste/imported.ts";
+import { useTaste } from "../../taste/store.ts";
 
 /** So many games are a list that somebody would hate to lose, and so many are enough to say it once. */
 const [A_LIST, WORTH_A_LINE] = [10, 5];

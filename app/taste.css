@@ -666,11 +666,6 @@ fieldset {
   justify-content: space-between;
   margin-bottom: 12px;
 }
-.steam-details > span {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 .steam-details p {
   color: var(--ink-2);
   font-size: 0.875rem;

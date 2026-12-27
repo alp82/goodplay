@@ -23,10 +23,9 @@ function withSteam(question: ListQuestion, raw: unknown): ListQuestion | null {
   if (raw.games === undefined) return { ...question, steam: { revision: raw.revision } };
   const steam = readSteamList(raw);
   if (!steam || !question.account) return null;
-  const { write, merge } = raw;
-  if (write !== undefined && (typeof write !== "string" || !/^[a-f0-9-]{36}$/.test(write))) return null;
-  if (merge !== undefined && (merge !== true || !write || !steam.games.length || hasChanges(question.changes))) return null;
-  return { ...question, steam: { ...steam, ...(write && { write }), ...(merge && { merge }) } };
+  const { merge } = raw;
+  if (merge !== undefined && (merge !== true || !steam.games.length || hasChanges(question.changes))) return null;
+  return { ...question, steam: { ...steam, ...(merge && { merge }) } };
 }
 
 /**

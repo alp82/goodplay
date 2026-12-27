@@ -1,4 +1,4 @@
-import { importSteam } from "../../taste/steam-steps.ts";
+import { sync } from "../../account/keep.ts";
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { EMPTY_FORM } from "../../../core/taste/verdicts.ts";
@@ -56,11 +56,12 @@ export function useSteam(starts: boolean, ready: boolean) {
   };
   const bring = (step = "start") => {
     if (pending.current) return;
-    const { link, steam } = ownList.state;
+    const basis = ownList.state;
+    const { link, steam } = basis;
     const controller = new AbortController();
     pending.current = controller;
     setAnswer("waiting");
-    void askSteam(step, controller.signal).then((result) => {
+    void askSteam(step, controller.signal).then(async (result) => {
       if (controller.signal.aborted) return;
       if (!ownList.current(link) || ownList.state.steam.revision !== steam.revision) return setAnswer({ status: "cancelled" });
       if ("login" in result) {
@@ -69,7 +70,9 @@ export function useSteam(starts: boolean, ready: boolean) {
       }
       if (result.status !== "played") return setAnswer(result);
       const brought = Date.now();
-      importSteam(ownList, result.games.map(({ id, minutes }) => [id, minutes, brought]));
+      const saved = await sync.steam(result.games.map(({ id, minutes }) => [id, minutes, brought]), "import", basis);
+      if (controller.signal.aborted) return;
+      if (!saved) return setAnswer({ status: "cancelled" });
       void navigate("/for-you?show=rated", { replace: step !== "start", defaultShouldRevalidate: false });
     }).catch(() => {
       if (!controller.signal.aborted) setAnswer({ status: "offline" });

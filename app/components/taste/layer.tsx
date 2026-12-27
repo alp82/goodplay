@@ -83,9 +83,9 @@ function Note() {
           Undo
         </button>
       )}
-      {shown?.goesOn && (
-        <Link to={shown.goesOn.to} onClick={clearStep}>
-          {shown.goesOn.text}
+      {shown?.signIn && (
+        <Link to="/sign-in" onClick={clearStep}>
+          Sign in
         </Link>
       )}
     </div>

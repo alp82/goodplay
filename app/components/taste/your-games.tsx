@@ -5,10 +5,9 @@ import { EMPTY_FORM, type TasteForm } from "../../../core/taste/verdicts.ts";
 import { useIsHeld } from "../../corners/held.ts";
 import type { Portrait } from "../../taste/answers.server.ts";
 import { useAnswer } from "../../taste/ask.ts";
-import { waitsText } from "../../account/seldom.ts";
-import { dropSteam, removeSteam, retrySteam } from "../../taste/steam-steps.ts";
-import { fromSteam, type SteamChange } from "../../taste/imported.ts";
-import { ownList, useTaste } from "../../taste/store.ts";
+import { sync } from "../../account/keep.ts";
+import { fromSteam } from "../../taste/imported.ts";
+import { useTaste } from "../../taste/store.ts";
 import { SteamIcon } from "../steam-icon";
 import { hours, SteamCredit, useSteamCards } from "./steam";
 import { OWN_LISTS, type OwnListName, ownLists } from "../../taste/own-lists.ts";
@@ -103,18 +102,13 @@ const FIRST_STEAM = 24;
 const STEAM_BATCH = 500;
 
 function FromSteam({ form }: { form: TasteForm }) {
-  const { steam: { games, change, known = [] } } = useTaste();
-  const waits = change && waitsText(known, change);
+  const list = useTaste();
+  const { games } = list.steam;
   const [limit, setLimit] = useState(FIRST_STEAM);
   const remaining = useMemo(() => fromSteam(games, form), [form, games]);
   const next = limit === FIRST_STEAM ? STEAM_BATCH : limit + STEAM_BATCH;
   const batches = Math.ceil(Math.min(limit, remaining.length) / STEAM_BATCH);
-  if (!games.length) return waits && (
-    <section className="said-list steam-list" aria-label="From Steam">
-      <h2><SteamIcon /> From Steam</h2>
-      <NotKept change={change}>{waits}</NotKept>
-    </section>
-  );
+  if (!games.length) return null;
   const latest = games.reduce((last, [, , at]) => Math.max(last, at), 0);
   const earliest = games.reduce((first, [, , at]) => Math.min(first, at), latest);
   const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).formatRange(earliest, latest);
@@ -123,9 +117,8 @@ function FromSteam({ form }: { form: TasteForm }) {
       <h2><SteamIcon /> From Steam <small>{remaining.length.toLocaleString("en")}</small></h2>
       <div className="steam-details">
         <p><SteamCredit /> · Imported <time>{date}</time></p>
-        <button type="button" className="pill" onClick={() => removeSteam(ownList)} data-stop="">Remove Steam games</button>
+        <button type="button" className="pill" onClick={() => void sync.steam([], "remove", list)} data-stop="">Remove Steam games</button>
       </div>
-      {waits && <NotKept change={change}>{waits}</NotKept>}
       {!remaining.length && <p>All your Steam games are already on your list.</p>}
       {Array.from({ length: batches }, (_, at) => (
         <SteamBatch key={at} entries={remaining.slice(at * STEAM_BATCH, Math.min(limit, (at + 1) * STEAM_BATCH))} at={at} />
@@ -138,19 +131,6 @@ function FromSteam({ form }: { form: TasteForm }) {
         </p>
       )}
     </section>
-  );
-}
-
-/** The account doesn't have them, and this browser keeps them until somebody has decided. */
-function NotKept({ change, children }: { change: SteamChange; children: string }) {
-  return (
-    <div className="steam-details">
-      <p>{children}</p>
-      <span>
-        <button type="button" className="pill" onClick={() => retrySteam(ownList)} data-stop="">Try again</button>
-        <button type="button" className="pill" onClick={() => dropSteam(ownList)} data-stop="">{change.is === "undo" || !change.games.length ? "Leave it as it is" : "Leave them out"}</button>
-      </span>
-    </div>
   );
 }
 

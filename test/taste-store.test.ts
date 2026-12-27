@@ -1,5 +1,4 @@
 import { turnWord } from "../app/taste/turn-word.ts";
-import { move } from "../app/account/joined.ts";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { EMPTY_FORM, FORM_VERSION, type TasteForm } from "../core/taste/verdicts.ts";
 
@@ -156,7 +155,7 @@ test.each([false, true])("the original catalog keeps the same list in old and ne
   const older = store;
   if (signedIn) {
     older.ownList.join();
-    older.ownList.receive((now) => move(now, { is: "joining", left: null }, { account: "mine", revision: 1, now: Date.now(), states: true, form: EMPTY_FORM }).next);
+    older.ownList.receive({ account: "mine", revision: 1, now: Date.now(), states: true, form: EMPTY_FORM }, { is: "joining", left: null }, { games: [], states: [], traits: [], forget: null });
   }
   older.sayWord(celeste, "loved");
   older.sayWord(celeste, "playing");

@@ -1,6 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { hasChanges } from "../../core/taste/changes.ts";
-import { idsIn } from "../../core/taste/verdicts.ts";
 import type { Link } from "../taste/list.ts";
 import { followList, ownList } from "../taste/store.ts";
 import { askServer, Sync } from "./sync.ts";
@@ -9,7 +8,7 @@ import { askServer, Sync } from "./sync.ts";
 const LOOKS_EVERY = 20_000;
 
 /** It comes with the page, for everybody. As a file of its own it was still on its way when somebody left, and what they had just said stayed here until they came back. */
-const sync = new Sync(ownList, askServer);
+export const sync = new Sync(ownList, askServer);
 export async function syncNow(last = false): Promise<boolean> {
   const { link } = ownList.state;
   return !link || link.is === "ended" ? true : sync.now(last);
@@ -37,7 +36,6 @@ export function useSync(page: { signedIn: boolean } | undefined) {
       if (link !== sent && link?.is === "in" && hasChanges(link.waiting)) void syncNow();
       sent = link;
     };
-    ownList.send = () => void syncNow();
     const look = () => {
       if (document.visibilityState !== "visible") return;
       // A suspended tab may have missed the storage event.
@@ -46,8 +44,8 @@ export function useSync(page: { signedIn: boolean } | undefined) {
     };
     // A phone may never come back to a page that it hides.
     const hide = () => {
-      const { link, steam } = ownList.state;
-      if (document.visibilityState === "hidden" && link?.is === "in" && (steam.change || hasChanges(link.waiting))) void syncNow(true);
+      const { link } = ownList.state;
+      if (document.visibilityState === "hidden" && link?.is === "in" && hasChanges(link.waiting)) void syncNow(true);
     };
     const stop = followList(changed);
     const timer = setInterval(look, LOOKS_EVERY);
@@ -68,23 +66,9 @@ export function useSync(page: { signedIn: boolean } | undefined) {
   }, []);
 }
 
-/** How long somebody waits for their list before the page goes on without it. */
-const PATIENCE = 5000;
-
-/** Somebody has just signed in here, and their list isn't here yet. A page for them would believe that they have said nothing. */
-export function useIsArriving(page: { signedIn: boolean } | undefined, waitForOwner: boolean): boolean {
-  const isEmpty = useSyncExternalStore(followList, () => idsIn(ownList.state.form).size === 0, () => true);
-  const is = useSyncExternalStore(followList, linkNow, () => undefined);
-  const [isOver, setIsOver] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setIsOver(true), PATIENCE);
-    return () => clearTimeout(timer);
-  }, []);
-  // The mail link can bring a new signed-in page in this same tab. Wait
-  // for its first sync before leading an apparently empty list to the start.
-  // A Steam return must wait even with local games. The first account answer
-  // replaces the page that would otherwise claim the one-use return.
-  return !isOver && (isEmpty || waitForOwner) && (is === "joining" || (is !== "in" && page !== started && (page?.signedIn ?? false)));
+/** A sign-in link may bring another page before the browser knows whose list to show. */
+export function isJoining(page: { signedIn: boolean } | undefined, link: Link | null) {
+  return link?.is === "joining" || (link?.is !== "in" && page !== started && page?.signedIn === true);
 }
 
 const linkNow = (): Link["is"] | null | undefined => (ownList.state.link ? ownList.state.link.is : started ? null : undefined);

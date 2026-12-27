@@ -326,14 +326,13 @@ test("joining accounts above the Steam limit explains why and keeps both lists",
   expect(await sql`select jsonb_array_length(steam_games) as n from account_lists where account_id in (${first},${second}) order by n`).toEqual([{ n: 1 }, { n: 50000 }]);
 });
 
-test("only the write which changed the revision gets its acknowledgement", async () => {
+test("only the first removal of a revision succeeds, even when both answers are empty", async () => {
   const b = await site.browser().comeByMail(newAddress());
   const account = await b.account();
-  const write = crypto.randomUUID();
-  const removal = (operation: string) => b.ask({ account, steam: { revision: 1, games: [], write: operation } });
+  const removal = () => b.ask({ account, steam: { revision: 1, games: [] } });
   await b.ask({ account, steam: { revision: 0, games: [[1, 120, 10]] } });
-  expect(await (await removal(write)).json()).toMatchObject({ steam: { revision: 2, games: [], written: write } });
-  expect((await (await removal(crypto.randomUUID())).json()).steam).toEqual({ revision: 2, games: [] });
+  expect(await (await removal()).json()).toMatchObject({ steam: { revision: 2, games: [] } });
+  expect((await (await removal()).json()).steam).toEqual({ revision: 2, games: [], problem: "changed" });
 });
 
 test("while imports are off no library is taken, and everything else in the same question is", async () => {
@@ -345,7 +344,7 @@ test("while imports are off no library is taken, and everything else in the same
   vi.stubEnv("STEAM_WEB_API_KEY", "");
   try {
     for (const merge of [undefined, true] as const) {
-      const answer = await b.ask({ account, ...(!merge && { changes }), steam: { revision: 1, games: [[2, 25, 30]], write: crypto.randomUUID(), ...(merge && { merge }) } });
+      const answer = await b.ask({ account, ...(!merge && { changes }), steam: { revision: 1, games: [[2, 25, 30]], ...(merge && { merge }) } });
       expect(answer.status).toBe(200);
       expect((await answer.json()).steam).toEqual({ revision: 1, games: [[1, 25, 30]], problem: "off" });
     }

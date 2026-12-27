@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useState } from "re
 import { createPath, Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED, idsIn, playedIn, type TasteForm } from "../../core/taste/verdicts.ts";
-import { useIsArriving } from "../account/keep.ts";
+import { isJoining } from "../account/keep.ts";
 import { EmptySpot } from "../components/empty-spot";
 import { watchTouch } from "../components/feel/flow";
 import { Mark } from "../components/icons";
@@ -45,6 +45,20 @@ type View = keyof typeof VIEWS;
 export default function ForYou(props: Route.ComponentProps) {
   const { link } = useTaste();
   return <Page key={ownerOf(link)} {...props} />;
+}
+
+/** How long an apparently empty list waits before leading its owner to the start. */
+const PATIENCE = 5000;
+
+function useIsArriving(page: { signedIn: boolean } | undefined, returning: boolean) {
+  const { link, form } = useTaste();
+  const [isOver, setIsOver] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsOver(true), PATIENCE);
+    return () => clearTimeout(timer);
+  }, []);
+  // Even with local games, let the account arrive before claiming a one-use Steam return.
+  return !isOver && isJoining(page, link) && (returning || idsIn(form).size === 0);
 }
 
 function Page({ loaderData, matches }: Route.ComponentProps) {
@@ -118,7 +132,7 @@ function useStart(form: TasteForm, place: Place, knows: boolean, returning: bool
   const [isLed, setLed] = useState(false);
   const cameBack = useNavigationType() === "POP";
   const { steam } = useTaste();
-  const hasNothing = idsIn(form).size === 0 && steam.games.length === 0 && !steam.change;
+  const hasNothing = idsIn(form).size === 0 && steam.games.length === 0;
   const isStart = place.view === "games";
   if (knows && rating === null) {
     setRating(form.games.filter(({ verdict }) => verdict === "loved").length < ENOUGH_LOVED || (cameBack && remembered.wasStarting));
@@ -161,7 +175,7 @@ function Views({ form, place: { view, among } }: { form: TasteForm; place: Place
 /** The loved games lie on the shelf there. Whoever comes with others finds the way to them, and it never comes up while they answer, because that would push the covers away. */
 function ViewsAtStart({ form, place }: { form: TasteForm; place: Place }) {
   const { steam } = useTaste();
-  const [hasMore] = useState(() => hasMoreThanLoved(form) || steam.games.length > 0 || !!steam.change);
+  const [hasMore] = useState(() => hasMoreThanLoved(form) || steam.games.length > 0);
   return hasMore && <Views form={form} place={{ ...place, view: "games" }} />;
 }
 const hasMoreThanLoved = ({ games, states = [] }: TasteForm) => states.length > 0 || games.some(({ verdict }) => verdict !== "loved");

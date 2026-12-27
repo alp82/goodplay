@@ -15,7 +15,8 @@ import { Logo } from "../components/account/logos";
 import { OwnShelf } from "../components/account/shelf";
 import { Icon } from "../components/icons";
 import { PageHead } from "../components/page-head";
-import { gameCount, useIsHere, useTaste } from "../taste/store.ts";
+import { gameCount } from "../taste/imported.ts";
+import { useIsHere, useTaste } from "../taste/store.ts";
 import type { Route } from "./+types/sign-in";
 import "../account.css";
 

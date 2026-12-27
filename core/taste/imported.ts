@@ -9,16 +9,11 @@ export interface SteamList {
   games: Imported[];
 }
 export interface SteamAnswer extends SteamList {
-  /** Only a committed write echoes its operation. */
-  written?: string;
-  /** A guest can undo just what this union changed. */
-  previous?: Imported[];
   problem?: SteamProblem;
 }
 /** Why the games of a question weren't taken. What the account has is unchanged then. */
 export type SteamProblem = "off" | "full" | "changed";
 export interface SteamQuestion {
-  write?: string;
   merge?: boolean;
   revision: number;
   /** Missing for a read, empty for an explicit removal. */
@@ -27,8 +22,8 @@ export interface SteamQuestion {
 export const MOST_IMPORTED = 50_000;
 export const NO_STEAM: SteamList = { revision: 0, games: [] };
 
-export function readSteamList(from: unknown, most = MOST_IMPORTED): SteamList | null {
-  if (!isRecord(from) || !isRevision(from.revision) || !Array.isArray(from.games) || from.games.length > most || !from.games.every(isImported)) return null;
+export function readSteamList(from: unknown): SteamList | null {
+  if (!isRecord(from) || !isRevision(from.revision) || !Array.isArray(from.games) || from.games.length > MOST_IMPORTED || !from.games.every(isImported)) return null;
   const { revision, games } = from;
   return new Set(games.map(([id]) => id)).size === games.length ? { revision, games: byTime(games) } : null;
 }

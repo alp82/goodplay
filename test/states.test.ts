@@ -1,6 +1,5 @@
 import { setTimeout as pause } from "node:timers/promises";
 import { beforeEach, describe, expect, test } from "vitest";
-import { end, leave } from "../app/account/depart.ts";
 import { Sync } from "../app/account/sync.ts";
 import { OwnList } from "../app/taste/list.ts";
 import type { Keeper } from "../app/taste/storage.ts";
@@ -208,7 +207,7 @@ describe("with an account", () => {
     phone.list.sayState(CELESTE, "playing");
     await phone.sync.now();
     phone.account = null;
-    leave(phone.list, "out");
+    phone.list.leave("out");
     expect([...phone.entries.keys()]).toEqual([]);
   });
 
@@ -384,7 +383,7 @@ describe("a page of the version before that says something after a new one", () 
     phone.list.sayState(CELESTE, "want");
     phone.list.sayState(HADES, "playing");
     phone.list.sayState(TUNIC, "want");
-    end(phone.list);
+    phone.list.end();
     const at = Date.now();
     phone.isOnline = true;
     // Since then it has taken back what they wanted to play.

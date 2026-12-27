@@ -29,8 +29,8 @@ const DOORS: Record<string, string[]> = {
   scoring: ["observations", "rebuild", "score", "words"],
   similarity: ["noise", "reason", "rebuild", "similar"],
   steam: ["client", "extras", "sync", "library", "allowance"],
-  // `changes` is what a browser and somebody's account say to each other. `imported-apart` compares games from Steam, which the browser needs only seldom. `players` and `blind-players` are the invented ones that `npm run taste` and the judged lists measure with.
-  taste: ["ask", "blind-players", "changes", "imported", "imported-apart", "match", "players", "proof", "strands", "taste", "verdicts", "wall"],
+  // `changes` is what a browser and somebody's account say to each other. `players` and `blind-players` are the invented ones that `npm run taste` and the judged lists measure with.
+  taste: ["ask", "blind-players", "changes", "imported", "match", "players", "proof", "strands", "taste", "verdicts", "wall"],
   // The browser reads the file by itself, and a thread works out the order with everything that this needs.
   "word-planet": ["index", "address", "ordering"],
   wikidata: ["awards", "client", "import", "links", "rebuild"],

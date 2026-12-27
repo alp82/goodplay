@@ -48,11 +48,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
         </p>
         <p>
           “Remove Steam games” or disconnecting Steam deletes the import from your account. Your opinions stay.
-          Another browser keeps its copy until you open the site there again.
-        </p>
-        <p>
-          Signing out clears that browser’s copy, except for games that your account hasn’t taken. They wait there, hidden, for your account alone.
-          Removing or disconnecting elsewhere doesn’t reach them. They are deleted when somebody else signs in there, or at the first visit after 30 days.
+          Another browser keeps its copy until you open the site there again. Signing out clears this browser’s copy.
         </p>
         <p>
           A cookie lasts up to five minutes. The tab remembers which visit began the import until you return or close it.
