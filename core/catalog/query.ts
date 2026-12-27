@@ -35,6 +35,10 @@ export const PLAY_MENU = {
   "two-online": both(["Two online", "For two online"], ["Zu zweit online", "Für zwei online"]),
   "four-online": both(["Four online", "For four online"], ["Zu viert online", "Für vier online"]),
   "many-online": both(["Many others online", "With many others online"], ["Online mit vielen", "Online mit vielen anderen"]),
+  "team-of-two-on-one-screen": both(["Team of two on one screen", "For a team of two on one screen"], ["Zweierteam, ein Bildschirm", "Für ein Zweierteam an einem Bildschirm"]),
+  "team-of-four-on-one-screen": both(["Team of four on one screen", "For a team of four on one screen"], ["Viererteam, ein Bildschirm", "Für ein Viererteam an einem Bildschirm"]),
+  "team-of-two-online": both(["Team of two online", "For a team of two online"], ["Zweierteam online", "Für ein Zweierteam online"]),
+  "team-of-four-online": both(["Team of four online", "For a team of four online"], ["Viererteam online", "Für ein Viererteam online"]),
 } satisfies Record<string, [menu: string, list: string]>;
 
 /** Precise group sizes from a sentence also survive a link, without filling the menu. */

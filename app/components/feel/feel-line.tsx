@@ -24,6 +24,8 @@ interface Props {
   says: string;
   side: Side;
   options: FilterOptions;
+  /** The start page asks for less. */
+  isStart: boolean;
   offered: Offered[];
   /** How many games are left, at its right end. */
   count: ReactNode;
@@ -32,7 +34,7 @@ interface Props {
 }
 
 /** The one line on the planet of words: what somebody looks for, as a sentence. It lies on the lower edge of the window. */
-export function FeelLine({ ref, changes, like, says, side, options, offered, count, begin }: Props) {
+export function FeelLine({ ref, changes, like, says, side, options, isStart, offered, count, begin }: Props) {
   const { mix, latest, go } = changes;
   useLineHigh(ref);
   const pick = (among: Among) => go({ ...latest.current, among });
@@ -46,7 +48,7 @@ export function FeelLine({ ref, changes, like, says, side, options, offered, cou
           <Icon name="filter" />
         </span>
         <Sentence changes={changes} like={like} says={says} side={side} offer={news.length > 0 && <Offer words={news} onTake={takeAll} />} />
-        <Slots among={mix.among} options={options} onPick={pick} />
+        <Slots among={mix.among} options={options} isStart={isStart && isEmptyMix(mix)} onPick={pick} />
         {!isEmptyMix(mix) && (
           <Link to={mixPath({ like: [], wishes: [], among: mix.among }, { side })} className="line-all" aria-label={say.startOver} data-stop="" onClick={(event) => {
             if (!staysHere(event)) return;
@@ -60,7 +62,7 @@ export function FeelLine({ ref, changes, like, says, side, options, offered, cou
         {begin}
       </form>
       <noscript>
-        <AmongFilters mix={mix} side={side} platforms={options.platforms} onChange={pick} />
+        <AmongFilters mix={mix} side={side} platforms={options.platforms} isStart={isStart} onChange={pick} />
       </noscript>
     </search>
   );
@@ -84,8 +86,8 @@ function useRoom(line: RefObject<HTMLElement | null>, offered: string, says: str
 
 const SLOTS: [Kind, name: string, any: Partial<Among>][] = [["platform", lists.platform, { platform: null }], ["years", lists.year, { from: null, to: null }], ["play", lists.withWhom, { play: null }], ["age", lists.age, { age: null }]];
 
-/** Which games may hang there at all, chosen as on "All games". */
-function Slots({ among, options, onPick }: { among: Among; options: FilterOptions; onPick: (among: Among) => void }) {
+/** Which games may hang there at all, chosen as on "All games". On the start page with whom one plays only stands once it was said. */
+function Slots({ among, options, isStart, onPick }: { among: Among; options: FilterOptions; isStart: boolean; onPick: (among: Among) => void }) {
   const { Panel, bring } = usePanel();
   const query: CatalogQuery = readCatalogQuery(new URLSearchParams(amongParams(among)));
   const chosen: Partial<Record<Kind, string>> = { platform: nameOf(options.platforms, among.platform), years: [among.upcoming && say.Upcoming, yearsText(among.from, among.to)].filter(Boolean).join(" "), play: among.play ? PLAYS[among.play][0] : "", age: among.age === null ? "" : lists.ageIs(among.age) };
@@ -97,7 +99,7 @@ function Slots({ among, options, onPick }: { among: Among; options: FilterOption
   return (
     <div className="line-slots" onPointerEnter={bring} onFocus={bring}>
       <ComputerChoice />
-      {SLOTS.map(([kind, name, any]) => (
+      {SLOTS.filter(([kind]) => kind !== "play" || !isStart || among.play !== null).map(([kind, name, any]) => (
         <Slot key={kind} kind={kind} name={name} chosen={chosen[kind] ?? ""} isTooMuch={false} onLetGo={chosen[kind] ? () => change(any) : null} onOpen={bring}>
           {(close) => Panel && (
             <Panel kind={kind} query={query} options={options} onTry={() => {}} onChoose={(choice) => {

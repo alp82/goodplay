@@ -28,8 +28,15 @@ test.describe("on a planet", () => {
     await choose(page, 6);
     await expect.poll(() => count(page)).toBeLessThan(older);
     // It holds beside the other choices.
-    await page.getByRole("button", { name: "With whom", exact: true }).click();
-    await page.getByRole("button", { name: /^Alone/ }).click();
+    const company = page.getByRole("button", { name: "With whom", exact: true });
+    // The start page doesn't ask with whom.
+    if (address === "/") {
+      await expect(company).toHaveCount(0);
+      await open(page, "/?play=alone&age=6");
+    } else {
+      await company.click();
+      await page.getByRole("button", { name: /^Alone/ }).click();
+    }
     await expect(page).toHaveURL(/play=alone&age=6$/);
     await page.getByRole("button", { name: "Without Age 6" }).click();
     await expect(page).toHaveURL(/\?play=alone$/);

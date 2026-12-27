@@ -10,13 +10,15 @@ interface AmongFiltersProps {
   mix: Mix;
   side: Side;
   platforms: FilterOption[];
+  /** There with whom one plays only stands once it was said. */
+  isStart?: boolean;
   onChange: (among: Among) => void;
   /** The page that it stands on. */
   action?: string;
 }
 
 /** What somebody can play at all: with whom, how old, on which platform, and from which years. */
-export function AmongFilters({ mix, side, platforms, onChange, action = "/feel" }: AmongFiltersProps) {
+export function AmongFilters({ mix, side, platforms, isStart = false, onChange, action = "/feel" }: AmongFiltersProps) {
   const { pill, onSubmit } = useChoices((params) => onChange(readAmong(params)));
   const { play, age, platform, from, to } = mix.among;
   return (
@@ -32,7 +34,7 @@ export function AmongFilters({ mix, side, platforms, onChange, action = "/feel" 
         {mix.me && <input type="hidden" name="me" value="1" />}
         {mix.among.upcoming && <input type="hidden" name="upcoming" value="1" />}
         {side !== "both" && <input type="hidden" name="side" value={side} />}
-        <PlayPill chosen={play} {...pill} />
+        {(!isStart || play !== null) && <PlayPill chosen={play} {...pill} />}
         <AgePill chosen={age} {...pill} />
         <PlatformPill platforms={platforms} chosen={platform} {...pill} />
         <YearsPanel from={from} to={to} />

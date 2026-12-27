@@ -267,3 +267,34 @@ test("a version's own screen still counts when a larger network game masks it", 
   const { plays } = playFilters(game, [game], typeOf);
   expect(plays).toContain("48:four-on-one-screen");
 });
+
+describe("as a team", () => {
+  const team = (multiplayer: Multiplayer[], { modes = [alone, several, coop], genres = [shooter], platforms = [PS4] }: { modes?: number[]; genres?: number[]; platforms?: number[] } = {}) =>
+    playFilters({ modes, genres, multiplayer, platforms }, [{ modes, multiplayer, platforms }], typeOf).plays.filter((play) => /^(?:perhaps-)?team-/.test(play));
+
+  test("counts how many play together, and not how many play", () => {
+    expect(team([{ offlinecoop: true, offlinecoopmax: 2, offlinemax: 4, onlinecoop: true, onlinecoopmax: 4, onlinemax: 16 }])).toEqual([
+      "team-of-two-on-one-screen", "team-of-two-online", "team-of-four-online",
+    ]);
+  });
+
+  test.each([[shooter], [racing], [fighting], [ADVENTURE]])("is nothing that the genre %i says", (genre) => {
+    expect(team([{ offlinemax: 4, onlinemax: 8 }], { modes: [alone, several], genres: [genre] })).toEqual([]);
+  });
+
+  test("is only perhaps what modes and a number for everybody suggest", () => {
+    expect(team([], { modes: [coop, splitScreen] })).toEqual(["perhaps-team-of-two-on-one-screen", "perhaps-team-of-four-on-one-screen"]);
+    expect(team([{ offlinecoop: true, offlinemax: 4 }], { genres: [ADVENTURE] })).toEqual(["team-of-two-on-one-screen", "perhaps-team-of-four-on-one-screen"]);
+  });
+
+  test("needs one screen, and not two handhelds", () => {
+    expect(team([{ offlinecoop: true, offlinecoopmax: 4 }], { platforms: [HANDHELD] })).toEqual([]);
+  });
+
+  test("belongs to the platform that has it", () => {
+    const multiplayer = [{ platform: PC, offlinecoop: true, offlinecoopmax: 4 }, { platform: PS4, offlinecoop: true, offlinecoopmax: 2, offlinemax: 4 }];
+    const { plays } = playFilters({ modes: [coop], genres: [shooter], multiplayer, platforms: [PC, PS4] }, [{ modes: [coop], multiplayer, platforms: [PC, PS4] }], typeOf);
+    expect(plays).toEqual(expect.arrayContaining(["6:team-of-four-on-one-screen", "48:team-of-two-on-one-screen", "48:four-on-one-screen"]));
+    expect(plays.filter((play) => /^48:(?:perhaps-)?team-of-four-on/.test(play))).toEqual([]);
+  });
+});

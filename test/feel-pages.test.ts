@@ -123,6 +123,18 @@ describe("finding a game by feel", () => {
     expect(await htmlOf("/feel?more=weather.storm&play=8-online")).toContain('<option value="8-online" selected="">8 online</option>');
   });
 
+  test("asks on the start page with whom one plays only once that was said", async () => {
+    const withWhom = /popovertarget="line-play"/i;
+    expect(await htmlOf("/")).not.toMatch(withWhom);
+    expect(await htmlOf("/?platform=mac")).not.toMatch(withWhom);
+    expect(await htmlOf("/")).not.toContain('name="play"');
+    const said = await htmlOf("/?play=two-on-one-screen");
+    expect(said).toContain('aria-label="With whom: Two on one screen"');
+    expect(said).toContain('aria-label="Without Two on one screen"');
+    for (const path of ["/feel?more=weather.storm", "/games", "/top-games"]) expect(await htmlOf(path), path).toMatch(withWhom);
+    expect(await htmlOf("/feel?more=weather.storm")).toContain('<option value="team-of-two-online">Team of two online</option>');
+  });
+
   test("when nothing fits, the filters can be taken away and the words stay", async () => {
     const played = await sql<{ play: string }[]>`select distinct unnest(plays) as play from fingerprints join catalog using (game_id)`;
     const nobody = Object.keys(PLAYS).find((play) => played.every((one) => one.play !== play))!;
