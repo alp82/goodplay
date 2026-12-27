@@ -13,10 +13,14 @@ interface Props {
 /** So far down the first covers are out of sight, and whoever chose something else wants to see them. */
 const READ_ON = 240;
 
+/** What hangs there is kept back, because it isn't for the computer that somebody has chosen. */
+const HIDDEN = '[data-pc="waits"], html[data-pc] :not([data-pc="here"])';
+
 /** Games in the same place, for something else that was asked for. Covers that stay travel to their new places. Only a class sees the page right before it changes. */
 export class Hung extends Component<Props> {
   override getSnapshotBeforeUpdate(before: Props): Before | null {
-    return before.hungFor === this.props.hungFor || !this.props.root.current ? null : readWall(this.props.root.current);
+    const root = this.props.root.current;
+    return before.hungFor === this.props.hungFor || !root || root.matches(HIDDEN) ? null : readWall(root);
   }
   override componentDidUpdate(_props: Props, _state: unknown, before: Before | null) {
     if (!before || !this.props.root.current) return;

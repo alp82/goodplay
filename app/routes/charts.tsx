@@ -1,8 +1,11 @@
+import { Early } from "../computer/early";
 import { Results } from "../computer/lazy-results";
+import { useOwn } from "../computer/own.ts";
 import { useComputer } from "../computer/store.ts";
 import { type ReactNode, useRef } from "react";
 import { Link, type ShouldRevalidateFunctionArgs, useNavigation, useNavigationType } from "react-router";
 import { type CatalogQuery, changed, PAGE_SIZE, withoutWord, withSide } from "../../core/catalog/query.ts";
+import type { FoundPage } from "../../core/find/index.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { CHARTS, ordersFor } from "../charts/address.ts";
 import { readCharts } from "../charts/charts.server.ts";
@@ -60,15 +63,21 @@ function coversOf(veil: ReturnType<typeof useVeil>) {
   };
 }
 
+type IsShut = ReturnType<typeof coversOf>["isShut"];
+const isFirstShut = ([first]: GameCard[], isShut: IsShut) => first !== undefined && isShut?.(first);
+const openOf = (games: GameCard[], isShut: IsShut) => (isShut ? games.filter((game) => !isShut(game)) : games);
+
 export default function Charts({ loaderData }: Route.ComponentProps) {
-  const { found, options, years, scene, feels } = loaderData;
+  const { found, options, feels } = loaderData;
   const pc = useComputer();
   const side = useSide();
   const query = { ...loaderData.query, side };
   const wish = useWish(query, CHARTS);
   const isBack = useNavigationType() === "POP";
-  const isBusy = useNavigation().state === "loading";
   const hungFor = CHARTS.write({ ...query, page: 1 });
+  const own = useOwn(pc, { path: CHARTS.write(query), hungFor, isBack });
+  const { years, scene, count, others, found: shown } = own.around ?? loaderData;
+  const isBusy = useNavigation().state === "loading";
   const more = useMore(hungFor, { page: query.page, pageCount: found.pageCount });
   const root = useRef<HTMLDivElement>(null);
   const title = plain(loaderData.title);
@@ -100,23 +109,25 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
     <main id="content" data-place="Top games" className="charts">
       <PageHead title={title} description={listDescription(title, side)} path={first ? plainPath(query) : null} />
       <CanFly />
-      <Hung root={root} hungFor={hungFor} isBack={isBack}>
-        <div ref={root} className="charts-room">
-          <Behind scene={first && veil?.isShut(first.id) ? null : scene} />
+      <Early />
+      <Hung root={root} hungFor={own.hungFor} isBack={isBack}>
+        <div ref={root} className="charts-room" data-pc={own.state}>
+          <Behind scene={own.state === "waits" || isFirstShut(shown.games, isShut) ? null : scene} />
           <header className="charts-head">
             <Title parts={loaderData.title} without={(slug) => to({ words: withoutWord(wish.query.words, slug) })} />
-            <Found data={loaderData} query={query} />
+            <Found data={{ found: shown, count, others, options, feels }} query={query} />
             {veil && <SpoilerEye isAll={veil.isAll} onPress={() => seeAll(!veil.isAll)} />}
             <div className="charts-tools">
               <nav aria-label="Order">
                 {ordersFor(wish.query).map(([sort, name]) => <Link key={sort} to={to({ sort })} aria-current={sort === wish.query.sort || undefined} preventScrollReset data-stop="">{name}</Link>)}
               </nav>
               <SideSwitch onPick={() => noteHand(false)} />
-              <PickOne games={isShut ? found.games.filter((game) => !isShut(game)) : found.games} />
+              <PickOne games={openOf(shown.games, isShut)} />
             </div>
           </header>
-          <Years years={years} at={wish.query.from !== null && wish.query.from === wish.query.to ? wish.query.from : null} isAll={wish.query.from === null && wish.query.to === null} isShut={(id) => veil?.isShut(id) ?? false} to={(year) => to({ from: year, to: year })} />
-          {pc ? <Results pc={pc} query={query} isShut={isShut} veil={veiled} nobody={nobody} /> : <section data-one-row="" aria-label="Results" aria-busy={isBusy}>
+          <Years years={years} at={wish.query.from !== null && wish.query.from === wish.query.to ? wish.query.from : null} isAll={wish.query.from === null && wish.query.to === null} isShut={(id) => veil?.isShut(id) ?? false} pc={own.name} to={(year) => to({ from: year, to: year })} />
+          {pc && <Results pc={pc} path={CHARTS.write(query)} held={own.held} hold={own.hold} isShut={isShut} veil={veiled} nobody={nobody} />}
+          {!own.held && <section className="charts-usual" data-one-row="" aria-label="Results" aria-busy={isBusy}>
             {onPodium > 0 && first && <Podium games={found.games.slice(0, onPodium)} side={side} isShut={isShut} veil={veiled} />}
             {wallOf(found.games.slice(onPodium), "charts", isInOrder ? (query.page - 1) * PAGE_SIZE + onPodium + 1 : null)}
             {more.pages.map((games, at) => wallOf(games, `charts-${at}`, isInOrder ? (query.page + at) * PAGE_SIZE + 1 : null))}
@@ -128,14 +139,16 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
           </section>}
         </div>
       </Hung>
-      <Line found={found} text={query.text} wish={wish} options={options} feels={feels} address={CHARTS} />
+      <Line found={{ ...found, without: shown.without }} text={query.text} wish={wish} options={options} feels={feels} address={CHARTS} />
       <Credits />
     </main>
   );
 }
 
+type AroundList = Pick<Route.ComponentProps["loaderData"], "count" | "others" | "options" | "feels"> & { found: Pick<FoundPage, "total" | "hasMoreThanTotal" | "without"> };
+
 /** How many games are all of that, and what could be let go when none is. */
-function Found({ data: { found, count, others, options, feels }, query }: { data: Route.ComponentProps["loaderData"]; query: CatalogQuery }) {
+function Found({ data: { found, count, others, options, feels }, query }: { data: AroundList; query: CatalogQuery }) {
   return (
     <p>
       <output>{found.without ? "Nothing is all of that." : `${many(count.count, count.isMore)} ${count.count === 1 ? "game" : "games"}`}</output>{" "}

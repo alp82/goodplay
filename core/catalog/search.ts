@@ -131,14 +131,15 @@ export interface FindOptions extends Beside {
   meant?: Meant | null;
 }
 
-export async function findGames(sql: Database, query: CatalogQuery, today = new Date(), { withPlaces = false, meant = null, computer, ...beside }: FindOptions = {}): Promise<CatalogPage> {
+export async function findGames(sql: Database, query: CatalogQuery, today = new Date(), { withPlaces = false, meant = null, computer, forPc = !!computer, ...others }: FindOptions = {}): Promise<CatalogPage> {
+  const beside = { ...others, forPc };
   const filter = await readFilters(sql, query.text ? { ...query, erotic: true } : query, beside, today);
   if (filter.mostGames === 0) return EMPTY;
   const groups = computer ? await groupByComputer(sql, computer) : undefined;
   const offset = (query.page - 1) * PAGE_SIZE;
   const found = query.text
     ? await findByText(sql, query, filter, { offset, withPlaces, meant, groups })
-    : await browse(sql, ORDER[query.sort === "relevance" ? "popular" : query.sort](sql, query.side), filter, { offset, withPlaces, groups, isWhole: !beside.within && beside.scored === undefined && isWholeList(query) });
+    : await browse(sql, ORDER[query.sort === "relevance" ? "popular" : query.sort](sql, query.side), filter, { offset, withPlaces, groups, isWhole: !forPc && !beside.within && beside.scored === undefined && isWholeList(query) });
   const total = Math.min(found.total, COUNT_LIMIT);
   return {
     games: found.games,

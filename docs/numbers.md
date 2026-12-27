@@ -1286,6 +1286,18 @@ The limits of lint stand in `.oxlintrc.json`, and [verify.md](verify.md#when-it-
 
 ## Computer needs
 
+### `core/igdb/terms.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PC_PLATFORMS` | 6, 14, 3, 13, 82, 161, 162, 163, 385 | IGDB's numbers for Windows, Mac, Linux, DOS, a browser, and the headsets that hang on a PC. With a computer Top games has 258,843 of 339,638 games, and 53,368 of those have no known platform | computer-only |
+
+### `app/computer/early.tsx`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LONGEST` | 8_000 | Milliseconds until a page shows itself as the server made it, when no games for the computer came. No answer takes longer | nobody |
+
 ### `core/computer/scale.ts`
 
 | Name | Value | Why | Held by |

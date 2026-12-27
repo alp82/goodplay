@@ -1,5 +1,5 @@
 import type { Request } from "@playwright/test";
-import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
+import { covers, expect, holdBack, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 const geometry = (page: Page) => page.getByRole("dialog").evaluate((panel) =>
   [panel, ...panel.querySelectorAll("input, label, button:not([role=option]), svg, h2")].map((element) => {
@@ -48,18 +48,22 @@ async function haveComputer(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Gaming PC", exact: true }).click();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByRole("button", { name: /Change computer/ })).toBeVisible();
+  // The usual list stays until the one for this computer is there.
+  await expect(page.locator('.charts-room[data-pc="here"]')).toBeVisible();
   await still(page);
 }
 const scrolled = (page: Page) => page.evaluate(() => scrollY);
+/** "Kart Kobolds" of the made-up catalog. */
+const CONSOLE_ONLY = 16;
 /** So many games hang there before anybody reads on. The made-up catalog has some more. */
 const FIRST = 24;
 /** Scrolls until as many games hang there as the page says that it has. */
-async function readToTheEnd(page: Page): Promise<void> {
+async function readToTheEnd(page: Page, atLeast: number): Promise<void> {
   const all = Number((await page.locator(".charts-head output").textContent())!.replaceAll(/\D/g, ""));
-  expect(all).toBeGreaterThan(FIRST);
+  expect(all).toBeGreaterThan(atLeast);
   await expect(async () => {
     await covers(page).last().scrollIntoViewIfNeeded();
-    expect(await covers(page).count()).toBe(all);
+    expect(await covers(page).or(page.locator(".podium li")).count()).toBe(all);
   }).toPass({ timeout: 20_000 });
   await still(page);
 }
@@ -72,15 +76,51 @@ journey("whoever forgets their computer after a reload can still read on", ["cha
   await page.getByRole("button", { name: "Forget computer" }).click();
   await expect(page.getByRole("button", { name: "Computer", exact: true })).toBeVisible();
   await still(page);
-  await readToTheEnd(page);
+  await readToTheEnd(page, FIRST);
 });
 
-/** Down to the second batch and into a game there. */
-async function openFarDown(page: Page): Promise<{ id: string; down: number; games: number }> {
-  await open(page, "/top-games?sort=name");
+journey("with a computer nothing on the page is for consoles only, not even while it opens", ["charts"], async ({ page }) => {
+  await open(page, "/top-games?sort=popular");
+  const head = page.locator(".charts-head output");
+  const games = () => page.locator(".charts [data-game]").evaluateAll((all) => all.map((one) => Number((one as HTMLElement).dataset.game)));
+  const years = page.getByRole("navigation", { name: "Years" });
+  /** The covers of the years and the picture behind the page. */
+  const pictures = () => page.locator(".years img, .behind:not([data-leaves]) img").evaluateAll((all) => all.map((one) => new URL((one as HTMLImageElement).src).pathname));
+  const usual = { count: await head.textContent(), games: await games(), pictures: await pictures() };
+  expect(usual.games).toContain(CONSOLE_ONLY);
   await haveComputer(page);
-  await readToTheEnd(page);
-  const cover = covers(page).nth(FIRST + 1);
+  await expect(head).not.toHaveText(usual.count!);
+  const own = { count: await head.textContent(), games: await games(), pictures: await pictures() };
+  expect(own.games).not.toContain(CONSOLE_ONLY);
+  expect(own.games.length).toBeGreaterThan(5);
+  expect(own.pictures).not.toEqual(usual.pictures);
+
+  const letGo = await holdBack(page, /\/computer\/top-games/);
+  await page.reload();
+  const place = await page.locator(".podium").boundingBox();
+  await expect(page.getByRole("button", { name: /Change computer/ })).toBeVisible();
+  await shows(page, "The most popular games");
+  for (const part of [head, years, page.locator(".charts-usual .podium")]) await expect(part).toBeHidden();
+  await expect(page.locator(".behind")).toHaveCount(0);
+  await letGo();
+  await expect(head).toBeVisible();
+  await expect(years).toBeVisible();
+  await still(page);
+  expect({ count: await head.textContent(), games: await games(), pictures: await pictures() }).toEqual(own);
+  expect((await page.locator(".podium").boundingBox())!.y).toBe(place!.y);
+
+  await page.getByRole("button", { name: /Change computer/ }).click();
+  await page.getByRole("button", { name: "Forget computer" }).click();
+  await still(page);
+  expect({ count: await head.textContent(), games: await games(), pictures: await pictures() }).toEqual(usual);
+});
+
+/** Down to the games without a complete score, which come as a batch of their own, and into one there. */
+async function openFarDown(page: Page): Promise<{ id: string; down: number; games: number }> {
+  await open(page, "/top-games");
+  await haveComputer(page);
+  await readToTheEnd(page, 1);
+  const cover = page.locator(".charts-rest ~ .wall .brick:not([inert])").nth(1);
   await cover.scrollIntoViewIfNeeded();
   await still(page);
   const [id, down, games] = [(await cover.getAttribute("data-game"))!, await scrolled(page), await covers(page).count()];
@@ -90,7 +130,7 @@ async function openFarDown(page: Page): Promise<{ id: string; down: number; game
   return { id, down, games };
 }
 async function isWhereItWas(page: Page, { id, down, games }: { id: string; down: number; games: number }): Promise<void> {
-  await expect(page).toHaveURL(/\/top-games\?sort=name$/);
+  await expect(page).toHaveURL(/\/top-games$/);
   await expect(page.locator(`.brick[data-game="${id}"]`)).toBeInViewport();
   await expect.poll(async () => Math.abs((await scrolled(page)) - down)).toBeLessThan(40);
   expect(await covers(page).count()).toBe(games);
