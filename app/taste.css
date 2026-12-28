@@ -706,34 +706,6 @@ fieldset {
   align-items: center;
   gap: 10px;
 }
-.steam-list h2 svg {
-  display: inline-block;
-  width: 0.88em;
-  vertical-align: -0.07em;
-}
-.steam-list .hours {
-  pointer-events: none;
-  z-index: 1;
-}
-.steam-details {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-.steam-details p {
-  color: var(--ink-2);
-  font-size: 0.875rem;
-}
-.steam-details time {
-  white-space: nowrap;
-}
-.steam-details .pill {
-  padding: 0 15px;
-  font-size: 0.875rem;
-}
 @media (max-width: 1040px) {
   .own > .list-actions {
     grid-column: 1 / -1;

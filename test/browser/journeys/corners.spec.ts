@@ -155,7 +155,8 @@ journey("a game that somebody only plays has its list, and stays there until the
   await pressSign(page, "loved");
   await expect(lists, "It keeps its place under the hand").toHaveText(["Playing 1"]);
   await page.mouse.move(640, 20);
-  await expect(lists).toHaveText(["You loved 1"]);
+  await still(page);
+  await expect(lists).toHaveText(["Playing 1"]);
   await page.getByRole("button", { name: "Rate more games" }).click();
   await shows(page, "What have you loved?");
   await page.goBack();
@@ -202,6 +203,9 @@ journey("a game that was once called played keeps its sign until that is taken b
   await pressSign(page, "stopped");
   expect((await ownWords(page)).toSorted()).toEqual(["played", "stopped"]);
   await page.mouse.move(640, 20);
+  await still(page);
+  await expect(lists).toHaveText(["Played 2"]);
+  await page.reload();
   await expect(lists).toHaveText(["Played 1", "Stopped 1"]);
 
   await cover.click({ position: { x: 40, y: 40 } });

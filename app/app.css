@@ -3143,6 +3143,8 @@ summary {
     white-space: normal;
     &:lang(de) {
       font-stretch: 73%;
+      /* It gets no narrower than 75%, and without this two of the words touch in Firefox and WebKit. */
+      letter-spacing: -0.01em;
     }
   }
   .site-header nav a,

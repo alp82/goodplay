@@ -110,7 +110,7 @@ function wallOf(round: Round, tower: Tower, g: number): Wall {
   const [across, down] = [tile * (1 + GAP), tile / 0.75 + tile * GAP];
   const rolls = known ? Math.min(tile * 2, Math.abs(known.wheel.speed) * 0.0167 * across) * full : 0;
   return {
-    ...tower, g, games: known?.games ?? round.games(own), loop, isMoon: round.guest?.k === own, across, down, reach: half - tile / 2, roll: (known?.wheel.at ?? 0) * full,
+    ...tower, g, games: known?.games ?? round.ranked(own), loop, isMoon: round.guest?.k === own, across, down, reach: half - tile / 2, roll: (known?.wheel.at ?? 0) * full,
     look: { ...tower.look, blur: round.moved + rolls },
   };
 }
@@ -145,9 +145,16 @@ function drawWide(round: Round, tower: Tower, g: number): void {
 /** How far a column is from the middle, if it had all the room that it wants. */
 const wishOf = ({ loop, roll, across }: Wall, c: number, full: number) => (loop.from(c, roll) - loop.middle * full) * across;
 
+/** A game follows its cover even if it stands further down the wall. */
+function slotOf(round: Round, wall: Wall, index: number) {
+  const game = wall.games[index];
+  if (game === undefined) return undefined;
+  return TOWER[wall.isMoon ? index : round.games(wall.own).indexOf(game)];
+}
+
 function placeOf(round: Round, wall: Wall, { c, far, side, line, index }: { c: number; far: number; side: number; line: number; index: number }): Point & { w: number; seen: number } {
   const { tower: { full, tile }, look: { s } } = round;
-  const { g, games, size, loop, across, down, reach } = wall;
+  const { g, size, loop, across, down, reach } = wall;
   const { rows, above } = loop;
   const wish = wishOf(wall, c, full);
   const isMore = line >= rows;
@@ -166,13 +173,14 @@ function placeOf(round: Round, wall: Wall, { c, far, side, line, index }: { c: n
   }
   if (g === 1) return place;
   // All others come out from behind those of the narrow tower.
-  const slot = !isMore && index < Math.min(TOWER.length, games.length) ? TOWER[index] : undefined;
+  const slot = isMore ? undefined : slotOf(round, wall, index);
   const from = slot ?? { x: 0.2 * clamp(c, -1, 1), y: line === 0 ? 0.1 : line === 1 ? 1.16 : 1.73, w: line === 0 ? 0.6 : 0.38 };
   const [x0, y0, w0] = [from.x * size, from.y * size + (from.w * size) / 1.5 + 4 * s, from.w * size];
   [place.x, place.y, place.w] = [x0 + (place.x - x0) * g, y0 + (place.y - y0) * g, w0 + (place.w - w0) * g];
   if (slot) return place;
+  if (index < TOWER.length && !wall.isMoon) return { ...place, seen: place.seen * smooth(0.35, 0.85, g) };
   if (far === 0) return { ...place, seen: place.seen * smooth(0, 0.03, g) };
-  const before = TOWER[loop.nth(c - side, line) ?? -1];
+  const before = slotOf(round, wall, loop.nth(c - side, line) ?? -1);
   const start = (before?.x ?? 0.2 * clamp(c - side, -1, 1)) * size;
   const free = Math.abs(place.x - (start + (clamp(wish - side * across, -reach, reach) - start) * g)) / place.w;
   return { ...place, seen: place.seen * smooth(0.76, 1 + 0.8 * GAP, free) };

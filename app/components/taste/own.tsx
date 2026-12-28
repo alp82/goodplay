@@ -26,7 +26,7 @@ import { BESIDE, Wall } from "../wall";
 import { Failed } from "./failed";
 import { FirstOnes } from "./first-ones";
 import { LovedOnes, OwnPortrait } from "./portrait";
-import { useHung, YourGames } from "./your-games";
+import { YourGames } from "./your-games";
 import * as say from "../../texts/taste.tsx";
 import * as frameSay from "../../texts/frame.tsx";
 import * as steamSay from "../../texts/steam.tsx";
@@ -138,6 +138,8 @@ function OwnWall({ games, name, hungFor, first }: { games: OwnGame[]; name: stri
 }
 
 interface OwnProps {
+  shown: TasteForm;
+  regroup: () => void;
   children: ReactNode;
   asked: () => { place: Place; side: Side };
   pathOf: (place: Place, side: Side) => string;
@@ -150,7 +152,7 @@ interface OwnProps {
 /** Further down than this, other games begin at their first row again. */
 const STILL_AT_THE_TOP = 200;
 
-export default function Own({ form, place, platforms, onRate, asked, pathOf, children }: OwnProps) {
+export default function Own({ shown: said, regroup, form, place, platforms, onRate, asked, pathOf, children }: OwnProps) {
   const navigate = useNavigate();
   const side = useSide();
 
@@ -165,7 +167,6 @@ export default function Own({ form, place, platforms, onRate, asked, pathOf, chi
   if (JSON.stringify(hungFor.traits) !== traits) setHungFor(form);
   const changed = hasChanges(changesBetween(hungFor, form, 1, 0));
   const answer = useAnswer("games", hungFor, { search, kind });
-  const said = useHung(form);
   const wanted = wantedIn(said);
   const go = (to: Partial<Place>) => {
     noteHand(isByHand());
@@ -202,7 +203,7 @@ export default function Own({ form, place, platforms, onRate, asked, pathOf, chi
         <GamesForYou key={search} games={data.games} hungFor={answer.asked ?? ""} waiting={answer.waiting} missing={ENOUGH_LOVED - data.portrait.loved} onRate={onRate} onWiden={search ? () => go({ among: ANY_GAME, kind: null }) : undefined} />
       )}
       {view === "want" && wanted.length === 0 ? <EmptySpot><h2>{say.nothingSaved}</h2></EmptySpot> : view !== "games" && (
-        <YourGames bring={null} form={said} wanted={view === "want" ? wanted : undefined} portrait={data?.portrait} onRate={onRate} />
+        <YourGames key={view} regroup={regroup} bring={null} form={said} wanted={view === "want" ? wanted : undefined} portrait={data?.portrait} onRate={onRate} />
       )}
       <FirstOnes beside={view} from={data} form={said} to={pathOf({ view: "games", among, kind: null }, side)} />
       <div className="hang-anew" data-shown={(view === "games" && changed) || undefined} inert={!(view === "games" && changed)}>

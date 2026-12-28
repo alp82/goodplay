@@ -86,6 +86,8 @@ The line on ["All games"](look.md#the-line-on-the-planet) reads its words with t
 
 Then what a game is about counts more than how well known it is, and the first 24 are all of another series. For two or three words the weakest one counts as much as all of them together ([`common.ts`](../core/word-planet/common.ts)).
 
+**The small towers can show different games side by side.** [The tower choices](../core/word-planet/towers.ts) use the fit already saved for each game and word. The neighbours depend on which words still have games after filtering. Only the first ten games compete, and the complete ranking stays on the wall.
+
 **With a computer the same games come in four turns:** runs well, just about, unknown and probably too demanding (`turnsFor` in [`computer.ts`](../core/catalog/computer.ts)). Each turn keeps the order of the word, and what there is for no computer is gone. Nothing of that changes how well a game fits.
 
 **A wall hangs up the games that the line counts, and no others**: those that have every word, that a filter leaves, and that the lists show. "Archery" and "seen over a table" have five games in common, so five hang there. Until December 2026 games with only a little of a word came along where there were few, and 32 hung beside "5 games". "Top games" and the number beside each word say the same ([`keeper.ts`](../core/word-planet/keeper.ts)). Of more than 240 the best 240 hang there.

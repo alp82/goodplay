@@ -73,6 +73,8 @@ journey("the switcher follows what was just chosen on the page", ["charts"], asy
   await open(page, "/top-games");
   await page.getByRole("link", { name: "Newest", exact: true }).click();
   await expect(page).toHaveURL(/\/top-games\?sort=newest$/);
+  // The address comes a moment before the page, and the page shuts the menu that was about the one before.
+  await shows(page, "The newest games");
   await switcher(page).click();
   await language(page, "Deutsch").click();
   await expect(page).toHaveURL(/\/de\/top-games\?sort=newest$/);

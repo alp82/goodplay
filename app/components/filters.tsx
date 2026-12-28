@@ -173,7 +173,7 @@ interface PillProps {
   children: ReactNode;
 }
 
-function Pill({ name, id = name, label, value, shown, usual = "", onChange, onKeyDown, children }: PillProps) {
+export function Pill({ name, id = name, label, value, shown, usual = "", onChange, onKeyDown, children }: PillProps) {
   // The choice shows at once. When the page follows, or someone goes back, the URL decides again.
   const [chosen, setChosen] = useState<{ value: string; shown: string; from: string | null } | null>(null);
   if (chosen && chosen.from !== value) setChosen(null);
@@ -203,21 +203,22 @@ function Pill({ name, id = name, label, value, shown, usual = "", onChange, onKe
   );
 }
 
+export const placePanel = ({ currentTarget }: ToggleEvent<HTMLDivElement>) => {
+  const { left, top, bottom } = (currentTarget.previousElementSibling as Element).getBoundingClientRect();
+  const below = innerHeight - bottom;
+  // It opens to the side with more room.
+  const up = top > below ? 1 : 0;
+  currentTarget.style.cssText = `--left:${left}px;--top:${scrollY + (up ? top : bottom)}px;--up:${up};--room:${up ? top : below}px`;
+};
+
 function Panel({ id, title, active, children }: { id: string; title: string; active: boolean; children: ReactNode }) {
-  const place = ({ currentTarget }: ToggleEvent<HTMLDivElement>) => {
-    const { left, top, bottom } = (currentTarget.previousElementSibling as Element).getBoundingClientRect();
-    const below = innerHeight - bottom;
-    // It opens to the side with more room.
-    const up = top > below ? 1 : 0;
-    currentTarget.style.cssText = `--left:${left}px;--top:${scrollY + (up ? top : bottom)}px;--up:${up};--room:${up ? top : below}px`;
-  };
   return (
     <>
       <button id={id} type="button" className="pill" popoverTarget={`${id}-panel`} data-active={active || undefined}>
         {title}
         <Icon name="down" />
       </button>
-      <div id={`${id}-panel`} popover="auto" className="panel" onBeforeToggle={place}>
+      <div id={`${id}-panel`} popover="auto" className="panel" onBeforeToggle={placePanel}>
         {children}
         <button type="submit" className="button">
           {say.showGames}
