@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 // Only the type: with the program behind it, every run of verify would start later.
 import type { Seen } from "../test/browser/support/reporter.ts";
 import { SCRATCH } from "./files.ts";
@@ -20,18 +20,45 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export async function look({ looks, build: isBuilt, share }: Plan): Promise<Tested> {
   const missing = await missingBrowsers(share ? [share.browser] : BROWSERS);
   if (missing) return failed(missing);
-  const report = join(SCRATCH, `looks-${process.pid}.json`);
+  const report = join(SCRATCH, `looks-${process.pid}-${Date.now()}.json`);
   mkdirSync(SCRATCH, { recursive: true });
   // Playwright holds this against the file, the name and the tags of each test, such as "@game".
   const some = looks.map(({ name }) => (name.includes("/") ? escaped(name.replace(/^test\/browser\//, "")) : `@${escaped(name)}(?![\\w-])`));
   const args = ["test", ...(looks[0]!.name === EVERYTHING ? [] : ["--grep", some.join("|")]), ...(share ? only(share) : [])];
+  // Keep the build, databases and workers together. A local run has time for all three engines.
+  const limit = share ? LIMIT : LIMIT * BROWSERS.length;
   const asked = Date.now();
-  const { out, seconds, late } = await runBig(bin("playwright"), args, { limit: LIMIT, env: { GOODPLAY_REPORT: report, ...(isBuilt && { GOODPLAY_BUILT: FOLDER }) } });
-  if (!existsSync(report)) return failed(late ? `No end after ${LIMIT} s: a page hangs, or there is more to look at than this computer can do in that time` : out.trim().split("\n").slice(-MOST_FAULTS).join("\n    "), seconds);
-  const { faults, count, slow, leftOut, started } = JSON.parse(readFileSync(report, "utf8")) as Seen;
-  rmSync(report);
+  const result = await runBig(bin("playwright"), args, { limit, env: { GOODPLAY_REPORT: report, ...(isBuilt && { GOODPLAY_BUILT: FOLDER }) } });
+  const { out, seconds, code } = result;
+  const late = result.late || code === 124;
+  const why = late ? `No end after ${limit} s` : `Playwright stopped (exit ${code})`;
+  if (!existsSync(report)) return failed([why, ...out.trim().split("\n").slice(-MOST_FAULTS)].join("\n    "), seconds);
+  const seen = JSON.parse(readFileSync(report, "utf8")) as Seen;
+  finish(seen, report, { late, why, code });
+  const { faults, count, slow, leftOut, started } = seen;
   const waited = Math.max(0, started - asked) / 1000;
   return { faults: faults.length > MOST_FAULTS ? [...faults.slice(0, MOST_FAULTS), `and ${faults.length - MOST_FAULTS} more`] : faults, count, slow, leftOut, waited, seconds: seconds - waited };
+}
+
+function finish(seen: Seen, report: string, { late, why, code }: { late: boolean; why: string; code: number }): void {
+  const steps = report + ".steps";
+  if (existsSync(steps)) {
+    const lines = readFileSync(steps, "utf8").split("\n").slice(0, -1);
+    for (const line of lines) {
+      const [id = "", ...state] = line.split(" ");
+      seen.looks[id]!.state = state.join(" ");
+    }
+    rmSync(steps);
+  }
+  if (!late && seen.status === "passed" && code === 0) {
+    rmSync(report);
+    return;
+  }
+  writeFileSync(report, JSON.stringify(seen, null, 2));
+  const counts = new Map<string, number>();
+  for (const { state } of Object.values(seen.looks)) counts.set(state, (counts.get(state) ?? 0) + 1);
+  const summary = [...counts].map(([state, number]) => `${number} ${state}`).join(", ");
+  seen.faults.unshift(`${why}: ${summary}. Each look and its result: ${relative(process.cwd(), report)}`);
 }
 
 const only = ({ browser, number, of }: Share) => [`--project=${browser}`, `--shard=${number}/${of}`];
