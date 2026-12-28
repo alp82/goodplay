@@ -53,6 +53,15 @@ journey("words are chosen by looking and pressing, several at once, and each is 
   expect(some).toBeLessThan(all);
   await expect(panel(page), "It stays open for the next one").toBeVisible();
 
+  await panel(page).getByRole("button", { expanded: true }).click();
+  const overlap = await panel(page).evaluate((region) => {
+    const areas = region.querySelector(".words-areas")!;
+    areas.scrollTop = areas.scrollHeight;
+    const top = region.querySelector(".words-chosen")!.getBoundingClientRect().top;
+    return [...areas.querySelectorAll("button")].filter((button) => button.getBoundingClientRect().bottom > top + 1).map((button) => button.textContent);
+  });
+  expect(overlap, "Even the last groups fit above the chosen words and game count").toEqual([]);
+
   const calm = await openGroup(page, "calm");
   const left = Number((await inPanel(page, calm).locator("small").textContent())!.replaceAll(/\D/g, ""));
   await inPanel(page, calm).click();
