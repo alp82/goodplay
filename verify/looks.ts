@@ -11,6 +11,14 @@ import { FOLDER } from "./weight.ts";
 
 /** Each look ends by itself after a minute and a half. A part that needs nearly half of this on GitHub is cut into more, in parts.ts, so that a slow computer never looks like a page that hangs. */
 const LIMIT = 600;
+export const FULL_LIMIT = LIMIT * BROWSERS.length;
+
+/** Discover the current count without launching browsers, servers or a database. */
+export async function listLooks(): Promise<string | null> {
+  const { code, out } = await run(bin("playwright"), ["test", "--list", "--reporter=list"]);
+  const total = /^Total: (\d+) tests? in /m.exec(out);
+  return code === 0 && total ? total[1]! : null;
+}
 const MOST_FAULTS = 15;
 
 const failed = (fault: string, seconds = 0): Tested => ({ faults: [fault], count: 0, seconds, waited: 0, slow: [] });
@@ -26,7 +34,7 @@ export async function look({ looks, build: isBuilt, share }: Plan): Promise<Test
   const some = looks.map(({ name }) => (name.includes("/") ? escaped(name.replace(/^test\/browser\//, "")) : `@${escaped(name)}(?![\\w-])`));
   const args = ["test", ...(looks[0]!.name === EVERYTHING ? [] : ["--grep", some.join("|")]), ...(share ? only(share) : [])];
   // Keep the build, databases and workers together. A local run has time for all three engines.
-  const limit = share ? LIMIT : LIMIT * BROWSERS.length;
+  const limit = !share && looks[0]!.name === EVERYTHING ? FULL_LIMIT : LIMIT;
   const asked = Date.now();
   const result = await runBig(bin("playwright"), args, { limit, env: { GOODPLAY_REPORT: report, ...(isBuilt && { GOODPLAY_BUILT: FOLDER }) } });
   const { out, seconds, code } = result;

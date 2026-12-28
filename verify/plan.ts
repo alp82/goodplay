@@ -12,6 +12,8 @@ export interface Plan {
   looks: { name: string; why: string }[];
   /** Nothing but these looks, because other computers do the rest. */
   share?: Share;
+  /** Only a change that would open every page leaves the browsers to GitHub. */
+  deferred?: boolean;
 }
 export const EVERYTHING = "every page";
 
@@ -76,6 +78,11 @@ export function planFor(changed: string[], base: string): Plan {
     tests,
     looks: looksFor(changed, reached),
   };
+}
+
+export function planForLocal(changed: string[], base: string): Plan {
+  const plan = planFor(changed, base);
+  return plan.looks[0]?.name === EVERYTHING ? { ...plan, types: true, build: true, looks: [], deferred: true } : plan;
 }
 
 export const planForAll = (why = "everything"): Plan => ({ lint: allFiles(), types: true, build: true, tests: allFiles().filter(isTest).map((file) => ({ file, why })), looks: [{ name: EVERYTHING, why }] });

@@ -5,8 +5,8 @@ import { feel } from "./guards/feel.ts";
 import { guides } from "./guards/docs.ts";
 import { languages } from "./guards/languages.ts";
 import { lint } from "./lint.ts";
-import { look } from "./looks.ts";
-import { EVERYTHING, type Plan, planFor, planForAll, planForPart } from "./plan.ts";
+import { FULL_LIMIT, listLooks, look } from "./looks.ts";
+import { EVERYTHING, type Plan, planForLocal, planForAll, planForPart } from "./plan.ts";
 import { ownSettings } from "./guards/own-settings.ts";
 import { PARTS } from "./parts.ts";
 import { parts } from "./guards/parts.ts";
@@ -145,21 +145,29 @@ async function main(args: string[]): Promise<number> {
     console.log(problem);
     return 2;
   }
+  const part = valueOf(args, "--part=");
   const isAll = args.includes("--all");
   const isList = args.includes("--list");
   // Everything at once is a big job from its first moment on.
   if (isAll && !isList && mustQueue) {
     console.log("verify: waits for one of the computer's places for big jobs");
-    const { code, out } = await runBig(process.execPath, [import.meta.filename, ...args], { limit: 900 });
+    const { code, out } = await runBig(process.execPath, [import.meta.filename, ...args], { limit: part ? 900 : 900 + FULL_LIMIT });
     console.log(out.trim());
     return code;
   }
   const start = performance.now();
   const base = baseOf(valueOf(args, "--base="));
   const changed = changedSince(base);
-  const part = valueOf(args, "--part=");
-  const plan = part ? planForPart(part) : isAll ? planForAll() : planFor(changed, base);
+  const plan = part ? planForPart(part) : isAll ? planForAll() : planForLocal(changed, base);
   console.log(`verify: ${part ? `the part ${part} of everything` : isAll ? "everything" : count(changed.length, "file differs", "files differ")} from ${git("log", "-1", "--format=%h %s", base)?.slice(0, 70)}`);
+  if (plan.deferred) {
+    const total = await listLooks();
+    if (!total) {
+      console.log("verify: FAILED to count browser looks. Run `npx playwright test --list --reporter=list` for details.");
+      return 1;
+    }
+    console.log(`  SKIPPED browser  ${total} looks left to GitHub. Run them here with npm run verify -- --all`);
+  }
   if (isList) {
     show(plan);
     return 0;

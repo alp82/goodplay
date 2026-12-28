@@ -6,7 +6,7 @@
 npm run verify                    # what differs from main, committed or not, and what builds on it
 npm run verify -- --base=HEAD     # only what isn't committed yet
 npm run verify -- --list          # what would run and why, without running it
-npm run verify -- --all           # everything. Run it on main before a push
+npm run verify -- --all           # everything here, including all browser looks
 npm run verify -- --all --part=code # one of the parts that GitHub checks at the same time
 ```
 
@@ -21,7 +21,9 @@ A small change takes 5 to 20 seconds. More than twelve test files and all browse
 | types | The whole project, when code changed |
 | build | How much each page weighs, in English and in German, and that none sends a text of the other language, when a page builds on the change. It builds into a folder of its own, so a site that runs from `builds/` goes on |
 | tests | Every test that imports or reads what you changed, over any number of steps, the nearest first |
-| browser | Every page that builds on the change, opened in a browser, and the journeys that go through it |
+| browser | The affected pages and journeys, unless the change reaches every page |
+
+When a change reaches every page, local `npm run verify` runs guards, lint, types, the build and the selected tests. It lists the browser looks without opening a browser and prints `SKIPPED browser` with the count left to GitHub. A local `verify: ok` then covers only the checks run here. Use `npm run verify -- --all` to include every look locally, or `npm run test:browser` for just the browsers. Explicit parts still run exactly their share.
 
 The quick rows and the twelve nearest test files come first. The other tests and the browsers wait until those are fine.
 
@@ -40,7 +42,7 @@ Whether `npm run new` still makes files that work shows with `--all`, and when `
 [`test/pages.ts`](../test/pages.ts) lists every page with each way that it can look, and [`test/browser/journeys/`](../test/browser/journeys/) has what people do on them. [A recipe](recipes/browser-test.md) says how to add one.
 
 ```sh
-npm run test:browser                              # everything, allow several minutes
+npm run test:browser                              # everything, about 16 minutes on a busy six-CPU slot
 npm run test:browser -- --grep @feel              # one page, and the journeys through it
 npm run test:browser -- journeys/feel --headed    # to watch it
 ```
@@ -67,7 +69,7 @@ Firefox draws [the planet](look.md#the-planet) only where there is a screen, als
 
 ## When the browser run stops early
 
-A local run shares one build and one set of test servers across the three browsers. They have 30 minutes together. A GitHub part has 10 minutes. Each look still has 90 seconds. Time in the queue is separate.
+A local run shares one build and one set of test servers across the three browsers. With `npm run verify -- --all` the browsers have 30 minutes together. A smaller local selection or a GitHub browser part has 10 minutes. Each look still has 90 seconds. Time in the queue is separate.
 
 If the run stops after the looks have been listed, verify fails and gives the counts and the path to a JSON report in `node_modules/.cache/verify/`. Under `looks`, each entry names the browser, file and look. A look marked `running` started but never gave a result. One marked `never ran` hadn't started. The report also keeps the faults and commands to run them again. Successful runs remove their reports.
 
