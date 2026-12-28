@@ -266,6 +266,12 @@ button.taste-tile:active {
     width: 100%;
     min-height: 46px;
     border-radius: 23px;
+    &:lang(de) {
+      padding-inline: 8px;
+      gap: 5px;
+      font-size: 0.875rem;
+      white-space: normal;
+    }
   }
   /* As narrow as it is, this wall still has the columns of a computer. */
   .own .wall[data-beside] {
