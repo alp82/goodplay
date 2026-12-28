@@ -49,10 +49,9 @@ export function Languages() {
     event.preventDefault();
     if (menu.current) shut(menu.current);
   };
-  const name = say.languageIs(NAMES[LANGUAGE]);
   return (
     <details className="languages" ref={menu}>
-      <summary className="door" aria-label={name} title={name}>{LANGUAGE.toUpperCase()}</summary>
+      <summary className="door" aria-label={say.languageIs(NAMES[LANGUAGE])}>{LANGUAGE.toUpperCase()}</summary>
       <ul>
         {LANGUAGES.map((language) => (
           <li key={language}>
