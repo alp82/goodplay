@@ -25,7 +25,13 @@ function ToOther({ children, language, className }: { children: ReactNode; langu
   return <a href={pathIn(language, pathname + search)} hrefLang={language} lang={language} className={className} onClick={note}>{children}</a>;
 }
 
-/** "Deutsch / English" at the end of every page. */
+/** Only the other language, for the small row where there is no room for both. */
+export function OtherLanguage() {
+  const other = LANGUAGE === "de" ? "en" : "de";
+  return <ToOther language={other}>{NAMES[other]}</ToOther>;
+}
+
+/** "Deutsch / English" in the footer. */
 export function LanguageSwitch() {
   return (
     <p className="end-languages">

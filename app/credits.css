@@ -77,6 +77,15 @@
   background: linear-gradient(transparent, rgb(20 13 28 / 0.5) 34%, rgb(20 13 28) calc(100% - var(--under-line) + 4px));
   pointer-events: none;
 }
+/* The long names need most of a laptop's window. */
+@media (max-width: 960px) {
+  .credits .long {
+    display: none;
+  }
+  .credits i {
+    text-transform: capitalize;
+  }
+}
 @media (max-width: 760px) {
   [data-planet] .credits {
     gap: clamp(0px, (100vw - 330px) * 0.1, 7px);
@@ -88,21 +97,26 @@
     min-width: 40px;
     padding-inline: 4px;
   }
-  .credits .long {
-    display: none;
-  }
   .credits :is([href$="/about"], .ours) {
     margin: 0;
   }
   .credits .ours a {
     font-size: 0;
   }
-  .credits i {
-    text-transform: capitalize;
+}
+/* So that seven names are one row, on the narrowest phone too. */
+@media (max-width: 560px) {
+  .credits a {
+    font-stretch: 88%;
   }
 }
-/* Six names and two signs, each as wide as a thumb needs, don't fit here. We owe the names. */
-@media (max-width: 451px) {
+@media (max-width: 374px) {
+  .credits a {
+    font-stretch: 78%;
+  }
+}
+/* Seven names and two signs, each as wide as a thumb needs, don't fit here. We owe the names. */
+@media (max-width: 479px) {
   .credits .ours {
     display: none;
   }

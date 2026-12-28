@@ -91,18 +91,37 @@ journey("the links at the end of a page are there when its light doesn't come", 
   await still(page);
 });
 
-journey("the row below a planet has our two links where they fit beside the credits", ["charts"], async ({ page }) => {
+for (const [address, other] of [["/top-games", "Deutsch"], ["/de/top-games", "English"]] as const) {
+  journey(`the row below a planet at ${address} has "${other}", and our two links where they fit beside the credits`, ["charts"], async ({ page }) => {
+    await open(page, address);
+    const row = page.locator(".credits");
+    for (const width of [320, 390, 479, 480, 561, 760, 761, 960, 961, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await still(page);
+      await expect(row.getByRole("link", { name: other, exact: true })).toBeVisible();
+      const boxes = await Promise.all((await row.locator("a:visible").all()).map(async (link) => (await link.boundingBox())!));
+      expect(boxes.length, `Links at ${width}`).toBe(width < 480 ? 7 : 9);
+      expect(boxes[0]!.x, `The first at ${width}`).toBeGreaterThanOrEqual(0);
+      expect(boxes.at(-1)!.x + boxes.at(-1)!.width, `The last at ${width}`).toBeLessThanOrEqual(width);
+      for (const [i, box] of boxes.slice(1).entries()) expect(box.x - boxes[i]!.x - boxes[i]!.width, `Between two at ${width}`).toBeGreaterThanOrEqual(-0.1);
+    }
+  });
+}
+
+journey("the row below a planet leads to the other language with what was just chosen, and back", ["charts"], async ({ page }) => {
   await open(page, "/top-games");
   const row = page.locator(".credits");
-  for (const width of [320, 390, 451, 452, 600, 760, 761, 900, 1280]) {
-    await page.setViewportSize({ width, height: 800 });
-    await still(page);
-    const boxes = await Promise.all((await row.locator("a:visible").all()).map(async (link) => (await link.boundingBox())!));
-    expect(boxes.length, `Links at ${width}`).toBe(width < 452 ? 6 : 8);
-    expect(boxes[0]!.x, `The first at ${width}`).toBeGreaterThanOrEqual(0);
-    expect(boxes.at(-1)!.x + boxes.at(-1)!.width, `The last at ${width}`).toBeLessThanOrEqual(width);
-    for (const [i, box] of boxes.slice(1).entries()) expect(box.x - boxes[i]!.x - boxes[i]!.width, `Between two at ${width}`).toBeGreaterThanOrEqual(-0.1);
-  }
+  await page.getByRole("link", { name: "Newest", exact: true }).click();
+  await expect(page).toHaveURL(/\/top-games\?sort=newest$/);
+  await row.getByRole("link", { name: "Deutsch", exact: true }).click();
+  await expect(page).toHaveURL(/\/de\/top-games\?sort=newest$/);
+  await row.getByRole("link", { name: "English", exact: true }).click();
+  await expect(page).toHaveURL(/[^e]\/top-games\?sort=newest$/);
+});
+
+journey("our two links below a planet open a new tab", ["charts"], async ({ page }) => {
+  await open(page, "/top-games");
+  const row = page.locator(".credits");
   await expect(row.getByRole("link", { name: "alperortac on X", exact: true })).toHaveAttribute("href", OURS[0][1]);
   await expect(row.getByRole("link", { name: "GoodWatch", exact: true })).toHaveAttribute("href", OURS[1][1]);
   for (const [, address] of OURS) {
