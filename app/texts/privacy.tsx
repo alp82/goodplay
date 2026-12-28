@@ -23,7 +23,7 @@ export const sections: (owner: Said) => Section[] = both(({ mailedBy }: Said): S
   ] },
   { title: "From Steam", text: [
     "Each press of “Connect Steam” reads your visible games and hours once. We discard Steam’s reply. For played games we match, we save the game, hours and import date in this browser and, if signed in, your account. Connected apps can’t see this import.",
-    "“Remove Steam games” or disconnecting Steam clears the import from your account. Your opinions stay. Signing out clears this browser’s copy. Other browsers update on your next visit there.",
+    "In “Your games”, open the menu beside the import date and choose “Remove Steam games”. This clears the import from this browser and, if signed in, your account. Disconnecting Steam also clears the import. Your ratings stay. Signing out clears this browser’s copy. Other browsers update on your next visit there.",
     "An import cookie lasts up to five minutes. The tab remembers which visit began the import until you return or close it.",
   ] },
   { title: "With an account", first: "To provide your account we store the following under article 6(1)(b) of the GDPR.", list: [
@@ -50,7 +50,7 @@ export const sections: (owner: Said) => Section[] = both(({ mailedBy }: Said): S
   ] },
   { title: "Von Steam", text: [
     "Mit jedem Druck auf „Steam verbinden“ lesen wir einmal deine sichtbaren Spiele und Stunden. Die Antwort von Steam verwerfen wir. Zu gespielten Spielen, die wir kennen, speichern wir das Spiel, die Stunden und das Datum in diesem Browser und, wenn du angemeldet bist, in deinem Konto. Verbundene Apps sehen davon nichts.",
-    "„Steam-Spiele entfernen“ oder das Trennen von Steam löscht den Import aus deinem Konto. Deine Meinungen bleiben. Beim Abmelden verschwindet die Kopie in diesem Browser. Andere Browser ziehen nach, wenn du sie das nächste Mal benutzt.",
+    "Öffne in „Deine Spiele“ das Menü neben dem Importdatum und wähle „Steam-Spiele entfernen“. Das löscht den Import aus diesem Browser und, wenn du angemeldet bist, aus deinem Konto. Wenn du Steam trennst, wird der Import ebenfalls gelöscht. Deine Bewertungen bleiben. Beim Abmelden verschwindet die Kopie in diesem Browser. Andere Browser ziehen nach, wenn du sie das nächste Mal benutzt.",
     "Ein Cookie für den Import hält höchstens fünf Minuten. Der Tab merkt sich, bei welchem Besuch der Import begonnen hat, bis du zurückkommst oder ihn schließt.",
   ] },
   { title: "Mit Konto", first: "Für dein Konto speichern wir nach Art. 6 Abs. 1 lit. b DSGVO Folgendes.", list: [

@@ -22,3 +22,13 @@ export function ownLists(form: Pick<TasteForm, "games" | "states">): Record<OwnL
 
 /** Those that they want to play, the newest first, also once more. */
 export const wantedIn = ({ states = [] }: Pick<TasteForm, "states">): number[] => states.filter(({ state }) => state === "want").map(({ id }) => id).toReversed();
+
+/** Past pages keep their surviving games. A numeric offset into the shorter
+ * list would skip one unseen game for each cover that left the group. */
+export function pageOfList(ids: number[], past: number[][], size: number) {
+  const remaining = new Set(ids);
+  const previous = past.map((page) => page.filter((id) => remaining.delete(id))).filter((page) => page.length);
+  const rest = [...remaining];
+  const current = rest.slice(0, size);
+  return { previous, current, pages: previous.length + Math.ceil(rest.length / size), more: rest.length > size };
+}

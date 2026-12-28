@@ -4,6 +4,7 @@ import { noteInvited, wasInvited } from "../../account/invited.ts";
 import { useSignedIn } from "../../account/keep.ts";
 import { games } from "../../account/words.ts";
 import type { loader } from "../../root";
+import type { TasteForm } from "../../../core/taste/verdicts.ts";
 import { gameCount } from "../../taste/imported.ts";
 import { useTaste } from "../../taste/store.ts";
 import * as say from "../../texts/taste.tsx";
@@ -15,9 +16,10 @@ const [A_LIST, WORTH_A_LINE] = [10, 5];
  * Tells somebody without an account that their games could be gone one day.
  * It is a part of the page and lies over nothing.
  */
-export function SaveThem({ least = A_LIST, quiet = false }: { least?: number; quiet?: boolean }) {
+export function SaveThem({ least = A_LIST, quiet = false, shown }: { shown?: TasteForm; least?: number; quiet?: boolean }) {
   const page = useRouteLoaderData<typeof loader>("root");
-  const count = gameCount(useTaste());
+  const list = useTaste();
+  const count = gameCount(shown ? { ...list, form: shown } : list);
   const { pathname, search } = useLocation();
   const signedIn = useSignedIn(page);
   if (!page?.hasAccounts || signedIn || count < least) return null;

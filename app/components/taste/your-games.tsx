@@ -1,8 +1,11 @@
 import type { Imported } from "../../../core/taste/imported.ts";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { GameCard } from "../../../core/catalog/search.ts";
 import { EMPTY_FORM, type TasteForm } from "../../../core/taste/verdicts.ts";
-import { useIsHeld } from "../../corners/held.ts";
+import { PAGE_SIZE, SORTS } from "../../../core/catalog/query.ts";
+import { Pill, placePanel } from "../filters";
+import { useSide } from "../side";
+import * as listSay from "../../texts/lists.ts";
 import type { Portrait } from "../../taste/answers.server.ts";
 import { useAnswer } from "../../taste/ask.ts";
 import { sync } from "../../account/keep.ts";
@@ -10,7 +13,7 @@ import { fromSteam } from "../../taste/imported.ts";
 import { useTaste } from "../../taste/store.ts";
 import { SteamIcon } from "../steam-icon";
 import { hours, SteamCredit, useSteamCards } from "./steam";
-import { OWN_LISTS, type OwnListName, ownLists } from "../../taste/own-lists.ts";
+import { OWN_LISTS, type OwnListName, ownLists, pageOfList } from "../../taste/own-lists.ts";
 import { SAYS, YOU_LOVED } from "../../taste/words.ts";
 import { SaveThem } from "../account/save-them";
 import { Icon } from "../icons";
@@ -19,18 +22,10 @@ import { Failed } from "./failed";
 import { Words } from "./portrait";
 import * as say from "../../texts/taste.tsx";
 import * as steamSay from "../../texts/steam.tsx";
-import { both, inDigits } from "../../../core/language.ts";
-
-/** A game that somebody says something about keeps its place in the lists while a hand is on a cover. So "Finished" doesn't take it away before they can say how it was. */
-export function useHung(form: TasteForm): TasteForm {
-  const isHeld = useIsHeld();
-  const [hung, setHung] = useState(form);
-  if (!isHeld && hung !== form) setHung(form);
-  return isHeld ? hung : form;
-}
+import { both, inDigits, LANGUAGE } from "../../../core/language.ts";
 
 /** Everything that somebody has said, beside the words that came from it, to look through and to change. */
-export function YourGames({ bring, form, wanted, portrait, onRate }: { bring: ReactNode; form: TasteForm; wanted?: number[] | undefined; portrait: Portrait | undefined; onRate: () => void }) {
+export function YourGames({ regroup, bring, form, wanted, portrait, onRate }: { regroup: () => void; bring: ReactNode; form: TasteForm; wanted?: number[] | undefined; portrait: Portrait | undefined; onRate: () => void }) {
   const lists = useMemo(() => ownLists(form), [form]);
   const games = [...new Set(wanted ?? Object.values(lists).flat())].sort((a, b) => a - b);
   const answer = useAnswer("cards", games.length ? EMPTY_FORM : null, { games });
@@ -46,36 +41,101 @@ export function YourGames({ bring, form, wanted, portrait, onRate }: { bring: Re
               {say.rateMore}
             </button>
           </div>
-          <SaveThem />
-          <FromSteam form={form} />
+          <SaveThem shown={form} />
+          <FromSteam regroup={regroup} form={form} />
         </>
       )}
       <Failed answer={answer}>{say.yourGames}</Failed>
       {answer.waiting && !answer.data && <output>{say.gettingGames}</output>}
-      {wanted ? <SaidList name="want" cards={cards} said={wanted} /> : OWN_LISTS.map((name) => <SaidList key={name} cards={cards} name={name} said={lists[name]} words={name === "no" ? portrait?.against : undefined} />)}
+      {wanted ? <SaidList regroup={regroup} name="want" cards={cards} said={wanted} /> : OWN_LISTS.map((name) => <SaidList regroup={regroup} key={name} cards={cards} name={name} said={lists[name]} words={name === "no" ? portrait?.against : undefined} />)}
     </>
   );
 }
 
 const LARGE: (OwnListName | "want")[] = ["want", "playing", "loved"];
-const MOST_IN_A_LIST = 60;
+const byName = new Intl.Collator(LANGUAGE, { numeric: true });
+
+interface ListProps {
+  regroup: () => void;
+  ordered: (order: string) => number[];
+  orders: Record<string, string>;
+  children: (ids: number[]) => ReactNode;
+}
+
+/** One control for all the groups. Only the pages already passed need
+ * remembering. Turning back makes the following games available again. */
+function PagedList({ regroup, ordered, orders, children }: ListProps) {
+  const [past, setPast] = useState<number[][]>([]);
+  const [order, setOrder] = useState("");
+  const top = useRef<HTMLDivElement>(null);
+  const name = useId();
+  const turn = (pages: number[][]) => {
+    setPast(pages);
+    regroup();
+  };
+  const last = useRef(past);
+  useLayoutEffect(() => {
+    if (past === last.current) return;
+    last.current = past;
+    if (top.current?.querySelector("select:focus")) return;
+    top.current?.focus({ preventScroll: true });
+    if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: "start" });
+  }, [past]);
+  const ids = ordered(order);
+  const { previous, current, more, pages } = pageOfList(ids, past, PAGE_SIZE);
+  const navigation = pages > 1 && (
+    <div className="list-pages">
+      {previous.length > 0 && (
+        <button type="button" className="button quiet" onClick={() => turn(previous.slice(0, -1))} data-stop="">
+          <Icon name="previous" /><span>{listSay.previousPage}</span>
+        </button>
+      )}
+      <span>{listSay.pageOf(previous.length + 1, pages)}</span>
+      {more && (
+        <button type="button" className="button" onClick={() => turn([...previous, current])} data-stop="">
+          {listSay.nextPage}<Icon name="next" />
+        </button>
+      )}
+    </div>
+  );
+  return (
+    <>
+      <div className="list-tools filters" ref={top} tabIndex={-1}>
+        {ids.length > 1 && (
+          <Pill name={name} label={listSay.order} value={order} shown={orders[order] ?? ""} onChange={(event) => {
+            setOrder(event.currentTarget.value);
+            turn([]);
+          }}>
+            {Object.entries(orders).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+          </Pill>
+        )}
+        {navigation}
+      </div>
+      {children(current)}
+      {navigation}
+    </>
+  );
+}
 
 interface SaidListProps {
   cards: ReadonlyMap<number, GameCard>;
   name: OwnListName | "want";
-  /** The newest first. */
   said: number[];
   words?: Portrait["against"] | undefined;
+  regroup: () => void;
 }
 
-/** Games that somebody has said the same about. It has the sign of the button that said it. */
-function SaidList({ cards, name, said, words = [] }: SaidListProps) {
-  const [all, setAll] = useState(false);
-  const games = said.slice(0, all ? undefined : MOST_IN_A_LIST).flatMap((id) => cards.get(id) ?? []);
-  if (said.length === 0) return null;
+function SaidList({ cards, name, said, words = [], regroup }: SaidListProps) {
+  const side = useSide();
+  const score = (id: number) => cards.get(id)?.[side === "both" ? "combined" : side] ?? -1;
+  const ordered = (order: string) => {
+    if (order === "best") return said.toSorted((a, b) => score(b) - score(a));
+    if (order === "name") return said.toSorted((a, b) => byName.compare(cards.get(a)?.name ?? "", cards.get(b)?.name ?? ""));
+    return said;
+  };
+  if (!said.length) return null;
   return (
     <section className="said-list">
-      {/* With only one list on the page, its name stands above it already. */}
       {name !== "want" && (
         <h2 data-verdict={name}>
           <Icon name={SAYS[name].icon} />
@@ -87,63 +147,81 @@ function SaidList({ cards, name, said, words = [] }: SaidListProps) {
           <Words words={words} of="no" />
         </p>
       )}
-      {games.length > 0 && <Wall games={games} name={name} inOrder sizeOf={() => (LARGE.includes(name) ? 2 : 1)} />}
-      {said.length > MOST_IN_A_LIST && !all && (
-        <p className="more">
-          <button type="button" className="button quiet" onClick={() => setAll(true)}>
-            {say.allOf(said.length)}
-          </button>
-        </p>
-      )}
+      <PagedList regroup={regroup} ordered={ordered} orders={{ "": say.newestFirst, best: SORTS.best, name: SORTS.name }}>
+        {(ids) => {
+          const games = ids.flatMap((id) => cards.get(id) ?? []);
+          return games.length > 0 && <Wall games={games} name={name} inOrder sizeOf={() => (LARGE.includes(name) ? 2 : 1)} />;
+        }}
+      </PagedList>
     </section>
   );
 }
 
-/** Enough for a few rows. Even the largest library never needs every cover
- * at once. Each further wall has its own layout and keyboard navigation. */
-const FIRST_STEAM = 24;
-const STEAM_BATCH = 500;
-
-function FromSteam({ form }: { form: TasteForm }) {
-  const list = useTaste();
-  const { games } = list.steam;
-  const [limit, setLimit] = useState(FIRST_STEAM);
-  const remaining = useMemo(() => fromSteam(games, form), [form, games]);
-  const next = limit === FIRST_STEAM ? STEAM_BATCH : limit + STEAM_BATCH;
-  const batches = Math.ceil(Math.min(limit, remaining.length) / STEAM_BATCH);
+function FromSteam({ form, regroup }: { form: TasteForm; regroup: () => void }) {
+  const { steam: { games, revision } } = useTaste();
+  const remaining = useMemo(() => new Map(fromSteam(games, form).map((entry) => [entry[0], entry])), [form, games]);
   if (!games.length) return null;
   const latest = games.reduce((last, [, , at]) => Math.max(last, at), 0);
   const earliest = games.reduce((first, [, , at]) => Math.min(first, at), latest);
   const date = new Intl.DateTimeFormat(both("en-GB", "de"), { day: "numeric", month: "short", year: "numeric" }).formatRange(earliest, latest);
+  const ordered = (order: string) => order === "least" ? [...remaining.keys()].reverse() : [...remaining.keys()];
   return (
     <section className="said-list steam-list" aria-label={say.fromSteam}>
-      <h2><SteamIcon /> {say.fromSteam} <small>{inDigits(remaining.length)}</small></h2>
+      <h2><SteamIcon /> {say.fromSteam} <small>{inDigits(remaining.size)}</small></h2>
       <div className="steam-details">
         <p><SteamCredit /> · {say.imported} <time>{date}</time></p>
-        <button type="button" className="pill" onClick={() => void sync.steam([], "remove", list)} data-stop="">{say.removeSteam}</button>
+        <SteamOptions key={revision} />
       </div>
-      {!remaining.length && <p>{say.allListed}</p>}
-      {Array.from({ length: batches }, (_, at) => (
-        <SteamBatch key={at} entries={remaining.slice(at * STEAM_BATCH, Math.min(limit, (at + 1) * STEAM_BATCH))} at={at} />
-      ))}
-      {remaining.length > limit && (
-        <p className="more">
-          <button type="button" className="button quiet" onClick={() => setLimit(next)}>
-            {remaining.length <= next ? say.allOf(remaining.length) : steamSay.moreGames}
-          </button>
-        </p>
+      {!remaining.size ? <p>{say.allListed}</p> : (
+        <PagedList key={revision} regroup={regroup} ordered={ordered} orders={{ "": say.mostPlayed, least: say.leastPlayed }}>
+          {(ids) => <SteamPage entries={ids.flatMap((id) => {
+            const entry = remaining.get(id);
+            return entry ? [entry] : [];
+          })} />}
+        </PagedList>
       )}
     </section>
   );
 }
 
-function SteamBatch({ entries, at }: { entries: Imported[]; at: number }) {
+function SteamPage({ entries }: { entries: Imported[] }) {
   const { displayed, answer } = useSteamCards(entries);
   return (
     <>
       <Failed answer={answer}>{say.steamGames}</Failed>
       {answer.waiting && !displayed.length && <output>{say.gettingGames}</output>}
-      {displayed.length > 0 && <Wall games={displayed} name={`from-steam-${at}`} inOrder sizeOf={() => 1} sign={({ minutes }) => <span className="hours">{hours(minutes)}</span>} />}
+      {displayed.length > 0 && <Wall games={displayed} name="from-steam" inOrder sizeOf={() => 1} sign={({ minutes }) => <span className="hours">{hours(minutes)}</span>} />}
+    </>
+  );
+}
+
+function SteamOptions() {
+  const list = useTaste();
+  const id = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button type="button" className="steam-options" popoverTarget={id} ref={opener} aria-label={say.steamOptions} title={say.steamOptions} data-stop="">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+      </button>
+      <div id={id} className="panel steam-menu" popover="auto" onBeforeToggle={placePanel}>
+        <button type="button" className="button quiet" data-stop="" onClick={(event) => {
+          event.currentTarget.parentElement?.hidePopover();
+          dialog.current?.showModal();
+        }}>{say.removeSteam}</button>
+      </div>
+      <dialog ref={dialog} className="remove-steam" aria-labelledby={id + "-title"} onClose={() => opener.current?.focus()}>
+        <h3 id={id + "-title"}>{say.confirmSteam(list.steam.games.length)}</h3>
+        <p>{say.keepsRatings}</p>
+        <div>
+          <button type="button" className="button quiet" onClick={() => dialog.current?.close()}>{steamSay.cancel}</button>
+          <button type="button" className="button" onClick={() => {
+            dialog.current?.close();
+            void sync.steam([], "remove", list);
+          }}>{say.removeSteam}</button>
+        </div>
+      </dialog>
     </>
   );
 }

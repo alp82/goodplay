@@ -625,6 +625,39 @@ test.describe("for somebody who has said a few things", () => {
 test.describe("saved games", () => {
   test.use({ said: { loved: [1, 10, 12], no: [16], want: [7] } });
 
+  journey("taking back the last word in Want to play leaves the cover ready to change again", ["for-you"], async ({ page }) => {
+    await open(page, "/for-you?show=want");
+    const cover = page.locator('.said-list [data-game="7"]');
+    await cover.locator(".tile").focus();
+    await page.keyboard.press("4");
+    await page.keyboard.press("Tab");
+    await still(page);
+    await expect(cover).toBeVisible();
+    await expect(saidOn(cover, "want")).toHaveCount(0);
+    await cover.locator(".tile").focus();
+    await page.keyboard.press("6");
+    await expect(saidOn(cover, "finished")).toBeVisible();
+    await page.getByRole("link", { name: /Your games/ }).click();
+    await expect(page.getByRole("heading", { name: "Finished 1" })).toBeVisible();
+  });
+
+  journey("ordinary groups sort by name and regroup only when the order changes", ["for-you"], async ({ page }) => {
+    await open(page, "/for-you?show=rated");
+    const loved = page.locator(".said-list").filter({ has: page.getByRole("heading", { name: /You loved/ }) });
+    const first = loved.locator(".tile").first();
+    await first.focus();
+    await page.keyboard.press("2");
+    const order = loved.getByRole("combobox");
+    await order.focus();
+    await still(page);
+    await expect(loved.locator(".tile")).toHaveCount(3);
+    await order.selectOption({ label: "Name" });
+    await expect(loved.locator(".tile")).toHaveCount(2);
+    const names = await loved.locator(".game-name").allTextContents();
+    expect(names).toEqual(names.toSorted((a, b) => a.localeCompare(b, "en")));
+    await expect(page.getByRole("heading", { name: "It was fine 1" })).toBeVisible();
+  });
+
   journey("the lists share one request for covers even when an opinion changes", ["for-you"], async ({ page }) => {
     const questions: number[][] = [];
     page.on("request", (request) => {
@@ -693,6 +726,40 @@ async function steamStart(page: Page) {
   return { id, json };
 }
 
+journey("rating three Steam games leaves the first ready for Finished and the next page starts with game 25", ["for-you"], async ({ page }) => {
+  const games = Array.from({ length: 30 }, (_, at) => at + 1).filter((id) => ![3, 4, 5, 17].includes(id)).map((id) => ({ id, minutes: 100 - id }));
+  await page.route("**/steam-games", (route) => route.fulfill({ json: { status: "played", games } }));
+  await open(page, "/for-you");
+  await page.getByRole("button", { name: "Connect Steam to import my games", exact: true }).click();
+  const steam = page.locator(".steam-list");
+  const tiles = steam.locator(".tile");
+  const posters = steam.locator(".brick");
+  await expect(posters).toHaveCount(24);
+  await steam.getByRole("button", { name: "Next page" }).first().focus();
+  await page.keyboard.press("Tab");
+  await expect(tiles.first()).toBeFocused();
+  for (const index of [0, 1, 2]) {
+    await tiles.nth(index).focus();
+    await page.keyboard.press(String(index + 1));
+  }
+  await tiles.first().focus();
+  await page.keyboard.press("6");
+  await steam.getByRole("combobox").focus();
+  await still(page);
+  await expect(posters.first()).toHaveAttribute("data-game", "1");
+  await expect(saidOn(posters.first(), "loved")).toBeVisible();
+  await expect(saidOn(posters.first(), "finished")).toBeVisible();
+  await expect(steam.getByRole("heading")).toHaveText("From Steam 26");
+  await steam.getByRole("button", { name: "Next page" }).last().click();
+  await expect(posters.first()).toHaveAttribute("data-game", "29");
+  await expect(posters.last()).toHaveAttribute("data-game", "30");
+  await expect(steam.getByRole("heading")).toHaveText("From Steam 23");
+  await steam.getByRole("button", { name: "Previous page" }).first().click();
+  await expect(posters.first()).toHaveAttribute("data-game", "7");
+  await steam.getByRole("combobox").selectOption({ label: "Least played" });
+  await expect(posters.first()).toHaveAttribute("data-game", "30");
+});
+
 journey("Steam games stay in Your games, leave the suggestions, and have one removal with Undo", ["for-you", "game"], async ({ page }) => {
   const { id, json } = await steamStart(page);
   const known = Number((await words(page))[0]![0]);
@@ -722,7 +789,15 @@ journey("Steam games stay in Your games, leave the suggestions, and have one rem
   await expect(page.locator(`.own-wall [data-game="${id}"]`)).toHaveCount(0);
   await page.getByRole("link", { name: /Your games/ }).click();
   await expect(hours).toHaveText("2 h");
+  await page.getByRole("button", { name: "Steam import options" }).click();
   await page.getByRole("button", { name: "Remove Steam games" }).click();
+  const dialog = page.getByRole("dialog", { name: "Remove 2 imported games from GoodPlay?" });
+  await expect(dialog).toContainText("Your ratings stay. Reconnect Steam anytime.");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(hours).toHaveText("2 h");
+  await page.getByRole("button", { name: "Steam import options" }).click();
+  await page.getByRole("button", { name: "Remove Steam games" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove Steam games" }).click();
   await expect(hours).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(hours).toHaveText("2 h");
@@ -731,6 +806,10 @@ journey("Steam games stay in Your games, leave the suggestions, and have one rem
   await pressSign(page, "loved");
   await expect.poll(() => taste(page)).toHaveLength(4);
   await page.mouse.move(0, 0);
+  await still(page);
+  await expect(hours).toHaveText("2 h");
+  await page.reload();
+  await expect(page.getByText("You loved 4")).toBeVisible();
   await expect(hours).toHaveCount(0);
   await expect(page.locator(`.said-list [data-game="${id}"]`)).toHaveCount(1);
   expect(await taste(page)).toHaveLength(4);
@@ -903,7 +982,9 @@ journey("a removal keeps its Undo while another tab is open", ["for-you", "sign-
   const other = await context.newPage();
   await open(other, "/for-you?show=rated");
   await expect(steamHours(other)).toHaveText("2 h");
+  await page.getByRole("button", { name: "Steam import options" }).click();
   await page.getByRole("button", { name: "Remove Steam games" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove Steam games" }).click();
   await expect(steamHours(other)).toHaveCount(0);
   await expect(note(page)).toContainText("Removed Steam games");
   await page.getByRole("button", { name: "Undo" }).click();

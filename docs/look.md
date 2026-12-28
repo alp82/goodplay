@@ -396,10 +396,11 @@ So a cover goes down onto the shelf, and what comes out of the shelf lies below 
 
 **Every game that somebody has played is here** ([`own-lists.ts`](../app/taste/own-lists.ts), [`your-games.tsx`](../app/components/taste/your-games.tsx)): "Playing", "You loved", "It was fine", "Finished", "Played", "Stopped" and "Not for me", each with its sign and the newest first. An empty list isn't there, so "Played" is only seen by somebody who said it when it was offered. "Want to play" has a view of its own.
 
-- **“From Steam”** stands above the ordinary groups after an import. Its covers show hours, most first, with the date and Steam credit beside the group. It opens with 24 games. A rating moves a game to its usual group once the hand leaves. “Remove Steam games” has one Undo.
+- **“From Steam”** stands above the ordinary groups after an import. Its covers show hours, most first, with the date and Steam credit beside the group. The menu beside the date has “Remove Steam games”. It asks before removing the whole import, says how many games that covers and offers Undo afterwards.
 - **Of the ordinary groups, "Playing" comes first and has everything they play right now**, loved or not, because that is what somebody looks for. A loved one stands in "You loved" as well, because those are two things, and so that this number is the same wherever it stands. "Your games 22" counts each game once.
 - **Of a game that they are done with the opinion says more** than where they stopped, so "Finished", "Played" and "Stopped" have only games without one. The corners of the cover say the rest.
-- **A game keeps its place while a hand is on any cover.** "Finished" would otherwise take it out of "Playing" before they can say how it was.
+- **A game keeps its place even after the hand leaves.** The signs change at once. The covers and counts in the open view stay together until somebody turns a page, sorts or comes back. This includes “Want to play” and games whose last word was taken back.
+- **Each group has pages of 24**, with the order above the covers and page turns above and below. Steam games can go from most to least played or the other way round. The other groups start with the latest additions and can also go by highest score or name.
 - **The lists are there from the first game on.** Before it, their address leads to the start, which stays while somebody answers. Above the start stand the same views as soon as somebody has said more than what they loved, which lies on the shelf. They come with the next visit and not while somebody answers, because they push the covers down.
 
 ### Below what they have said

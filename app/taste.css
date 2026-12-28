@@ -662,24 +662,116 @@ fieldset {
   pointer-events: none;
   z-index: 1;
 }
-.steam-details {
+.steam-details,
+.list-tools,
+.list-pages,
+.remove-steam > div {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
-.steam-details p {
+.steam-details {
+  margin: -10px 0 8px;
+  gap: 4px;
+}
+.steam-details > p,
+.list-pages > span,
+.remove-steam p {
   color: var(--ink-2);
+}
+.steam-details > p {
+  flex: 0 1 auto;
+  max-width: calc(100% - 50px);
   font-size: 0.875rem;
 }
 .steam-details time {
   white-space: nowrap;
 }
-.steam-details .pill {
-  padding: 0 15px;
-  font-size: 0.875rem;
+.steam-options {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  color: var(--ink-2);
+}
+.steam-options:is(:hover, :focus-visible) {
+  background: var(--glass);
+  color: var(--ink);
+}
+.steam-options svg {
+  width: 22px;
+  fill: currentColor;
+  margin: auto;
+}
+.panel.steam-menu {
+  --width: min(250px, calc(100vw - 32px));
+  padding: 8px;
+}
+.steam-menu button {
+  margin-top: 0;
+  width: 100%;
+}
+.remove-steam {
+  width: min(440px, calc(100vw - 32px));
+  margin: auto;
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  padding: 24px;
+  color: var(--ink);
+  background: var(--raise);
+}
+.remove-steam::backdrop {
+  background: rgb(0 0 0 / 0.68);
+}
+.remove-steam h3 {
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+.remove-steam p {
+  margin: 12px 0 24px;
+}
+.remove-steam > div {
+  justify-content: end;
+}
+.list-tools {
+  justify-content: space-between;
+  scroll-margin-top: 142px;
+}
+.list-tools:not(:empty) {
+  margin-bottom: 16px;
+}
+.said-list > .list-pages {
+  justify-content: center;
+  margin-top: 18px;
+}
+.list-pages > span {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  .list-pages {
+    width: 100%;
+    justify-content: space-between;
+    font-size: 0.875rem;
+    gap: 4px;
+  }
+  .list-pages .button {
+    padding: 0 12px;
+    gap: 3px;
+  }
+  .list-pages .quiet span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .remove-steam .button {
+    flex: 1 0 auto;
+  }
 }
 @media (max-width: 1040px) {
   .own > .list-actions {
