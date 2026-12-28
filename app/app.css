@@ -479,25 +479,41 @@ section {
   flex: none;
 }
 .languages summary {
+  display: grid;
+  place-items: center;
+  width: var(--head-row);
+  height: var(--head-row);
   list-style: none;
-  font-size: 0.875em;
-  font-weight: 680;
-  letter-spacing: 0.02em;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Its flag, at the top and beside each name. The edge holds the black of the German one off the dark. */
+.languages :is(summary, a)::before {
+  content: "";
+  width: 27px;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--flag) center / cover;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35);
+}
+.languages :is(summary, a):lang(en) {
+  --flag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Cpath fill='%23012169' d='M0 0h60v40H0z'/%3E%3Cg stroke='%23fff'%3E%3Cpath stroke-width='8' d='m0 0 60 40M60 0 0 40'/%3E%3Cpath stroke='%23c8102e' stroke-width='3' d='m0 0 60 40M60 0 0 40'/%3E%3Cpath stroke-width='13' d='M30 0v40M0 20h60'/%3E%3Cpath stroke='%23c8102e' stroke-width='8' d='M30 0v40M0 20h60'/%3E%3C/g%3E%3C/svg%3E");
+}
+.languages :is(summary, a):lang(de) {
+  --flag: linear-gradient(#000 33.3%, #d00 33.3% 66.7%, #ffce00 66.7%);
 }
 .languages summary::-webkit-details-marker {
   display: none;
 }
-.languages[open] summary {
-  background-color: #e9e2f2;
-  color: var(--night);
+.languages[open] summary::before {
+  box-shadow: 0 0 0 2px var(--ink);
 }
 .languages ul {
   position: absolute;
   z-index: 1;
   top: calc(100% + 8px);
   right: 0;
-  min-width: 144px;
+  min-width: 176px;
   padding: 6px;
   border-radius: 18px;
   background: #2e2639;
@@ -507,7 +523,7 @@ section {
 .languages a {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
   min-height: 46px;
   padding: 0 14px;
   border-radius: 12px;
@@ -523,7 +539,7 @@ section {
   content: "";
   width: 6px;
   height: 11px;
-  margin: -3px 3px 0 0;
+  margin: -3px 3px 0 auto;
   border: solid currentColor;
   border-width: 0 2.4px 2.4px 0;
   rotate: 42deg;
@@ -3080,12 +3096,9 @@ summary {
     min-width: var(--thumb);
     height: var(--thumb);
   }
-  /* It takes a finger too, and its disc doesn't touch the one beside it. */
-  .site-header .languages summary {
-    border: 3px solid transparent;
-    background-clip: padding-box;
-    box-shadow: none;
-    font-size: 0.8125rem;
+  .languages summary {
+    width: var(--thumb);
+    height: var(--thumb);
   }
 }
 /* Here the bar for scrolling takes some of the width, and what stands beside it needs all of its air. */

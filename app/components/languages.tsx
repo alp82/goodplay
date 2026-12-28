@@ -8,7 +8,7 @@ import * as say from "../texts/frame.tsx";
 const NAMES: Record<Language, string> = { en: "English", de: "Deutsch" };
 
 /**
- * The languages of the site, at the top of every page. Without a script the
+ * The languages of the site, at the top of every page, each with the flag that the styles draw. Without a script the
  * browser opens it too, and the server notes what somebody chose
  * (`language-choice.ts`). Another build serves the other language, so these are
  * plain links to the same page.
@@ -51,7 +51,7 @@ export function Languages() {
   };
   return (
     <details className="languages" ref={menu}>
-      <summary className="door" aria-label={say.languageIs(NAMES[LANGUAGE])}>{LANGUAGE.toUpperCase()}</summary>
+      <summary aria-label={say.languageIs(NAMES[LANGUAGE])} />
       <ul>
         {LANGUAGES.map((language) => (
           <li key={language}>

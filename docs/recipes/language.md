@@ -33,7 +33,7 @@ To see it: `GOODPLAY_LANGUAGE=de npm run dev -- --port 15480`, and open `/de`. T
 
 It is a redirect that nobody keeps, with all that stands in the address. Only pages have it, and only when somebody comes from outside: whoever goes on inside of the site stays in the language that they read. Links from mails and ways back from signing in and from Steam stay as they are too. **A new page needs its address in `PAGES` there**, and `test/language-choice.test.ts` says so when it is missing.
 
-**A new language** goes into `LANGUAGES` in [`core/language.ts`](../../core/language.ts), and the types name what it lacks, such as its own name for the switcher.
+**A new language** goes into `LANGUAGES` in [`core/language.ts`](../../core/language.ts), and the types name what it lacks, such as its own name for the switcher. Its flag stands in `app.css` below `.languages`.
 
 ## How the German sounds
 

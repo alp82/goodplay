@@ -41,7 +41,7 @@
     "/games?age=12": 10,
     "/top-games": 15,
     "/top-games?side=critics": 15,
-    "/top-games?sort=newest": 14,
+    "/top-games?sort=newest": 13,
     "/top-games?q=nothing-like-this": 8,
     "/top-games?play=two-on-one-screen&genre=adventure": 8,
     "/top-games?age=6": 10,

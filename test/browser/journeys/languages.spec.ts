@@ -121,16 +121,17 @@ for (const root of ["", "/de"]) {
         await switcher(page).click();
         faults.push(...(await page.evaluate(() => {
           const said: string[] = [];
-          const things = [...document.querySelectorAll<HTMLElement>(".site-header :is(.site-name, search, nav a, .door)")].filter((one) => one.checkVisibility());
+          const things = [...document.querySelectorAll<HTMLElement>(".site-header :is(.site-name, search, nav a, summary, .door)")].filter((one) => one.checkVisibility());
           const boxes = things.map((one) => one.getBoundingClientRect());
-          for (const [i, { left }] of boxes.entries()) if (i > 0 && left < boxes[i - 1]!.right - 0.5) said.push(`${things[i]!.textContent} lies on what stands before it`);
+          for (const [i, { left }] of boxes.entries()) if (i > 0 && left < boxes[i - 1]!.right - 0.5) said.push(`${things[i]!.textContent || things[i]!.ariaLabel} lies on what stands before it`);
           const wide = document.documentElement.clientWidth;
           for (const one of document.querySelectorAll(".languages summary, .languages a")) {
             const { left, right, top, bottom } = one.getBoundingClientRect();
-            if (left < 0 || right > wide || top < 0 || bottom > innerHeight) said.push(`${one.textContent} isn't in sight`);
-            if (right - left < 40 || bottom - top < 40) said.push(`${one.textContent} is too small for a thumb`);
+            if (getComputedStyle(one, "::before").backgroundImage === "none") said.push(`${one.textContent || "The switcher"} has no flag`);
+            if (left < 0 || right > wide || top < 0 || bottom > innerHeight) said.push(`${one.textContent || "The switcher"} isn't in sight`);
+            if (right - left < 40 || bottom - top < 40) said.push(`${one.textContent || "The switcher"} is too small for a thumb`);
             const above = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
-            if (!above || !one.contains(above)) said.push(`${one.textContent} lies below ${above?.className}`);
+            if (!above || !one.contains(above)) said.push(`${one.textContent || "The switcher"} lies below ${above?.className}`);
           }
           return said;
         })).map((fault) => `At ${width} pixels on ${address}: ${fault}`));

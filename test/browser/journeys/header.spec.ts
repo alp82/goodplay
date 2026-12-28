@@ -27,7 +27,7 @@ interface Header {
 
 const lookAt = (page: Page) => page.evaluate((): Header => {
   const main = document.querySelector("main")!;
-  const things = [...document.querySelectorAll(".site-header, .site-header :is(.site-name, search, nav a, .door)")];
+  const things = [...document.querySelectorAll(".site-header, .site-header :is(.site-name, search, nav a, summary, .door)")];
   const placeOf = (thing: Element) => {
     const { x, y, width, height } = thing.getBoundingClientRect();
     return [x, y + scrollY, width, height].map((part) => part.toFixed(1)).join(" ");
