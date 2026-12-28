@@ -26,7 +26,7 @@ test("a mail speaks the language of the page that asked for it, and leads back t
   expect(en.text).toContain("Welcome to GoodPlay");
   expect(en.text).toContain(`${HOME}/sign-in/mail#`);
   const opened = await browser.press("/de/sign-in/mail", { token: tokenIn(de.text) });
-  expect(opened.headers.get("location")).toMatch(/^\/de(\/|$)/);
+  expect(opened.headers.get("location")).toBe("/de/for-you");
   // One account for both languages.
   expect(await browser.account()).not.toBeNull();
   expect((await browser.get("/de/account")).status).toBe(200);
@@ -73,4 +73,53 @@ test("a page to share names a picture of its own language", async () => {
   // Each is stored only after it was sent, and the folder can't go before that.
   await vi.waitUntil(async () => (await readdir(process.env.GOODPLAY_SHARE!)).filter((name) => !name.startsWith(".")).length === 2, { timeout: 5_000, interval: 5 });
   vi.unstubAllEnvs();
+});
+
+test.each(["success", "refused", "cancelled", "expired"])("Steam import returns to the German page once (%s)", async (outcome) => {
+  vi.stubEnv("STEAM_WEB_API_KEY", "made-up");
+  try {
+    const browser = site.browser();
+    const start = await browser.press("/de/steam-games", {}, { "x-goodplay-steam": "start" });
+    site.ways.visitor = outcome === "cancelled" ? null : { id: newNumber() };
+    const back = new URL(site.ways.visit((await start.json()).login));
+    expect(back.pathname).toBe("/de/steam-games");
+    if (outcome === "refused") back.searchParams.set("openid.sig", "refused");
+    const time = outcome === "expired" ? vi.spyOn(Date, "now").mockReturnValue(Date.now() + 301_000) : null;
+    const response = await browser.get(back.href).finally(() => time?.mockRestore());
+    expect(response.status).toBe(303);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+    const target = new URL(response.headers.get("location")!, HOME);
+    expect(target.origin).toBe(HOME);
+    expect(target.pathname).toBe("/de/for-you");
+    const result = target.searchParams.get("steam");
+    const expected = outcome === "success" ? back.searchParams.get("state") : "cancelled";
+    expect(!!result && result === expected).toBe(true);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("German password sign-in returns to the connected app after signing out", async () => {
+  const browser = site.browser();
+  const signIn = (await browser.get("/de/connect")).headers.get("location");
+  expect(signIn).toBe("/de/sign-in?to=%2Fconnect");
+  const email = newAddress();
+  const fields = { do: "password", password: "a made-up password" };
+  const token = await browser.tokenFor(email, fields, "/de/sign-up");
+  await browser.press("/de/sign-in/mail", { token });
+  expect((await browser.get(signIn!)).headers.get("location")).toBe("/de/connect");
+  expect((await browser.get("/de/sign-in?to=%2F%2Felsewhere.example")).headers.get("location")).toBe("/de/for-you");
+  expect((await browser.json("/de/account/leave", { do: "out", account: await browser.account() })).status).toBe(204);
+  expect((await browser.get("/de/account")).headers.get("location")).toBe("/de/sign-in?to=%2Faccount");
+  expect((await browser.press(signIn!, { email, ...fields })).headers.get("location")).toBe("/de/connect");
+  expect((await browser.get("/de/connect")).status).toBe(200);
+});
+
+test.each(["google", "discord", "steam"] as const)("connecting %s returns to the German account", async (way) => {
+  const email = newAddress();
+  const browser = await site.browser().comeByMail(email);
+  const fields = { account: (await browser.account())!, do: "connect", way };
+  const end = await browser.comeWith(way, { id: newNumber(), email, isConfirmed: true }, { page: "/de/account", fields });
+  expect(end).toBe("/de/account");
 });
