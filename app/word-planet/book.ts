@@ -1,4 +1,4 @@
-import { IN_TOWER, NONE, type WordFile } from "../../core/word-planet/address.ts";
+import { IN_TOWER, NONE, SHOW, type WordFile } from "../../core/word-planet/address.ts";
 import type { WallGame } from "./walls.server.ts";
 import { ROUND_OF_WORDS, type Word } from "./words.ts";
 import type { Games } from "./paint/covers.ts";
@@ -11,7 +11,7 @@ export type Told = Omit<WallGame, "place" | "color">;
 const [PAUSE, LONGER] = [1_000, 5];
 
 /** How many games have each word, and the best of them, as in the file. */
-type Standing = Pick<WordFile, "counts" | "best">;
+type Standing = Pick<WordFile, "counts" | "best" | "tower">;
 
 /** Which games stand on which word. The best of each are there from the beginning, and all others and every name come when somebody looks at a word. */
 export class Book {
@@ -34,9 +34,9 @@ export class Book {
   readonly #failed = new Map<string, { times: number; again: number }>();
   readonly #bring: (words: number[]) => Promise<WallGame[]>;
 
-  constructor({ places, colors, counts, best }: WordFile, bring: (words: number[]) => Promise<WallGame[]>) {
+  constructor({ places, colors, counts, best, tower }: WordFile, bring: (words: number[]) => Promise<WallGame[]>) {
     this.#bring = bring;
-    this.#standing = this.#all = { counts, best };
+    this.#standing = this.#all = { counts, best, tower };
     this.games = { places: [...places], colors: [...colors], images: [] };
     for (const [game, place] of places.entries()) this.#at.set(place, game);
   }
@@ -52,7 +52,7 @@ export class Book {
       this.#at.set(place, game);
       return game;
     });
-    return { counts: file.counts, best: file.best.map((game) => (game === NONE ? NONE : own[game]!)) };
+    return { counts: file.counts, tower: file.tower, best: file.best.map((game) => (game === NONE ? NONE : own[game]!)) };
   }
   /** From now on these stand there. The walls are asked for again, but for one that has come along. */
   takes(standing: Standing, open: { word: number; games: WallGame[] } | null = null): void {
@@ -76,8 +76,12 @@ export class Book {
   count(word: number): number {
     return this.#standing.counts[word]!;
   }
-  best(word: number): number[] {
-    return [...this.#standing.best.subarray(word * IN_TOWER, (word + 1) * IN_TOWER)].filter((game) => game !== NONE);
+  best(word: number, narrow = false): number[] {
+    const ranked = [...this.#standing.best.subarray(word * IN_TOWER, (word + 1) * IN_TOWER)].filter((game) => game !== NONE);
+    const { tower } = this.#standing;
+    if (!narrow || !tower) return ranked;
+    const front = [...tower.subarray(word * SHOW, (word + 1) * SHOW)].flatMap(position => ranked[position] ?? []);
+    return [...front, ...ranked.filter(game => !front.includes(game))];
   }
   /** What a game is known by the next time as well: its place on the map, and its number in the catalog as soon as that is here. */
   namesOf(game: number): Named[] {
@@ -155,9 +159,7 @@ export class Book {
       this.#told[game] = told;
       return game;
     });
-    // What stands in the open tower stays in its place.
-    const best = words.length === 1 ? this.best(words[0]!) : [];
-    const wall = [...best, ...new Set(own).difference(new Set(best))];
+    const wall = own.length === 0 && words.length === 1 ? this.best(words[0]!) : [...new Set(own)];
     this.#walls.set(keyOf(words), wall);
     this.#failed.delete(keyOf(words));
     return wall;

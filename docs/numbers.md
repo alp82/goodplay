@@ -626,6 +626,16 @@ After a change of `LIST` `FORMAT` goes up as well.
 |---|---|---|---|
 | `LIST` | 240 | Games on the wall of a word | eye |
 
+### `core/word-planet/towers.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `DISTANCE` | 19 | Neighbours each way including the seam, enough for a turn at 2450 × 962 | word-towers |
+| `DEPTH` | 10 | Five columns of two in a short open tower, so promoted games still have a visible destination | eye |
+| `FLOOR`, `DROP` | 145, 18 | Minimum fit and maximum loss from fifth place for a replacement, in the stored fit scale. A weak alternative is worse than a repeat | word-towers |
+| `FAMILIAR`, `LESS` | 0.8, 0.5 | Minimum fame of a new large cover and how far below the original it can be | word-towers |
+| `CAP`, `STEP` | 96, 16 | Every 16 points of fit beyond the strongest of the four neighbours earns one place, up to six | eye |
+
 ### `app/word-planet/hall.ts`
 
 | Name | Value | Why | Held by |

@@ -51,6 +51,7 @@ export class Places {
   headroom: Headroom = { covers: 1, towers: 1, groups: 0, wheels: 0, moons: 0, column: 0 };
   landParts: Part[] = [];
   areaParts: Part[] = [];
+  readonly #ranked: (number[] | undefined)[] = [];
   readonly #games: (number[] | undefined)[] = [];
   readonly tower = new Opening();
 
@@ -110,7 +111,7 @@ export class Places {
     const rest = wheel.isRunning && !isHeld ? before[this.wordAt(Math.round(wheel.rest))]! : null;
     const aside = wheel.at - at;
     this.seam.isOn = false;
-    this.#games.length = 0;
+    this.#ranked.length = this.#games.length = 0;
     this.#lines(this.play.book.left());
     this.built();
     this.lay();
@@ -123,11 +124,15 @@ export class Places {
 
   /** Other games stand on the words from now on. */
   forget(): void {
-    this.#games.length = 0;
+    this.#ranked.length = this.#games.length = 0;
   }
-  /** The best games of a word, by its place here. */
+  /** True order in the open tower, even before the wall arrives. */
+  ranked(k: number): number[] {
+    return (this.#ranked[k] ??= this.play.book.best(this.words[k]!.at));
+  }
+  /** The narrow tower and the covers on the way there. */
   games(k: number): number[] {
-    return (this.#games[k] ??= this.play.book.best(this.words[k]!.at));
+    return (this.#games[k] ??= this.play.book.best(this.words[k]!.at, true));
   }
 
   /** Everything that depends on the size of the window. */

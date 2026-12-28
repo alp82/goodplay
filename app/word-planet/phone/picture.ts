@@ -10,7 +10,7 @@ import { clamp, mix, type Point, smooth } from "../play.ts";
 import type { Spot } from "../places.ts";
 import type { Under } from "../round.ts";
 import type { Frame } from "./frame.ts";
-import { type Balls, glide, nthOf, on, type Place, polar, RIGHT, type Spoke, type Step, wordOf } from "./place.ts";
+import { type Balls, glide, keyOf, nthOf, on, type Place, polar, RIGHT, type Spoke, type Step, wordOf } from "./place.ts";
 import { type Lies, Pressed } from "./pressed.ts";
 import { plateOn, seamOn } from "../wall-seam.ts";
 import type { Word } from "../words.ts";
@@ -164,16 +164,24 @@ export class Picture {
   #gameOf(key: number): number | undefined {
     const [k, j] = [wordOf(key), nthOf(key)];
     const side = this.#side;
-    const own = side.games(k)[j];
+    if (side.count <= 2) return side.games(k)[j];
+    const own = side.ranked(k)[j];
     if (side.count <= 3) return own;
-    return (side.rolled(k)?.games ?? side.games(k))[j] ?? own;
+    return side.rolled(k)?.games[j] ?? own;
   }
   drawCovers(alpha: number): void {
     if (alpha <= 0.01) return;
     const side = this.#side;
     const { play } = side;
     const all: Cover[] = [];
-    for (const key of this.#isIn(this.#way, "covers")) {
+    // The spoke uses tower positions. The open word and the wall use ranks.
+    const { a, b, i } = this.#way;
+    const keys = i === 2 && b ? new Set([...a.covers().map(key => {
+      const k = wordOf(key);
+      const game = side.games(k)[nthOf(key)]!;
+      return keyOf(k, side.ranked(k).indexOf(game));
+    }), ...b.covers()]) : this.#isIn(this.#way, "covers");
+    for (const key of keys) {
       const [k, j, game] = [wordOf(key), nthOf(key), this.#gameOf(key)];
       if (game === undefined && side.count <= 3) continue;
       const own = this.#coverOf(k, j);
@@ -211,6 +219,11 @@ export class Picture {
   #coverOf(k: number, j: number): Place {
     const { i, t, a, b } = this.#way;
     const { one, wall } = this.#side;
+    if (i === 2 && b) {
+      const game = this.#side.ranked(k)[j]!;
+      const slot = this.#side.games(k).indexOf(game);
+      return this.#placeOf("cover", step => step.cover(k, step === a ? slot : j));
+    }
     if (i < 3 || !b) return this.#placeOf("cover", (step) => step.cover(k, j));
     if (j < Math.min(one.rows, wall.rowsOf(k).kept) * 2) return this.#placeOf("cover", (step) => step.cover(k, j), true);
     const [from, to] = [a.cover(k, j), b.cover(k, j)];

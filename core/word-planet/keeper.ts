@@ -13,6 +13,7 @@ import { IN_TOWER, LIST, NONE, writeWordFile } from "./address.ts";
 import { bestAmong, inCommon, type Rows, turnByTurn } from "./common.ts";
 import { Having } from "./having.ts";
 import type { Order } from "./strength.ts";
+import { towerRanks } from "./towers.ts";
 
 /** When games are put in order by another rule, all of it is worked out anew. */
 const FORMAT = 3;
@@ -180,15 +181,17 @@ export class WordPlanet {
     const listed = this.#listed;
     if (!this.#order || !listed || !map) return null;
     if (this.#shown?.map === map.file && this.#shown.listed === listed) return this.#shown.shown;
-    const { order } = this.#order;
+    const { key, order } = this.#order;
     const colors = await this.#colorsOf(map.file);
     if (!colors) return null;
     const hasPlace = (row: number) => row !== NONE && listed.games.has(order.ids[row]!) && map.index.has(order.ids[row]!);
+    const about = await readFile(this.#aboutOf(key)).catch(() => null);
+    if (!about) return this.#misses();
     const bytes = fileOf({ order, colors, index: map.index, counts: listed.counts }, (word) => {
       const rows: number[] = [];
       for (let k = word * LIST; k < (word + 1) * LIST && rows.length < IN_TOWER; k += 1) if (hasPlace(order.best[k]!)) rows.push(order.best[k]!);
       return rows;
-    });
+    }, about);
     const shown = { file: `${hashOf(bytes)}.bin`, bytes, map: map.file };
     this.#shown = { map: map.file, listed, shown };
     this.#before.set(shown.file, bytes);
@@ -210,7 +213,7 @@ export class WordPlanet {
     return fileOf({ order, colors, index: map.index, counts }, (word) => {
       const [best, line] = [order.best.subarray(word * LIST, (word + 1) * LIST), about.subarray(word * size, (word + 1) * size)];
       return turnByTurn(turns, Math.min(IN_TOWER, counts[word]!), (turn, most) => bestAmong(best, line, { ...turn, fame: order.fame, most }));
-    });
+    }, about, turnOf);
   }
 
   read(file: string): Uint8Array | null {
@@ -338,10 +341,13 @@ function turnsOf({ ids }: Omit<Order, "about">, isLeft: (id: number) => boolean,
 }
 
 /** What the browser draws a planet from. `rowsOf` gives the best games of a word, all of which have a place on the map. */
-function fileOf({ order: { ids }, colors, index, counts }: { order: Omit<Order, "about">; colors: Uint8Array; index: ReadonlyMap<number, number>; counts: Uint16Array }, rowsOf: (word: number) => number[]): Uint8Array {
+function fileOf({ order, colors, index, counts }: { order: Omit<Order, "about">; colors: Uint8Array; index: ReadonlyMap<number, number>; counts: Uint16Array }, rowsOf: (word: number) => number[], about: Uint8Array, turnOf?: TurnOf): Uint8Array {
+  const { ids } = order;
+  const lists = Array.from(counts.keys(), rowsOf);
+  const tower = towerRanks(lists, order, about, turnOf);
   const number = new Map<number, number>();
   const best = new Uint16Array(counts.length * IN_TOWER).fill(NONE);
-  for (let word = 0; word < counts.length; word += 1) for (const [k, row] of rowsOf(word).entries()) {
+  for (let word = 0; word < counts.length; word += 1) for (const [k, row] of lists[word]!.entries()) {
     const place = index.get(ids[row]!);
     if (place === undefined) continue;
     const own = number.get(place) ?? number.size;
@@ -349,7 +355,7 @@ function fileOf({ order: { ids }, colors, index, counts }: { order: Omit<Order, 
     best[word * IN_TOWER + k] = own;
   }
   const places = Uint32Array.from(number.keys());
-  return writeWordFile({ places, best, counts, colors: Uint8Array.from([...places].flatMap((place) => [...colors.subarray(place * 3, place * 3 + 3)])) });
+  return writeWordFile({ places, best, counts, tower, colors: Uint8Array.from([...places].flatMap((place) => [...colors.subarray(place * 3, place * 3 + 3)])) });
 }
 
 const bytesOf = ({ buffer, byteOffset, byteLength }: Uint16Array | Uint32Array | Float32Array) => new Uint8Array(buffer, byteOffset, byteLength);
