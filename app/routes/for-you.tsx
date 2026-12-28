@@ -65,10 +65,18 @@ function useIsArriving(page: { signedIn: boolean } | undefined, returning: boole
   return !isOver && isJoining(page, link) && (returning || idsIn(form).size === 0);
 }
 
+/** Only the grouping is held. The corners always read the latest words. */
+function useShown(view: View | "start", revision: number, form: TasteForm) {
+  const [shown, setShown] = useState({ view, revision, form });
+  const regroup = () => setShown({ view, revision, form });
+  if (shown.view !== view || shown.revision !== revision) regroup();
+  return { shown: shown.form, regroup };
+}
+
 function Page({ loaderData, matches }: Route.ComponentProps) {
   const { first, platforms, learns } = loaderData;
   const isHere = useIsHere();
-  const { form } = useTaste();
+  const { form, steam: { revision } } = useTaste();
   const here = useLocation();
   const [params] = useSearchParams();
   const returning = params.has("steam") || here.state?.steamPending === true;
@@ -80,6 +88,7 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
   const back = useWayBack();
   const navigate = useNavigate();
   const asked = useAsked();
+  const { shown, regroup } = useShown(starts ? "start" : place.view, revision, form);
   const goOn = (to: boolean) => {
     // The note about the last game has nothing to do with what comes now.
     clearStep();
@@ -118,9 +127,9 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
         </>
       ) : (
         <Suspense>
-          <Own asked={asked} pathOf={pathOf} bring={loaderData.steam && <SteamButton onClick={() => { goOn(true); steam.bring(); }} />} form={form} place={place} platforms={platforms} onRate={() => goOn(true)}>
+          <Own shown={shown} regroup={regroup} asked={asked} pathOf={pathOf} bring={loaderData.steam && <SteamButton onClick={() => { goOn(true); steam.bring(); }} />} form={form} place={place} platforms={platforms} onRate={() => goOn(true)}>
             <h1 className="visually-hidden">{say.VIEWS[place.view]}</h1>
-            <Views form={form} place={place} />
+            <Views form={form} shown={shown} place={place} />
           </Own>
         </Suspense>
       )}
@@ -159,11 +168,12 @@ function useStart(form: TasteForm, place: Place, knows: boolean, returning: bool
 }
 
 /** What this page can show, and how much of it there is. */
-function Views({ form, place: { view, among } }: { form: TasteForm; place: Place }) {
+function Views({ form, shown = form, place: { view, among } }: { shown?: TasteForm; form: TasteForm; place: Place }) {
   const side = useSide();
   const { steam } = useTaste();
-  const imported = fromSteam(steam.games, form).length;
-  const counts: Record<View, number> = { games: 0, want: wantedIn(form).length, rated: playedIn(form).size + imported };
+  const rated = view === "rated" ? shown : form;
+  const imported = fromSteam(steam.games, rated).length;
+  const counts: Record<View, number> = { games: 0, want: wantedIn(view === "want" ? shown : form).length, rated: playedIn(rated).size + imported };
   return (
     <nav className="views" aria-label={say.whatToShow}>
       {(Object.keys(say.VIEWS) as View[]).filter((one) => one !== "want" || one === view || counts.want > 0).map((one) => (

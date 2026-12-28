@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ownLists, wantedIn } from "../app/taste/own-lists.ts";
+import { ownLists, pageOfList, wantedIn } from "../app/taste/own-lists.ts";
 import { EMPTY_FORM, type Opinion, type PlayState, say, sayState, type TasteForm } from "../core/taste/verdicts.ts";
 
 /** One press after the other, as somebody says them. */
@@ -22,4 +22,18 @@ test("what they want to play has a list of its own, and once more doesn't take i
   const form = after([1, "want"], [2, "loved"], [2, "want"], [3, "want"], [3, "playing"]);
   expect(wantedIn(form)).toEqual([2, 1]);
   expect(filled(form)).toEqual({ playing: [3], loved: [2] });
+});
+
+test("every unseen game comes next even if part or all of a page left", () => {
+  const games = Array.from({ length: 106 }, (_, i) => i + 1);
+  const first = pageOfList(games, [], 24);
+  const next = pageOfList(games.slice(3), [first.current], 24);
+  expect(next.current).toEqual(games.slice(24, 48));
+  expect(next.pages).toBe(5);
+  expect(next.previous).toEqual([games.slice(3, 24)]);
+  const left = games.filter((id) => id > 3 && (id <= 24 || id > 48));
+  const third = pageOfList(left, [...next.previous, next.current], 24);
+  expect(third.current).toEqual(games.slice(48, 72));
+  expect(third.previous).toEqual(next.previous);
+  expect(pageOfList(left, third.previous.slice(0, -1), 24).current).toEqual(left.slice(0, 24));
 });

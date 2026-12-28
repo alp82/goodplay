@@ -54,7 +54,6 @@ export const showAll = both("Show all games", "Alle Spiele zeigen");
 /** The part in `long` goes away where there is little room. */
 export const rateMoreShort = both((long: (text: string) => ReactNode) => <>Rate more {long("games")}</>, (long) => <>Mehr {long("Spiele ")}bewerten</>);
 export const rateMore = both("Rate more games", "Mehr Spiele bewerten");
-export const allOf = both((count: number) => `All ${inDigits(count)}`, (count) => `Alle ${inDigits(count)}`);
 export const undoWhat = both((word: string, about: string) => `Undo: ${word}, ${about}`, (word, about) => `Rückgängig: ${word}, ${about}`);
 export const countsAgain = both("Counts again", "Zählt wieder");
 export const countsNoLonger = both("No longer counts", "Zählt nicht mehr");
@@ -66,3 +65,12 @@ export const allListed = both("All your Steam games are already on your list.", 
 export const saveGames = both("Save your games", "Deine Spiele sichern");
 export const onlyHere = both((games: ReactNode) => <>Your {games} are only in this browser.</>, (games) => <>Deine {games} sind nur in diesem Browser.</>);
 export const saveThem = both("Save them", "Sichern");
+export const mostPlayed = both("Most played", "Meistgespielt");
+export const leastPlayed = both("Least played", "Am wenigsten gespielt");
+export const newestFirst = both("Recently added", "Zuletzt hinzugefügt");
+export const steamOptions = both("Steam import options", "Optionen für den Steam-Import");
+export const confirmSteam = both(
+  (count: number) => `Remove ${inDigits(count)} imported ${count === 1 ? "game" : "games"} from GoodPlay?`,
+  (count) => `${inDigits(count)} ${count === 1 ? "importiertes Spiel" : "importierte Spiele"} aus GoodPlay entfernen?`,
+);
+export const keepsRatings = both("Your ratings stay. Reconnect Steam anytime.", "Deine Bewertungen bleiben. Steam lässt sich jederzeit wieder verbinden.");
