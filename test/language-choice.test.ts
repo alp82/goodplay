@@ -108,6 +108,17 @@ describe("what somebody chose", () => {
 });
 
 describe("nothing else is sent to another language", () => {
+  test("neither on the way back from Steam or from signing in, and what comes after it", async () => {
+    const back = { "sec-fetch-site": "cross-site", referer: "https://steamcommunity.com/" };
+    const trips = ["/steam-games?state=abc&openid.mode=id_res", "/sign-in/callback/google?code=abc&state=def", "/sign-in/callback/steam?state=def&openid.mode=id_res", "/for-you?steam=done", "/account?problem=full", "/sign-in?problem=failed&way=google"];
+    for (const path of trips) for (const root of ["", "/de"]) for (const reader of [GERMAN, ENGLISH, { ...ENGLISH, ...chose("de") }, { ...GERMAN, ...chose("en") }]) {
+      expect(await open(root + path, { ...back, ...reader }), root + path).toMatchObject({ status: 200, to: undefined, cookies: [] });
+    }
+    // Without anything in its address, the page goes by what somebody chose before they left.
+    expect(await open("/games", { ...back, ...GERMAN, ...chose("en") })).toMatchObject({ status: 200, body: "English" });
+    expect(await open("/de/games", { ...back, ...ENGLISH })).toMatchObject({ status: 200, body: "Deutsch" });
+  });
+
   const named = (path: string) => `/${path.replace("*", "map").replace(/:game\b/, "1-ashfall-keep").replace(/\/:\w+\?/g, "").replace(/:\w+/g, "now")}`;
   const kinds = routes.map(({ path = "", file, id }) => ({ path: named(path), isPage: file.endsWith(".tsx") && !/open-mail|nowhere/.test(file), id }));
 
