@@ -3110,8 +3110,10 @@ summary {
 /* Our typeface gets narrower without getting smaller, and German words are longer. */
 @media (max-width: 460px) {
   .site-header nav {
+    justify-content: space-between;
+    padding-inline: 1px;
     font-size: min(0.78125rem, var(--room) / 18);
-    font-stretch: 86%;
+    font-stretch: 79%;
     &:lang(de) {
       font-stretch: 76%;
     }
@@ -3120,7 +3122,9 @@ summary {
 /* On the narrowest a name that is too long takes a second line, below signs that stand in one row. */
 @media (max-width: 350px) {
   .site-header nav {
+    padding-inline: 0;
     font-size: min(0.75rem, var(--room) / 14.5);
+    font-stretch: 86%;
     line-height: 1;
     text-align: center;
     white-space: normal;

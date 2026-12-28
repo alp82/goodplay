@@ -209,14 +209,14 @@ test.describe("on a phone", () => {
     });
   }
 
-  journey("the menu is one line on every phone, also with large type, and each place in it takes a thumb", ["charts"], async ({ page }) => {
-    await open(page, "/top-games");
+  for (const [address, search, places] of [["/top-games", /^Search/, ["By feel", "All games", "Top games", "For you"]], ["/de/top-games", /^Suchen/, ["Nach Gefühl", "Alle Spiele", "Top-Spiele", "Für dich"]]] as const) journey(`the menu at ${address} is one line on every phone, also with large type, and each place in it takes a thumb`, ["charts"], async ({ page }) => {
+    await open(page, address);
     const all = header(page).locator("a:visible, search");
     for (const type of ["100%", "130%"]) {
       for (const width of [360, 372, 390, 412]) {
         await page.setViewportSize({ width, height: 800 });
         await page.evaluate((size) => void (document.documentElement.style.fontSize = size), type);
-        await expect(all).toHaveText([...(width > 404 ? ["GoodPlay"] : []), /^Search/, "By feel", "All games", "Top games", "For you", ""]);
+        await expect(all).toHaveText([...(width > 404 ? ["GoodPlay"] : []), search, ...places, ""]);
         const boxes = await all.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().toJSON() as DOMRect));
         const at = `${width} pixels, type at ${type}`;
         expect(new Set(boxes.map(({ y, height: tall }) => Math.round(y + tall / 2))).size, `Lines at ${at}`).toBe(1);
