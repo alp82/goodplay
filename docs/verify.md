@@ -6,7 +6,7 @@
 npm run verify                    # what differs from main, committed or not, and what builds on it
 npm run verify -- --base=HEAD     # only what isn't committed yet
 npm run verify -- --list          # what would run and why, without running it
-npm run verify -- --all           # everything. Run it on main before a push
+npm run verify -- --all           # everything here, including all browser looks
 npm run verify -- --all --part=code # one of the parts that GitHub checks at the same time
 ```
 
@@ -21,7 +21,9 @@ A small change takes 5 to 20 seconds. More than twelve test files and all browse
 | types | The whole project, when code changed |
 | build | How much each page weighs, in English and in German, and that none sends a text of the other language, when a page builds on the change. It builds into a folder of its own, so a site that runs from `builds/` goes on |
 | tests | Every test that imports or reads what you changed, over any number of steps, the nearest first |
-| browser | Every page that builds on the change, opened in a browser, and the journeys that go through it |
+| browser | The affected pages and journeys, unless the change reaches every page |
+
+When a change reaches every page, local `npm run verify` runs guards, lint, types, the build and the selected tests. It lists the browser looks without opening a browser and prints `SKIPPED browser` with the count left to GitHub. A local `verify: ok` then covers only the checks run here. Use `npm run verify -- --all` to include every look locally, or `npm run test:browser` for just the browsers. Explicit parts still run exactly their share.
 
 The quick rows and the twelve nearest test files come first. The other tests and the browsers wait until those are fine.
 
@@ -40,7 +42,7 @@ Whether `npm run new` still makes files that work shows with `--all`, and when `
 [`test/pages.ts`](../test/pages.ts) lists every page with each way that it can look, and [`test/browser/journeys/`](../test/browser/journeys/) has what people do on them. [A recipe](recipes/browser-test.md) says how to add one.
 
 ```sh
-npm run test:browser                              # everything, in about a minute
+npm run test:browser                              # everything, about 16 minutes on a busy six-CPU slot
 npm run test:browser -- --grep @feel              # one page, and the journeys through it
 npm run test:browser -- journeys/feel --headed    # to watch it
 ```
@@ -55,6 +57,8 @@ Each page is opened in Chromium, on a computer and on a phone with "reduce motio
 
 The journeys run in Chromium, Firefox and WebKit, which is what Safari is made of. So do the German pages, because their long words fill a place to the last pixel, and each browser sets type a little differently. They also cut the server off, hold answers back, and fill up or block the storage.
 
+For German, each browser compares the English and German wording at 320, 390, 1440 and 2450 pixels. Once the German page stands still at a width, it checks both crowded words and sideways overflow before resizing.
+
 A run looks at the finished build, on a server and a database of its own with the made-up catalog, and clears both away in whatever way it ends. The covers are drawn by the test. What fails is not tried again, with one exception: Chromium lets go of its connections when another program on the computer adds a network, as containers do. The browsers come once with `npx playwright install chromium firefox webkit`, in the version of `package-lock.json`.
 
 WebKit comes ready for Ubuntu. Where it doesn't start, the run names the library that it lacks and leaves its journeys out, and GitHub still runs them. Put the library into `~/.cache/goodplay/webkit-libs` and they run here too, such as `libicudata.so.74`, `libicui18n.so.74` and `libicuuc.so.74` from Ubuntu 24.04.
@@ -62,6 +66,12 @@ WebKit comes ready for Ubuntu. Where it doesn't start, the run names the library
 Firefox draws [the planet](look.md#the-planet) only where there is a screen, also without a window. On a server without one it says `Exhausted GL driver options`, and `xvfb-run --auto-servernum npm run verify` gives it a made-up screen, as GitHub's check does. No graphics card is needed. On GitHub Chromium uses that screen, too, and lets Mesa draw: its own way takes four times as long for a planet.
 
 **What it can't show.** A phone here is a small window with a finger. There is no keyboard that covers half of the page, no notch, no swipe to go back, and WebKit on Linux isn't Safari on an iPhone. A made-up controller presses like a real one, and nobody knows whether yours has the same buttons. Nothing says whether a page is pretty, or moves well: that is for your eyes, and [look.md](look.md) says what to look for.
+
+## When the browser run stops early
+
+A local run shares one build and one set of test servers across the three browsers. With `npm run verify -- --all` the browsers have 30 minutes together. A smaller local selection or a GitHub browser part has 10 minutes. Each look still has 90 seconds. Time in the queue is separate.
+
+If the run stops after the looks have been listed, verify fails and gives the counts and the path to a JSON report in `node_modules/.cache/verify/`. Under `looks`, each entry names the browser, file and look. A look marked `running` started but never gave a result. One marked `never ran` hadn't started. The report also keeps the faults and commands to run them again. Successful runs remove their reports.
 
 ## When it fails
 
@@ -90,7 +100,7 @@ Below a failed row stands every place, and how to mend it. More about some:
 | `Exhausted GL driver options`, in Firefox only | `xvfb-run --auto-servernum npm run verify` |
 | The same with `EGL_LOAD_3` | Install EGL: `libegl1` and `libgles2` on Ubuntu |
 | `The browsers that look at the pages aren't on this computer` | `npx playwright install chromium firefox webkit` |
-| `No end after 600 s: a page hangs, or …` | Run that part alone. If it ends here, GitHub has too much to look at on one computer: raise `SHARES` in `verify/parts.ts` |
+| `No end after 600 s` on GitHub | Run that part alone. If it ends here, GitHub has too much to look at on one computer: raise `SHARES` in `verify/parts.ts` |
 | `outside of any test: …` | A program died, or an error came when nobody waited for it any more. The place below says where |
 | A test that fails only sometimes | Find what it waits for. A test never sleeps: `steppedClock` in `test/support/world.ts` is a clock that it moves itself |
 

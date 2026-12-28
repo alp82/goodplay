@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { EVERYTHING, planFor } from "../verify/plan.ts";
+import { EVERYTHING, planFor, planForAll, planForLocal, planForPart } from "../verify/plan.ts";
 
 const looksFor = (...changed: string[]) => planFor(changed, "HEAD").looks.map(({ name }) => name).toSorted();
 
@@ -30,4 +30,15 @@ test.each([
   ["cli/steam.ts", "commands"], ["core/audit/searches.tsv", "catalog-quality"], ["core/db/migrations/001_foundation.sql", "rights"],
 ])("a change to %s runs the test that reads or starts it: %s", (file, name) => {
   expect(planFor([file], "HEAD").tests.map((one) => one.file)).toContain(`test/${name}.test.ts`);
+});
+
+test("only an automatic look at every page is left to GitHub", () => {
+  const all = ["app/root.tsx"];
+  expect(planForLocal(all, "HEAD")).toEqual({ ...planFor(all, "HEAD"), looks: [], deferred: true, build: true });
+  for (const file of ["app/routes/which-game.tsx", "docs/look.md"]) {
+    expect(planForLocal([file], "HEAD")).toEqual(planFor([file], "HEAD"));
+  }
+  expect(planForAll().looks[0]?.name).toBe(EVERYTHING);
+  expect(planForPart("firefox-1").share?.browser).toBe("firefox");
+  expect(planForPart("code").looks).toEqual([]);
 });

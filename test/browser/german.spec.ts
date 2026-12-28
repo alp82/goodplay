@@ -52,15 +52,13 @@ const crowded = (page: Page) => page.evaluate(() => {
   }
   return found;
 });
-const crowdedAtAll = async (page: Page) => {
-  const all: Record<string, string>[] = [];
+async function* widthsOf(page: Page) {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     await still(page);
-    all.push(await crowded(page));
+    yield width;
   }
-  return all;
-};
+}
 
 for (const [file, visits] of Object.entries(PAGES)) for (const { address, knows, signedIn, status } of visits.filter(({ planet, after }) => !planet && !after)) {
   test.describe(() => {
@@ -72,16 +70,16 @@ for (const [file, visits] of Object.entries(PAGES)) for (const { address, knows,
         await signIn(page, anyMailbox());
       }
       await open(page, address);
-      await still(page);
       const before = new Set(await textsOf(page));
-      const inEnglish = await crowdedAtAll(page);
+      const inEnglish = new Map<number, Record<string, string>>();
+      for await (const width of widthsOf(page)) inEnglish.set(width, await crowded(page));
       await open(page, inGerman(address));
       const faults: string[] = [];
-      for (const [at, places] of (await crowdedAtAll(page)).entries()) {
-        const others = Object.entries(places).filter(([place]) => !(place in inEnglish[at]!)).map(([, fault]) => fault);
-        await page.setViewportSize({ width: WIDTHS[at]!, height: 900 });
-        await still(page);
-        faults.push(...[...(await page.evaluate(() => window.eyes.sideways())), ...others].map((fault) => `At ${WIDTHS[at]} pixels ${fault}`));
+      for await (const width of widthsOf(page)) {
+        const english = inEnglish.get(width)!;
+        const others = Object.entries(await crowded(page)).filter(([place]) => !(place in english)).map(([, fault]) => fault);
+        const outside = await page.evaluate(() => window.eyes.sideways());
+        faults.push(...[...outside, ...others].map((fault) => `At ${width} pixels ${fault}`));
       }
       faults.push(...(await textsOf(page)).filter((text) => before.has(text) && !mayBe(text) && !text.endsWith("@goodplay.example")).map((text) => `It says the same as in English: ${text}`));
       expect(await page.evaluate(() => document.documentElement.lang)).toBe("de");
