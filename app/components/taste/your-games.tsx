@@ -11,6 +11,7 @@ import { useAnswer } from "../../taste/ask.ts";
 import { sync } from "../../account/keep.ts";
 import { fromSteam } from "../../taste/imported.ts";
 import { useTaste } from "../../taste/store.ts";
+import "./your-games.css";
 import { SteamIcon } from "../steam-icon";
 import { hours, SteamCredit, useSteamCards } from "./steam";
 import { OWN_LISTS, type OwnListName, ownLists, pageOfList } from "../../taste/own-lists.ts";
@@ -100,7 +101,7 @@ function PagedList({ regroup, ordered, orders, children }: ListProps) {
   );
   return (
     <>
-      <div className="list-tools filters" ref={top} tabIndex={-1}>
+      <div className="own-list-tools filters" ref={top} tabIndex={-1}>
         {ids.length > 1 && (
           <Pill name={name} label={listSay.order} value={order} shown={orders[order] ?? ""} onChange={(event) => {
             setOrder(event.currentTarget.value);

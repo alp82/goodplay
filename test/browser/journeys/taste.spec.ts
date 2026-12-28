@@ -69,14 +69,18 @@ journey("three loved games, there are games for somebody, and each word can be t
   await expect(said).toHaveCount(3);
 
   await page.keyboard.press("Tab");
+  const first = (await said.first().getAttribute("data-game"))!;
   await said.first().locator(".tile").focus();
   await page.keyboard.press("1");
   await expect(note(page)).toContainText("Taken back");
-  await expect(said, "It keeps its place while they are on a cover").toHaveCount(3);
   await page.getByRole("button", { name: "Rate more games" }).focus();
-  await expect(said).toHaveCount(2);
+  await expect.poll(() => taste(page)).toHaveLength(2);
+  await expect(said, "The cover stays after focus leaves it").toHaveCount(3);
+  await expect(said.first()).toHaveAttribute("data-game", first);
+  await expect(saidOn(said.first(), "loved")).toHaveCount(0);
   await page.locator(".taste-note").getByRole("button", { name: "Undo" }).click();
   await expect.poll(() => taste(page)).toHaveLength(3);
+  await expect(saidOn(said.first(), "loved")).toBeVisible();
 });
 
 journey("the start goes on to somebody's own wall, and hangs anew when they say more", ["for-you"], async ({ page }) => {
