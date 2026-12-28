@@ -65,4 +65,5 @@ To see it: `GOODPLAY_LANGUAGE=de npm run dev -- --port 15480`, and open `/de`. T
 | A limit or a cache in a variable of a module. English and German are two builds in one server, so it was there twice | `inCommon` of [`core/in-common.ts`](../../core/in-common.ts) | By eye |
 | The process that draws the shared pictures wrote its own words on them. It draws for both sites, so the first one to ask chose the language for all | Hand the words over with the job, as `Spoken` in [`subject.ts`](../../app/share/subject.ts) does. A process or a worker says nothing itself | german-accounts |
 | `both()` inside of another one. Only the outer one is cut | Take the inner one out | build |
-| Google and Steam know one address to come back to. It is the English one, so the way on has to carry its `/de` | `ROOT` in what `leaveFor` remembers | accounts, and by eye |
+| For sign-in, Google, Discord and Steam know one address to come back to. It is the English one, so the way on has to carry its `/de` | `ROOT` in what `leaveFor` remembers | accounts, and by eye |
+| Steam import comes back to the current language. Adding `ROOT` to the redirect gave `/de/de/for-you` | Give `redirect` the path without `ROOT`. The router adds the language even to a hand-written `Location` header | german-accounts |

@@ -1,10 +1,10 @@
+import { redirect } from "react-router";
 import { homeAddress } from "../../core/config.ts";
 import { accountsFor, callerOf, hasSession, isFromHere, own } from "../account/accounts.server.ts";
 import { withBody } from "../body.ts";
 import { sameCatalog } from "../database.server";
 import { bringSteam, canAsk, canBringSteam, finishSteam, returnFromSteam, visitSteam } from "../taste/steam.server.ts";
 import type { Route } from "./+types/steam-games";
-import { ROOT } from "../../core/language.ts";
 
 /** Only Valve supplies the OpenID query. Never render it, propagate it or send it as a referrer. */
 export async function loader({ request }: Route.LoaderArgs) {
@@ -17,8 +17,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   } catch {
     result = "offline";
   }
-  headers.set("location", `${ROOT}/for-you?steam=` + result);
-  return new Response(null, { status: 303, headers });
+  return redirect("/for-you?steam=" + result, { status: 303, headers });
 }
 
 export async function action({ request: incoming }: Route.ActionArgs) {
