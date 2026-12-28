@@ -1,7 +1,7 @@
 /* All words of the planet of words in a panel of the line. It is as wide as the line, and comes with the first look at it. */
 .line-words .line-panel {
   --width: calc(100vw - 2 * var(--right, var(--gutter)));
-  overflow: hidden;
+  overflow: clip;
   padding: 1.5em 1.9em 0;
 }
 .words-panel {
@@ -269,17 +269,22 @@
     gap: 0;
   }
   .words-panel[data-open] .words-areas > section {
-    min-width: 0;
+    min-width: min(42px, (100vw - 36px) / 7);
   }
   .words-panel[data-open] h2 button {
     justify-content: center;
-    min-width: min(42px, (100vw - 36px) / 7);
     min-height: 44px;
     box-shadow: none;
   }
   .words-panel[data-open] h2 span {
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  @media (max-width: 360px) {
+    .words-panel[data-open] h2 span {
+      position: absolute;
+      clip-path: inset(50%);
+    }
   }
   .words-panel[data-open] [data-away] h2 span {
     position: absolute;
@@ -315,6 +320,7 @@
     font-size: 1.0625rem;
   }
   .words-list li button {
+    overflow-wrap: anywhere;
     min-height: 44px;
     padding: 4px 0;
   }
