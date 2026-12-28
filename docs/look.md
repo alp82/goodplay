@@ -350,7 +350,7 @@ What somebody says about games, and what GoodPlay learns from it. How it learns 
 
 ### The start
 
-On a first visit, [one strip](../app/components/taste/setup.tsx) above the covers offers “Connect Steam” with “Import my games” on the same button, the page language and the platform. On a phone the Steam button fills the width above the two choices. Without Steam the two choices stand on their own. Skip closes the strip. A cover can be tapped straight away.
+On a first visit, [one strip](../app/components/taste/setup.tsx) above the covers offers “Connect Steam” with “Import my games” on the same button, the page language and the platforms. Setup and the wall share [a list of checkboxes](../app/components/taste/platforms.tsx). The checked platforms come first on reopening. They stay put while the list is open. On a phone the Steam button fills the width above the two choices. Without Steam the two choices stand on their own. Skip closes the strip. A cover can be tapped straight away.
 
 “Steam & settings” opens it again beside the tabs, including in Your games after an import. On a phone the Steam sign and sliders share that button. Before there are tabs it stands beside the question. Without Steam the button says “Settings”. Opening and closing keep keyboard focus with the controls and need no animation.
 

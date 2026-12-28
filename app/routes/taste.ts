@@ -9,7 +9,8 @@ import { canAskAgain } from "../calculating/crew.ts";
 import { sameCatalog, sql } from "../database.server";
 import { leftOfOwn, ownByFeel, queryOf } from "../feel/found.server.ts";
 import { gamesNamed } from "../feel/named.server.ts";
-import { readAmong, readMix } from "../feel/query.ts";
+import { readWallFilters } from "../taste/platforms.ts";
+import { readMix } from "../feel/query.ts";
 import { planet } from "../planet.server.ts";
 import { JSON_BYTES } from "../body.ts";
 import { readJson } from "../read-json.server.ts";
@@ -61,10 +62,10 @@ export const loader = () => refuse(405);
 
 const ANSWERS = {
   /** The portrait and the games for them. */
-  games: (form: TasteForm, { search, kind }: Body, visitor: Visitor) => calculate("games", { form, among: readAmong(searchIn(search)), kind: typeof kind === "number" ? kind : null }, visitor),
+  games: (form: TasteForm, { search, kind }: Body, visitor: Visitor) => calculate("games", { form, among: readWallFilters(searchIn(search)), kind: typeof kind === "number" ? kind : null }, visitor),
   /** Which games to ask about next, and what is known so far. */
-  ask: (form: TasteForm, { table, passed, count, deal }: Body, visitor: Visitor) =>
-    calculate("ask", { form, table: ids(table, MOST_ON_THE_TABLE), passed: ids(passed, MOST_PASSED), count: upTo(MOST_ON_THE_TABLE, count), deal: deal === undefined ? null : upTo(MOST_DEALT, deal) }, visitor),
+  ask: (form: TasteForm, { table, passed, count, deal, search }: Body, visitor: Visitor) =>
+    calculate("ask", { form, among: readWallFilters(searchIn(search)), table: ids(table, MOST_ON_THE_TABLE), passed: ids(passed, MOST_PASSED), count: upTo(MOST_ON_THE_TABLE, count), deal: deal === undefined ? null : upTo(MOST_DEALT, deal) }, visitor),
   /** How well one game fits. */
   match: (form: TasteForm, { id }: Body, visitor: Visitor) => calculate("match", { form, id: ids([id], 1)[0] ?? 0 }, visitor),
   /** The games of a list, to show them: as many as can have an opinion and as many as can have a state. */

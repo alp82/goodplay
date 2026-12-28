@@ -2,17 +2,9 @@ import type { Database } from "../../core/db/client.ts";
 import { allByFeel, type FeelQuery } from "../../core/feel/index.ts";
 import type { TasteForm } from "../../core/taste/verdicts.ts";
 import { askByFeel, type FeelAnswer, queryFor } from "../feel/ideas.server.ts";
-import type { Among, Mix } from "../feel/query.ts";
-import { gamesFor, gamesToAsk, matchFor, ownFit } from "../taste/answers.server.ts";
-
-/** Which games to ask about: those on the table stay there, and those that were passed over don't come back. */
-interface Asking {
-  form: TasteForm;
-  table: number[];
-  passed: number[];
-  count: number;
-  deal: number | null;
-}
+import type { WallFilters } from "../taste/platforms.ts";
+import type { Mix } from "../feel/query.ts";
+import { type Asking, gamesFor, gamesToAsk, matchFor, ownFit } from "../taste/answers.server.ts";
 
 interface Search {
   mix: Mix;
@@ -25,8 +17,8 @@ interface Search {
  * functions without one.
  */
 export const QUESTIONS = {
-  games: (sql: Database, { form, among, kind }: { form: TasteForm; among: Among; kind: number | null }, signal?: AbortSignal) => gamesFor(sql, form, { among, kind, signal }),
-  ask: (sql: Database, { form, ...asking }: Asking, signal?: AbortSignal) => gamesToAsk(sql, form, asking, signal),
+  games: (sql: Database, { form, among, kind }: { form: TasteForm; among: WallFilters; kind: number | null }, signal?: AbortSignal) => gamesFor(sql, form, { among, kind, signal }),
+  ask: (sql: Database, { form, ...asking }: Asking & { form: TasteForm }, signal?: AbortSignal) => gamesToAsk(sql, form, asking, signal),
   match: (sql: Database, { form, id }: { form: TasteForm; id: number }, signal?: AbortSignal) => matchFor(sql, form, id, signal),
   /** The wall of a search. With one word alone its games come as they stand on the planet, and the page knows that order. */
   feel: (sql: Database, { mix, page, examples }: Search & { examples?: number[] }) => askByFeel(sql, mix, page, { examples }),

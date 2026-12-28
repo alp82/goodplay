@@ -12,7 +12,7 @@ import * as lineSay from "../texts/line.ts";
 import { inDigits } from "../../core/language.ts";
 
 /** The largest platforms come first. Nobody looks for a console among two hundred names. */
-const MAIN_PLATFORMS = 14;
+export const MAIN_PLATFORMS = 14;
 /** Arrow keys walk through a closed list one entry at a time, so the page waits until they rest. */
 const KEYS_REST = 700;
 
@@ -85,7 +85,7 @@ export function AgePill({ chosen, ...pill }: Pick<PillProps, "onChange" | "onKey
   );
 }
 
-interface PlatformPillProps extends Pick<PillProps, "onChange" | "onKeyDown" | "id"> {
+interface PlatformPillProps extends Pick<PillProps, "onChange" | "onKeyDown"> {
   platforms: FilterOption[];
   chosen: string | null;
   /** Says how many games each has. That only helps where all of them can be found. */
@@ -160,7 +160,6 @@ function Options({ options, chosen, counted = true }: { options: FilterOption[];
 }
 
 interface PillProps {
-  id?: string;
   name: string;
   label: string;
   value: string | null;
@@ -173,18 +172,18 @@ interface PillProps {
   children: ReactNode;
 }
 
-export function Pill({ name, id = name, label, value, shown, usual = "", onChange, onKeyDown, children }: PillProps) {
+export function Pill({ name, label, value, shown, usual = "", onChange, onKeyDown, children }: PillProps) {
   // The choice shows at once. When the page follows, or someone goes back, the URL decides again.
   const [chosen, setChosen] = useState<{ value: string; shown: string; from: string | null } | null>(null);
   if (chosen && chosen.from !== value) setChosen(null);
   const { value: current, shown: words } = chosen ?? { value, shown };
   return (
     <span className="pill" data-active={(current ?? "") !== usual || undefined} data-shown={words}>
-      <label htmlFor={id} className="visually-hidden">
+      <label htmlFor={name} className="visually-hidden">
         {label}
       </label>
       <select
-        id={id}
+        id={name}
         name={name}
         value={current ?? ""}
         onKeyDown={onKeyDown}

@@ -16,7 +16,7 @@ import { canBringSteam } from "../taste/steam.server.ts";
 import { Start } from "../components/taste/start";
 import { sql } from "../database.server";
 import { readPlatforms } from "../feel/platforms.server.ts";
-import { type Among, amongParams, readAmong } from "../feel/among.ts";
+import { chosenPlatforms, readWallFilters, type WallFilters, wallParams, wallSearch } from "../taste/platforms.ts";
 import { canLearn } from "../taste/answers.server.ts";
 import { firstTable } from "../taste/first-table.server.ts";
 import { fromSteam } from "../taste/imported.ts";
@@ -85,8 +85,9 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
   const place = useMemo(() => readPlace(params), [params]);
   const ready = isHere && !isArriving;
   const { starts, setRating } = useStart(form, place, ready, returning);
-  const steam = useSteam(starts, ready, place.among.platform);
-  const setup = useSetup(ready, starts, place.among.platform, steam.answer === "waiting");
+  const chosen = chosenPlatforms(place.among);
+  const steam = useSteam(starts, ready, chosen);
+  const setup = useSetup(ready, starts, chosen, steam.answer === "waiting");
   useEffect(watchTouch, []);
   const back = useWayBack();
   const asked = useAsked();
@@ -123,7 +124,7 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
         <>
           <Setup setup={setup} platforms={platforms} bring={loaderData.steam ? bring : null} />
           {starts ? (
-            <Rating form={form} place={place} setup={opener} steam={loaderData.steam ? steam : null} first={first} onward={back?.says ?? say.seeAll} onDone={back?.go ?? (() => goOn(false))} />
+            <Rating search={wallSearch(place.among)} form={form} place={place} setup={opener} steam={loaderData.steam ? steam : null} first={first} onward={back?.says ?? say.seeAll} onDone={back?.go ?? (() => goOn(false))} />
           ) : (
             <Suspense>
               <Own shown={shown} regroup={regroup} asked={asked} pathOf={pathOf} form={form} place={place} platforms={platforms} onRate={() => goOn(true)}>
@@ -235,7 +236,7 @@ function NothingToLearnFrom() {
 /** Where somebody is on this page. All of it stands in the address, so that Back goes one step back. Nothing in it says what they love. */
 export interface Place {
   view: View;
-  among: Among;
+  among: WallFilters;
   /** Which kind of game the wall is kept to, by its place in the portrait. */
   kind: number | null;
 }
@@ -260,11 +261,11 @@ function useAsked() {
 
 function readPlace(params: URLSearchParams): Place {
   const [view, kind] = [params.get("show"), Number(params.get("kind"))];
-  return { view: view === "want" || view === "rated" ? view : "games", among: readAmong(params), kind: Number.isInteger(kind) && kind > 0 ? kind - 1 : null };
+  return { view: view === "want" || view === "rated" ? view : "games", among: readWallFilters(params), kind: Number.isInteger(kind) && kind > 0 ? kind - 1 : null };
 }
 
 function pathOf({ view, among, kind }: Place, side: Side): string {
-  const next = new URLSearchParams(amongParams(among));
+  const next = wallParams(among);
   if (view !== "games") next.set("show", view);
   else if (kind !== null) next.set("kind", String(kind + 1));
   return withSide(`/for-you${next.size > 0 ? `?${next}` : ""}`, side);

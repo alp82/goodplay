@@ -5,7 +5,8 @@ import { LANGUAGES } from "../../../core/language.ts";
 import { useTaste } from "../../taste/store.ts";
 import * as say from "../../texts/taste.tsx";
 import { savesPlayed } from "../../texts/steam.tsx";
-import { PlatformPill } from "../filters";
+import { setPlatforms } from "../../taste/platforms.ts";
+import { Platforms } from "./platforms";
 import { LanguageLink } from "../languages";
 import { SteamIcon } from "../steam-icon";
 import { SKIPPED } from "./known-before";
@@ -21,7 +22,7 @@ function firstVisit() {
 }
 
 /** Don't move the covers under a hand on the first rating. Only decide once, when the list is here. */
-export function useSetup(ready: boolean, starts: boolean, platform: string | null, waiting: boolean) {
+export function useSetup(ready: boolean, starts: boolean, chosen: string[], waiting: boolean) {
   const { form, steam } = useTaste();
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
@@ -31,10 +32,11 @@ export function useSetup(ready: boolean, starts: boolean, platform: string | nul
   // Only the browser remembers an interrupted trip. Wait for hydration to read its history.
   const busy = params.has("steam") || (ready && state?.steamPending === true) || waiting;
   const visible = !busy && (opened || (starts && (first ?? true)));
-  const change = (name: "platform" | "setup", value: string) => {
+  const change = (value: string[] | boolean) => {
     const next = new URLSearchParams(params);
-    if (value) next.set(name, value);
-    else next.delete(name);
+    if (Array.isArray(value)) setPlatforms(next, value);
+    else if (value) next.set("setup", "1");
+    else next.delete("setup");
     setParams(next, { replace: true, state, preventScrollReset: true, defaultShouldRevalidate: false });
   };
   const dismiss = () => {
@@ -49,14 +51,14 @@ export function useSetup(ready: boolean, starts: boolean, platform: string | nul
   const close = () => {
     moveFocus();
     dismiss();
-    if (opened) change("setup", "");
+    if (opened) change(false);
   };
   const open = () => {
     moveFocus();
-    change("setup", "1");
+    change(true);
     scrollTo(0, 0);
   };
-  return { visible, busy, first: first ?? !opened, panel, button, open, close, dismiss, platform, choose: (value: string) => change("platform", value) };
+  return { visible, busy, first: first ?? !opened, panel, button, open, close, dismiss, chosen, choose: (value: string[]) => change(value) };
 }
 
 /** Opening with the keyboard takes focus into setup, closing it takes focus back. */
@@ -80,7 +82,7 @@ type SetupState = ReturnType<typeof useSetup>;
 
 export function Setup({ setup, platforms, bring }: { setup: SetupState; platforms: FilterOption[]; bring: (() => void) | null }) {
   const escape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === "Escape" && !(event.target instanceof HTMLSelectElement)) setup.close();
+    if (event.key === "Escape" && !setup.panel.current?.querySelector(":popover-open")) setup.close();
   });
   useEffect(() => {
     if (!setup.visible) return;
@@ -106,10 +108,10 @@ export function Setup({ setup, platforms, bring }: { setup: SetupState; platform
       </div>
       <div className="setup-choice filters">
         <label htmlFor="setup-platform">{say.where}</label>
-        <PlatformPill id="setup-platform" platforms={platforms} chosen={setup.platform} onChange={(event) => setup.choose(event.currentTarget.value)} />
+        <Platforms id="setup-platform" platforms={platforms} chosen={setup.chosen} choose={setup.choose} />
       </div>
       <button type="button" className="setup-done" onClick={setup.close} data-stop="">
-        {setup.first && !setup.platform ? say.skipSetup : say.done} <span aria-hidden="true">→</span>
+        {setup.first && !setup.chosen.length ? say.skipSetup : say.done} <span aria-hidden="true">→</span>
       </button>
     </section>
   );

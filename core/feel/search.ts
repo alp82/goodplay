@@ -318,7 +318,9 @@ const lastAllowed = new WeakMap<Fingerprints, Map<string, { at: number; rows: Pr
 const KEPT_FILTERS = 20;
 const ANY_YEAR = { from: 0, to: 9999 };
 
-export async function readAllowed(sql: Database, { prints }: Feel, query: FeelQuery): Promise<Allowed> {
+type AllowedQuery = FeelQuery & { morePlatforms?: string[] };
+
+export async function readAllowed(sql: Database, { prints }: Feel, query: AllowedQuery): Promise<Allowed> {
   const { like: _, more: __, less: ___, never: ____, degrees: _____, page: ______, ...filter } = query;
   const key = JSON.stringify(filter);
   let filters = lastAllowed.get(prints);
@@ -338,7 +340,7 @@ export async function readAllowed(sql: Database, { prints }: Feel, query: FeelQu
  * where the game that was judged for it doesn't. It is as old as the first of
  * them, so an old game on a new console isn't one from the last few years.
  */
-async function findAllowed(sql: Database, prints: Fingerprints, query: FeelQuery): Promise<Allowed> {
+async function findAllowed(sql: Database, prints: Fingerprints, query: AllowedQuery): Promise<Allowed> {
   const isTimed = query.from !== null || query.to !== null;
   const [from, to] = [query.from ?? ANY_YEAR.from, query.to ?? ANY_YEAR.to];
   const { where, mostGames } = await readFilter(sql, { ...query, from: null, to: null, text: "", sort: "popular", words: null, feel: null }, new Date());

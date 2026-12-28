@@ -23,7 +23,7 @@ export interface Filter {
   mostGames: number;
 }
 
-export async function readFilter(sql: Database, query: CatalogQuery, today: Date): Promise<Filter> {
+export async function readFilter(sql: Database, query: CatalogQuery & { morePlatforms?: string[] }, today: Date): Promise<Filter> {
   const wanted = (["genre", "theme", "platform"] as const).flatMap((kind) =>
     query[kind] === null ? [] : [{ kind, slug: query[kind] }],
   );
@@ -31,9 +31,11 @@ export async function readFilter(sql: Database, query: CatalogQuery, today: Date
   let mostGames = Infinity;
   let platforms: number[] | undefined;
   if (wanted.length > 0) {
+    // All the platforms share one overlap test, including when a way to play is chosen.
+    const choices = [...wanted, ...(query.morePlatforms ?? []).map((slug) => ({ kind: "platform", slug }))];
     const terms = await sql<{ kind: string; id: number; games: number }[]>`
       select t.kind, t.id, t.game_count as games from terms t
-      join jsonb_to_recordset(${sql.json(wanted)}) as w(kind text, slug text) on w.kind = t.kind and w.slug = t.slug`;
+      join jsonb_to_recordset(${sql.json(choices)}) as w(kind text, slug text) on w.kind = t.kind and w.slug = t.slug`;
     for (const { kind } of wanted) {
       // Several terms can share a slug, and any of them will do.
       const chosen = terms.filter((term) => term.kind === kind);

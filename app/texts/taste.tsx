@@ -81,3 +81,8 @@ export const confirmSteam = both(
   (count) => `${inDigits(count)} ${count === 1 ? "importiertes Spiel" : "importierte Spiele"} aus GoodPlay entfernen?`,
 );
 export const keepsRatings = both("Your ratings stay. Reconnect Steam anytime.", "Deine Bewertungen bleiben. Steam lässt sich jederzeit wieder verbinden.");
+
+export const platformCount = both((n: number) => `${inDigits(n)} platforms`, (n: number) => `${inDigits(n)} Plattformen`);
+export const clearPlatforms = both("Clear", "Zurücksetzen");
+export const findPlatform = both("Find a platform", "Plattform suchen");
+export const noPlatform = both("No platform found", "Keine Plattform gefunden");

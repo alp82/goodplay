@@ -9,10 +9,11 @@ import { ownList, useTaste } from "../../taste/store.ts";
 import { askSteam } from "../../taste/ask-steam.ts";
 import { useAnswer } from "../../taste/ask.ts";
 import { SteamIcon } from "../steam-icon";
+import { setPlatforms } from "../../taste/platforms.ts";
 import * as say from "../../texts/steam.tsx";
 
 // A different person can sign in to GoodPlay in another tab during OpenID.
-// Keep the platform with the existing visit marker, never a Steam identifier.
+// Keep the platforms with the existing visit marker, never a Steam identifier.
 const PLATFORM = "goodplay.steam-platform";
 const VISIT = "goodplay.steam-visit";
 const visit = () => {
@@ -23,17 +24,17 @@ const visit = () => {
 function returningVisit() {
   try {
     const before = sessionStorage.getItem(VISIT);
-    const platform = sessionStorage.getItem(PLATFORM);
+    const platforms = new URLSearchParams(sessionStorage.getItem(PLATFORM) ?? "").getAll("platform");
     sessionStorage.removeItem(VISIT);
     sessionStorage.removeItem(PLATFORM);
-    return before === visit() ? { platform } : null;
+    return before === visit() ? { platforms } : null;
   } catch {
     return null;
   }
 }
 
 /** Only a completed import reaches the list. Leaving during the trip cancels it. */
-export function useSteam(starts: boolean, ready: boolean, chosen: string | null) {
+export function useSteam(starts: boolean, ready: boolean, chosen: string[]) {
   // A reload can interrupt a one-use return. Keep only that fact in this
   // history entry until the answer arrives, never the ticket or the games.
   const { state, search } = useLocation();
@@ -47,7 +48,7 @@ export function useSteam(starts: boolean, ready: boolean, chosen: string | null)
     pending.current = null;
     setAnswer(null);
   };
-  const bring = (step = "start", platform = chosen) => {
+  const bring = (step = "start", platforms = chosen) => {
     if (pending.current) return;
     const basis = ownList.state;
     const { link, steam } = basis;
@@ -59,7 +60,9 @@ export function useSteam(starts: boolean, ready: boolean, chosen: string | null)
       if (!ownList.current(link) || ownList.state.steam.revision !== steam.revision) return setAnswer({ status: "cancelled" });
       if ("login" in result) {
         sessionStorage.setItem(VISIT, visit());
-        sessionStorage.setItem(PLATFORM, platform ?? "");
+        const savedChoices = new URLSearchParams();
+        setPlatforms(savedChoices, platforms);
+        sessionStorage.setItem(PLATFORM, savedChoices.toString());
         return location.assign(result.login);
       }
       if (result.status !== "played") return setAnswer(result);
@@ -68,7 +71,7 @@ export function useSteam(starts: boolean, ready: boolean, chosen: string | null)
       if (controller.signal.aborted) return;
       if (!saved) return setAnswer({ status: "cancelled" });
       const next = new URLSearchParams({ show: "rated" });
-      if (platform) next.set("platform", platform);
+      setPlatforms(next, platforms);
       void navigate({ search: next.toString() }, { replace: step !== "start", defaultShouldRevalidate: false });
     }).catch(() => {
       if (!controller.signal.aborted) setAnswer({ status: "offline" });
@@ -96,10 +99,10 @@ export function useSteam(starts: boolean, ready: boolean, chosen: string | null)
     query.delete("steam");
     const claim = returned && /^[a-f0-9]{48}$/.test(returned);
     const same = returningVisit();
-    if (same?.platform) query.set("platform", same.platform);
+    if (same) setPlatforms(query, same.platforms);
     // Removing the selector must not start another cookie-based account check.
     void navigate({ search: query.toString() }, { replace: true, defaultShouldRevalidate: false, state: claim ? { steamPending: true } : null });
-    if (same && claim && ownList.state.link?.is !== "joining") bring(returned, same.platform);
+    if (same && claim && ownList.state.link?.is !== "joining") bring(returned, same.platforms);
     else setAnswer({ status: returned === "offline" ? "offline" : "cancelled" });
   });
   useEffect(() => {

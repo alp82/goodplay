@@ -51,8 +51,21 @@
   max-width: 100%;
   min-height: 42px;
 }
-/* Keep the wall form complete while the same platform is chosen above it. */
-.taste-setup ~ .own .among .pill:has(select[name="platform"]) {
+.platform-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: var(--longest, 220px);
+}
+.platforms {
+  max-height: 36svh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.platforms input {
+  flex: none;
+}
+/* The same choice stands above the wall. */
+.taste-setup ~ .own #platform {
   display: none;
 }
 .setup-languages {
@@ -74,7 +87,7 @@
   background: var(--ink);
   color: var(--night);
 }
-.setup-done {
+.setup-clear, .setup-done {
   min-height: 42px;
   padding: 0 6px;
   border: 0;
@@ -84,7 +97,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.setup-done:hover, .setup-languages a:hover {
+.setup-clear:hover, .setup-done:hover, .setup-languages a:hover {
   text-decoration: underline;
 }
 @media (max-width: 1150px) {
@@ -126,8 +139,8 @@
   .setup-languages a {
     padding: 9px 6px;
   }
-  .setup-choice select {
-    padding: 0 27px 0 10px;
+  .setup-choice .pill {
+    padding-inline: 8px;
     font-size: 0.875rem;
   }
 }

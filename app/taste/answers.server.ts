@@ -10,7 +10,8 @@ import { againstOf, placesOf, type Strand, strandsOf } from "../../core/taste/st
 import { readTaste, rowsOf, type Taste } from "../../core/taste/taste.ts";
 import { ENOUGH_LOVED, type Leaning, type TasteForm } from "../../core/taste/verdicts.ts";
 import { type Place, strandOf, visiblePlaces, wallFor } from "../../core/taste/wall.ts";
-import { type Among, ANY_GAME } from "../feel/query.ts";
+import type { WallFilters } from "./platforms.ts";
+import { ANY_GAME } from "../feel/query.ts";
 import { WORDS } from "../feel/words.ts";
 
 /**
@@ -70,7 +71,7 @@ export interface OwnMatch {
 const WORDS_FOR_A_KIND = 5;
 const MOST_SHOWN_FOR_A_KIND = 24;
 interface Wanted {
-  among: Among;
+  among: WallFilters;
   /** Keeps the wall to one kind of the games they love. */
   kind: number | null;
   signal?: AbortSignal;
@@ -88,7 +89,7 @@ export async function gamesFor(sql: Database, form: TasteForm, { among, kind, si
   return { portrait, games, searched: allowed.size };
 }
 
-const allowedIn = (sql: Database, { feel }: Taste, among: Among) => readAllowed(sql, feel, { ...readCatalogQuery(new URLSearchParams()), ...among, page: 1, like: [], more: [], less: [], never: [] });
+const allowedIn = (sql: Database, { feel }: Taste, among: WallFilters) => readAllowed(sql, feel, { ...readCatalogQuery(new URLSearchParams()), ...among, page: 1, like: [], more: [], less: [], never: [] });
 
 /** The cards of these games and why each fits. Without those whose own page would say that it is probably not for them. */
 async function dress(sql: Database, taste: Taste, places: Place[], { shown, signal }: { shown: (row: number) => number; signal?: AbortSignal | undefined }): Promise<OwnGame[]> {
@@ -133,7 +134,8 @@ export interface Deal {
   loved: SmallGame[];
 }
 
-interface Asking {
+export interface Asking {
+  among?: WallFilters;
   table: number[];
   passed: number[];
   count: number;
@@ -142,14 +144,14 @@ interface Asking {
 }
 
 /** Which games to ask about next, and what is known so far. */
-export async function gamesToAsk(sql: Database, form: TasteForm, { table, passed, count, deal }: Asking, signal?: AbortSignal): Promise<Asked> {
+export async function gamesToAsk(sql: Database, form: TasteForm, { table, passed, count, deal, among = ANY_GAME }: Asking, signal?: AbortSignal): Promise<Asked> {
   const taste = await readTaste(sql, form, signal);
   if (!taste) return { games: [], portrait: null, deal: null };
   const rows = await rowsOf(sql, taste.feel, [...table, ...passed]);
   const known = (ids: number[]) => ids.flatMap((id) => rows.get(id) ?? []);
   const next = askNext(taste, { table: known(table), passed: known(passed), count }).map((row) => taste.feel.prints.gameIds[row]!);
   if (deal === null) return { games: await cardsOf(sql, next), portrait: await portraitOf(sql, taste, strandsOf(taste)), deal: null };
-  const best = await bestFor(sql, taste, deal, new Set(known(table)));
+  const best = await bestFor(sql, taste, among, deal, new Set(known(table)));
   const loved = form.games.filter(({ verdict }) => verdict === "loved").slice(-ON_THE_SHELF).map(({ id }) => id);
   const cards = await readCards(sql, [...new Set([...next, ...best, ...loved])]);
   const those = (ids: number[]) => ids.flatMap((id) => cards.get(id) ?? []);
@@ -157,9 +159,9 @@ export async function gamesToAsk(sql: Database, form: TasteForm, { table, passed
 }
 
 /** The first games of somebody's wall without its surprises, those that could go either way last. Working out why each fits would take longer than all the rest. */
-async function bestFor(sql: Database, taste: Taste, count: number, without: ReadonlySet<number>): Promise<number[]> {
+async function bestFor(sql: Database, taste: Taste, among: WallFilters, count: number, without: ReadonlySet<number>): Promise<number[]> {
   if (taste.loved.length < ENOUGH_LOVED) return [];
-  const allowed = await allowedIn(sql, taste, ANY_GAME);
+  const allowed = await allowedIn(sql, taste, among);
   const best = wallFor(taste, strandsOf(taste), (row) => allowed.has(row) && !without.has(row), count * 2)
     .map((place) => ({ ...place, level: levelOf(taste, place.row) }))
     .filter(({ level, longShot }) => level !== "hardly" && !longShot);

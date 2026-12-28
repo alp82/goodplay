@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Form } from "react-router";
 import type { FilterOption } from "../../../core/catalog/overview.ts";
 import type { Side } from "../../../core/catalog/query.ts";
@@ -15,10 +16,11 @@ interface AmongFiltersProps {
   onChange: (among: Among) => void;
   /** The page that it stands on. */
   action?: string;
+  children?: ReactNode;
 }
 
 /** What somebody can play at all: with whom, how old, on which platform, and from which years. */
-export function AmongFilters({ mix, side, platforms, isStart = false, onChange, action = "/feel" }: AmongFiltersProps) {
+export function AmongFilters({ mix, side, platforms, isStart = false, onChange, action = "/feel", children }: AmongFiltersProps) {
   const { pill, onSubmit } = useChoices((params) => onChange(readAmong(params)));
   const { play, age, platform, from, to } = mix.among;
   return (
@@ -36,7 +38,7 @@ export function AmongFilters({ mix, side, platforms, isStart = false, onChange, 
         {side !== "both" && <input type="hidden" name="side" value={side} />}
         {(!isStart || play !== null) && <PlayPill chosen={play} {...pill} />}
         <AgePill chosen={age} {...pill} />
-        <PlatformPill platforms={platforms} chosen={platform} {...pill} />
+        {children ?? <PlatformPill platforms={platforms} chosen={platform} {...pill} />}
         <YearsPanel from={from} to={to} />
         <noscript>
           <button type="submit" className="pill">

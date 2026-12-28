@@ -111,7 +111,24 @@ describe("the games for somebody", () => {
     expect(kinds.reduce((sum, kind) => sum + kind.loved, alone.length)).toBe(loved);
   });
 
-  test("keep to the platform and the years that were chosen", async () => {
+  test("accept a game on either chosen platform, only once, and keep the way to play on the same platform", async () => {
+    const form = somebody();
+    const { games } = await answerTo<OwnWall>("games", { form });
+    const [first, second, both] = games.map(({ id }) => id);
+    const search = "platform=tin&platform=box";
+    await sql`insert into terms (kind, id, name, slug, game_count) values ('platform', 900, 'Tin', 'tin', 2), ('platform', 901, 'Box', 'box', 2)`;
+    await sql`update catalog set platform_ids = '{900}', plays = '{900:two-on-one-screen}' where game_id = ${first!}`;
+    await sql`update catalog set platform_ids = '{901}', plays = '{901:two-on-one-screen}' where game_id = ${second!}`;
+    await sql`update catalog set platform_ids = '{900,901,902}', plays = '{902:two-on-one-screen}' where game_id = ${both!}`;
+    const wall = async (filters: string) => (await answerTo<OwnWall>("games", { form, search: filters })).games.map(({ id }) => id).toSorted();
+    expect(await wall(search)).toEqual([first, second, both].toSorted());
+    expect(await wall(search + "&play=two-on-one-screen")).toEqual([first, second].toSorted());
+    const { deal } = await answerTo<{ deal: { games: { id: number }[] } }>("ask", { form, search, deal: 24 });
+    expect(deal.games.length).toBeGreaterThan(0);
+    for (const { id } of deal.games) expect([first, second, both]).toContain(id);
+  });
+
+  test("keep to the years that were chosen", async () => {
     const [{ from, to }] = await sql<[{ from: number; to: number }]>`
       select percentile_disc(0.25) within group (order by release_year) as from, percentile_disc(0.75) within group (order by release_year) as to from catalog where game_id = any(${judged}::int[])`;
     const { games } = await answerTo<OwnWall>("games", { form: somebody(), search: `?from=${from}&to=${to}` });

@@ -6,11 +6,11 @@ Somebody says what they think of games they have played, and GoodPlay finds game
 
 [Setup](../app/components/taste/setup.tsx) opens above the start for an empty list. It stays put while somebody rates covers. Skip or Done leaves a mark in this browser (`goodplay.setup`). A returning player can open it with the button beside the tabs or beside the question. The link then carries `setup=1` so the strip stays open across builds.
 
-The language links are [the same as at the top](../app/components/languages.tsx). They keep the filters, including `platform`, in the address. It is the platform of the wall, so it leaves the covers that ask alone. Without a Steam key those two choices still work.
+The language links are [the same as at the top](../app/components/languages.tsx). They keep the filters, including one `platform` per choice, in the address. Both the recommendations below the shelf and the wall accept a game on any of them, including a port. A choice of how to play must hold on one of those platforms. With none checked, any platform will do. The covers that ask stay the same. Without a Steam key those two choices still work.
 
 ## Connect Steam
 
-The button in setup says “Connect Steam” and “Import my games”. On a trip to Steam the tab keeps the platform beside the visit mark. Only a return to the same visit takes it back to the address. [One trip to Steam](accounts.md#steam) brings the public part of the library. A successful import opens Your games. A new success replaces the earlier import, including its hours and date. Private or empty libraries, hidden or zero times, no matches, cancellation and errors leave the last successful import alone and show a message on the start.
+The button in setup says “Connect Steam” and “Import my games”. On a trip to Steam the tab keeps the platforms beside the visit mark. Only a return to the same visit takes them back to the address. [One trip to Steam](accounts.md#steam) brings the public part of the library. A successful import opens Your games. A new success replaces the earlier import, including its hours and date. Private or empty libraries, hidden or zero times, no matches, cancellation and errors leave the last successful import alone and show a message on the start.
 
 [`library.ts`](../core/steam/library.ts) matches positive lifetime minutes in memory against the catalog’s verified Steam ids. Ports go with their game. Ambiguous matches, editions, add-ons and games outside the public catalog stay out. Distinct apps for one game contribute their combined minutes. Most minutes first, including within a displayed hour. The page can also show the least played first.
 

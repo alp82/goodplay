@@ -744,14 +744,24 @@ journey("the first visit allows immediate ratings, skipping and reopening by key
   await love(page, 1);
 });
 
-journey("the platform survives switching languages and a Steam trip from German", ["for-you"], async ({ page }) => {
+journey("several platforms survive switching languages and a Steam trip from German", ["for-you"], async ({ page }) => {
   await open(page, "/for-you");
   const picker = page.locator("#setup-platform");
-  const [platform] = await picker.selectOption({ index: 1 });
+  await picker.press("Enter");
+  const boxes = page.locator("#setup-platform-panel input[type=checkbox]");
+  const platforms = new URLSearchParams();
+  for (const index of [0, 1]) {
+    const box = boxes.nth(index);
+    platforms.append("platform", await box.inputValue());
+    await box.press("Space");
+    await expect(box).toBeChecked();
+  }
+  await boxes.nth(1).press("Escape");
+  await expect(picker).toBeFocused();
   await page.locator(".taste-setup").getByRole("link", { name: "Deutsch" }).click();
-  await expect(page).toHaveURL("/de/for-you?platform=" + platform);
+  await expect(page).toHaveURL("/de/for-you?" + platforms);
   await still(page);
-  await expect(picker).toHaveValue(platform!);
+  await expect(picker).toHaveText("2 Plattformen");
   await expect(page.locator(".taste-setup [aria-current]")).toHaveText("Deutsch");
   expect(await page.evaluate(() => document.cookie.includes("goodplay.language=de"))).toBe(true);
   const trip = "b".repeat(48);
@@ -764,16 +774,43 @@ journey("the platform survives switching languages and a Steam trip from German"
       : { login: "/made-up-steam" },
   }));
   await page.getByRole("button", { name: /Steam verbinden/ }).click();
-  await expect(page).toHaveURL("/de/for-you?show=rated&platform=" + platform);
+  await expect(page).toHaveURL("/de/for-you?show=rated&" + platforms);
   await expect(page.locator(".steam-list .hours")).toBeVisible();
   await page.getByRole("button", { name: "Steam & Einstellungen" }).click();
-  await expect(picker).toHaveValue(platform!);
+  await expect(picker).toHaveText("2 Plattformen");
   await page.locator(".taste-setup").getByRole("link", { name: "English" }).click();
   await still(page);
-  await expect(picker).toHaveValue(platform!);
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(picker).toHaveText("2 platforms");
+  await picker.click();
+  await expect(boxes.and(page.locator(":checked"))).toHaveCount(2);
+  await page.locator("#setup-platform-panel .button").click();
+  await page.locator(".taste-setup > .setup-done").click();
   await expect(page.locator(".views .setup-open")).toBeVisible();
   await expect(page.locator(".steam-list .hours")).toBeVisible();
+});
+
+journey("the wall keeps both platforms when changing age and can clear them together", ["for-you"], async ({ page }) => {
+  await open(page, "/for-you");
+  await love(page, 3);
+  await expect(forThem(page)).toHaveCount(IDEAS);
+  await page.locator(".ideas .onward").click();
+  const picker = page.locator(".among #platform");
+  await picker.click();
+  const boxes = page.locator("#platform-panel input[type=checkbox]");
+  await boxes.first().check();
+  await boxes.nth(1).check();
+  await page.locator("#platform-panel .button").click();
+  await expect(picker).toHaveText("2 platforms");
+  await page.locator(".among #age").selectOption({ index: 1 });
+  await expect(page).toHaveURL(/age=/);
+  expect(new URL(page.url()).searchParams.getAll("platform")).toHaveLength(2);
+  await picker.click();
+  await boxes.first().uncheck();
+  await expect(page).toHaveURL((url) => url.searchParams.getAll("platform").length === 1);
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(picker).toHaveText("Any platform");
+  await expect(page).toHaveURL((url) => !url.searchParams.has("platform"));
+  expect(new URL(page.url()).searchParams.has("age")).toBe(true);
 });
 
 async function steamStart(page: Page) {

@@ -42,8 +42,8 @@ const coversSeen = new Map<number, string | null>();
 const see = (games: Pick<GameCard, "id" | "coverImageId">[]) => games.forEach(({ id, coverImageId }) => coversSeen.set(id, coverImageId));
 
 /** Whoever comes from their own wall finds its first games dealt already. */
-function firstRow(form: TasteForm, seats: number): Table {
-  const wall = answerKnown("games", form, { search: "", kind: null });
+function firstRow(form: TasteForm, seats: number, search: string): Table {
+  const wall = answerKnown("games", form, { search, kind: null });
   if (!wall) return EMPTY_TABLE;
   see([...wall.portrait.kinds.flatMap(({ games }) => games), ...wall.portrait.alone]);
   return tableOf(wall.games.filter(({ unsure, longShot }) => !unsure && !longShot).slice(0, DEALT), seats);
@@ -52,15 +52,17 @@ const pageOrTable = <T,>(page: T[], table: Table) => page.length ? page : table.
 const idsOn = ({ places }: Table) => new Set(places.flatMap((game) => (game ? [game.id] : [])));
 
 /** Only the ordinary table goes to /taste/ask. Steam games are excluded locally. */
-function useQuestions(isHere: boolean, form: TasteForm, table: Table, onTable: ReadonlySet<number>) {
+function useQuestions(isHere: boolean, form: TasteForm, table: Table, onTable: ReadonlySet<number>, search: string) {
   const asks = isHere && (form.games.length > 0 || table.passed.length > 0);
-  const answer = useAnswer("ask", asks ? form : null, { table: [...onTable], passed: table.passed.slice(-400), count: FIRST_GAMES, deal: DEALT });
+  const answer = useAnswer("ask", asks ? form : null, { table: [...onTable], passed: table.passed.slice(-400), count: FIRST_GAMES, deal: DEALT, search });
   const next = !answer.waiting && !answer.failed ? answer.data : undefined;
   return { answer, next };
 }
 
 interface StartProps {
   setup: ReactNode;
+  /** Only the recommendations below the shelf follow these filters. */
+  search: string;
   steam: ReturnType<typeof useSteam> | null;
   /** The games to begin with, which are the same for everybody. */
   first: GameCard[];
@@ -74,7 +76,7 @@ interface StartProps {
  * has loved, the shelf that those go to, and the games that come out of it.
  * Each answer brings the game that tells the most next.
  */
-export function Start({ setup, steam, first, onward, onDone }: StartProps) {
+export function Start({ setup, steam, search, first, onward, onDone }: StartProps) {
   const isHere = useIsHere();
   const { form, verdicts, states, steam: imported } = useTaste();
   const seats = useSyncExternalStore(followSeats, seatsNow, () => SEATS.wide);
@@ -87,7 +89,7 @@ export function Start({ setup, steam, first, onward, onDone }: StartProps) {
   const unwanted = useMemo(() => new Set([...known, ...states.keys()]), [known, states]);
   // Whoever has said something already gets a table of their own, and not the first one.
   const [table, setTable] = useState(() => memory.left?.table ?? (form.games.length > 0 ? EMPTY_TABLE : tableOf(first, SEATS.wide.table)));
-  const [row, setRow] = useState(() => memory.left?.row ?? firstRow(form, seats.row));
+  const [row, setRow] = useState(() => memory.left?.row ?? firstRow(form, seats.row, search));
   const [question, setQuestion] = useState<Verdict>("loved");
   const start = useRef<HTMLDivElement>(null);
   const covers = useRef<HTMLUListElement>(null);
@@ -95,7 +97,7 @@ export function Start({ setup, steam, first, onward, onDone }: StartProps) {
 
   const loved = form.games.flatMap(({ id, verdict }) => (verdict === "loved" ? [id] : []));
   const [onTable, inRow] = [idsOn(table), idsOn(row)];
-  const { answer, next } = useQuestions(isHere, form, table, onTable);
+  const { answer, next } = useQuestions(isHere, form, table, onTable, search);
   const counted = Math.min(loved.length, answer.data?.deal?.counted ?? 0);
   const isReady = counted >= ENOUGH_LOVED;
 

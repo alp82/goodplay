@@ -3,7 +3,9 @@ import { useNavigate } from "react-router";
 import type { Side } from "../../../core/catalog/query.ts";
 import { changesBetween, hasChanges } from "../../../core/taste/changes.ts";
 import { ENOUGH_LOVED, type TasteForm } from "../../../core/taste/verdicts.ts";
-import { type Among, amongParams, ANY_GAME, EMPTY_MIX } from "../../feel/query.ts";
+import { Platforms } from "./platforms";
+import { chosenPlatforms, wallSearch, withPlatforms } from "../../taste/platforms.ts";
+import { ANY_GAME, EMPTY_MIX } from "../../feel/query.ts";
 import "../../portrait.css";
 import type { Route } from "../../routes/+types/for-you";
 import type { Place } from "../../routes/for-you";
@@ -157,7 +159,8 @@ export default function Own({ shown: said, regroup, form, place, platforms, onRa
   const side = useSide();
 
   const { view, among, kind } = place;
-  const search = amongSearch(among);
+  const search = wallSearch(among);
+  const chosen = chosenPlatforms(among);
   /**
    * The wall hangs for what was said when somebody came, or asked for it. It
    * must not change under their hands while they say something about its games.
@@ -194,7 +197,9 @@ export default function Own({ shown: said, regroup, form, place, platforms, onRa
       {children}
       {view === "games" && (
         <>
-          <AmongFilters action="/for-you" mix={{ ...EMPTY_MIX, among }} side={side} platforms={platforms} onChange={(to) => go({ among: to })} />
+          <AmongFilters action="/for-you" mix={{ ...EMPTY_MIX, among }} side={side} platforms={platforms} onChange={(to) => go({ among: withPlatforms(to, chosen) })}>
+            <Platforms id="platform" platforms={platforms} chosen={chosen} choose={(next) => go({ among: withPlatforms(among, next) })} />
+          </AmongFilters>
           {data ? <OwnPortrait portrait={data.portrait} kind={kind !== null && data.portrait.kinds.length > Math.max(1, kind) ? kind : null} onKind={(to) => go({ kind: to })} onRate={onRate}>{lovedOnes}</OwnPortrait> : !answer.failed && <PortraitToCome>{lovedOnes}</PortraitToCome>}
         </>
       )}
@@ -227,9 +232,3 @@ function PortraitToCome({ children }: { children: ReactNode }) {
     </div>
   );
 }
-
-function amongSearch(among: Among): string {
-  const params = new URLSearchParams(amongParams(among));
-  return params.size > 0 ? `?${params}` : "";
-}
-
