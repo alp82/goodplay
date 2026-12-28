@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { GameCard } from "../../../core/catalog/search.ts";
 import { ENOUGH_LOVED, type TasteForm, type Verdict, VERDICTS } from "../../../core/taste/verdicts.ts";
 import { answerKnown, useAnswer } from "../../taste/ask.ts";
@@ -60,6 +60,7 @@ function useQuestions(isHere: boolean, form: TasteForm, table: Table, onTable: R
 }
 
 interface StartProps {
+  setup: ReactNode;
   steam: ReturnType<typeof useSteam> | null;
   /** The games to begin with, which are the same for everybody. */
   first: GameCard[];
@@ -73,7 +74,7 @@ interface StartProps {
  * has loved, the shelf that those go to, and the games that come out of it.
  * Each answer brings the game that tells the most next.
  */
-export function Start({ steam, first, onward, onDone }: StartProps) {
+export function Start({ setup, steam, first, onward, onDone }: StartProps) {
   const isHere = useIsHere();
   const { form, verdicts, states, steam: imported } = useTaste();
   const seats = useSyncExternalStore(followSeats, seatsNow, () => SEATS.wide);
@@ -147,6 +148,7 @@ export function Start({ steam, first, onward, onDone }: StartProps) {
             </button>
           ))}
         </fieldset>
+        {setup}
         {button}
         {label && others}
         <TakeBack covers={coversSeen} />

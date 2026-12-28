@@ -85,7 +85,7 @@ export function AgePill({ chosen, ...pill }: Pick<PillProps, "onChange" | "onKey
   );
 }
 
-interface PlatformPillProps extends Pick<PillProps, "onChange" | "onKeyDown"> {
+interface PlatformPillProps extends Pick<PillProps, "onChange" | "onKeyDown" | "id"> {
   platforms: FilterOption[];
   chosen: string | null;
   /** Says how many games each has. That only helps where all of them can be found. */
@@ -160,6 +160,7 @@ function Options({ options, chosen, counted = true }: { options: FilterOption[];
 }
 
 interface PillProps {
+  id?: string;
   name: string;
   label: string;
   value: string | null;
@@ -168,22 +169,22 @@ interface PillProps {
   /** The value it has when nobody chose one. */
   usual?: string;
   onChange: (event: FormEvent<HTMLSelectElement>) => void;
-  onKeyDown: () => void;
+  onKeyDown?: () => void;
   children: ReactNode;
 }
 
-function Pill({ name, label, value, shown, usual = "", onChange, onKeyDown, children }: PillProps) {
+function Pill({ name, id = name, label, value, shown, usual = "", onChange, onKeyDown, children }: PillProps) {
   // The choice shows at once. When the page follows, or someone goes back, the URL decides again.
   const [chosen, setChosen] = useState<{ value: string; shown: string; from: string | null } | null>(null);
   if (chosen && chosen.from !== value) setChosen(null);
   const { value: current, shown: words } = chosen ?? { value, shown };
   return (
     <span className="pill" data-active={(current ?? "") !== usual || undefined} data-shown={words}>
-      <label htmlFor={name} className="visually-hidden">
+      <label htmlFor={id} className="visually-hidden">
         {label}
       </label>
       <select
-        id={name}
+        id={id}
         name={name}
         value={current ?? ""}
         onKeyDown={onKeyDown}

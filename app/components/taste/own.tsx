@@ -138,7 +138,6 @@ function OwnWall({ games, name, hungFor, first }: { games: OwnGame[]; name: stri
 }
 
 interface OwnProps {
-  bring: ReactNode;
   children: ReactNode;
   asked: () => { place: Place; side: Side };
   pathOf: (place: Place, side: Side) => string;
@@ -151,7 +150,7 @@ interface OwnProps {
 /** Further down than this, other games begin at their first row again. */
 const STILL_AT_THE_TOP = 200;
 
-export default function Own({ bring, form, place, platforms, onRate, asked, pathOf, children }: OwnProps) {
+export default function Own({ form, place, platforms, onRate, asked, pathOf, children }: OwnProps) {
   const navigate = useNavigate();
   const side = useSide();
 
@@ -195,7 +194,7 @@ export default function Own({ bring, form, place, platforms, onRate, asked, path
       {view === "games" && (
         <>
           <AmongFilters action="/for-you" mix={{ ...EMPTY_MIX, among }} side={side} platforms={platforms} onChange={(to) => go({ among: to })} />
-          {data ? <OwnPortrait bring={bring} portrait={data.portrait} kind={kind !== null && data.portrait.kinds.length > Math.max(1, kind) ? kind : null} onKind={(to) => go({ kind: to })} onRate={onRate}>{lovedOnes}</OwnPortrait> : !answer.failed && <PortraitToCome>{lovedOnes}</PortraitToCome>}
+          {data ? <OwnPortrait portrait={data.portrait} kind={kind !== null && data.portrait.kinds.length > Math.max(1, kind) ? kind : null} onKind={(to) => go({ kind: to })} onRate={onRate}>{lovedOnes}</OwnPortrait> : !answer.failed && <PortraitToCome>{lovedOnes}</PortraitToCome>}
         </>
       )}
       <Failed answer={answer}>{say.yourGames}</Failed>
@@ -203,7 +202,7 @@ export default function Own({ bring, form, place, platforms, onRate, asked, path
         <GamesForYou key={search} games={data.games} hungFor={answer.asked ?? ""} waiting={answer.waiting} missing={ENOUGH_LOVED - data.portrait.loved} onRate={onRate} onWiden={search ? () => go({ among: ANY_GAME, kind: null }) : undefined} />
       )}
       {view === "want" && wanted.length === 0 ? <EmptySpot><h2>{say.nothingSaved}</h2></EmptySpot> : view !== "games" && (
-        <YourGames bring={bring} form={said} wanted={view === "want" ? wanted : undefined} portrait={data?.portrait} onRate={onRate} />
+        <YourGames bring={null} form={said} wanted={view === "want" ? wanted : undefined} portrait={data?.portrait} onRate={onRate} />
       )}
       <FirstOnes beside={view} from={data} form={said} to={pathOf({ view: "games", among, kind: null }, side)} />
       <div className="hang-anew" data-shown={(view === "games" && changed) || undefined} inert={!(view === "games" && changed)}>

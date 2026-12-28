@@ -188,6 +188,9 @@ test("the site starts with an empty Coolify key, without import buttons or a way
     const html = await page.text();
     expect(html).toContain("Games for you");
     expect(html).not.toContain("Connect Steam");
+    expect(html).toContain("Where do you play?");
+    expect(html).toContain("Deutsch");
+    expect(html).toContain('class="setup-done"');
     expect((await ask(browser)).status).toBe(403);
   } finally {
     vi.stubEnv("STEAM_WEB_API_KEY", key);

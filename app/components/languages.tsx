@@ -5,7 +5,7 @@ import { choiceCookie } from "../language-choice.ts";
 import * as say from "../texts/frame.tsx";
 
 /** Each in its own language, so everybody finds theirs. */
-const NAMES: Record<Language, string> = { en: "English", de: "Deutsch" };
+export const NAMES: Record<Language, string> = { en: "English", de: "Deutsch" };
 
 /**
  * The languages of the site, at the top of every page, each with the flag that the styles draw. Without a script the
@@ -42,25 +42,31 @@ export function Languages() {
       details.removeEventListener("keydown", leaves);
     };
   }, []);
-  const choose = (event: MouseEvent, language: Language) => {
-    document.cookie = choiceCookie(language, location.protocol === "https:");
-    if (language !== LANGUAGE) return;
-    // It is here already, and from now on it stays, whatever the browser likes best.
-    event.preventDefault();
-    if (menu.current) shut(menu.current);
-  };
   return (
     <details className="languages" ref={menu}>
       <summary aria-label={say.languageIs(NAMES[LANGUAGE])} />
       <ul>
         {LANGUAGES.map((language) => (
           <li key={language}>
-            <a href={pathIn(language, here)} hrefLang={language} lang={language} aria-current={language === LANGUAGE || undefined} onClick={(event) => choose(event, language)}>{NAMES[language]}</a>
+            <LanguageLink language={language} onHere={() => { if (menu.current) shut(menu.current); }} />
           </li>
         ))}
       </ul>
     </details>
   );
+}
+
+/** The menu and Games for you keep the same choice, including the query on the way to another build. */
+export function LanguageLink({ language, onHere }: { language: Language; onHere?: () => void }) {
+  const { pathname, search } = useLocation();
+  const choose = (event: MouseEvent) => {
+    document.cookie = choiceCookie(language, location.protocol === "https:");
+    if (language === LANGUAGE) {
+      event.preventDefault();
+      onHere?.();
+    }
+  };
+  return <a href={pathIn(language, pathname + search)} hrefLang={language} lang={language} aria-current={language === LANGUAGE || undefined} onClick={choose}>{NAMES[language]}</a>;
 }
 
 /** The one who closes it goes on from there. */

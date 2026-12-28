@@ -12,25 +12,28 @@ import { SteamIcon } from "../steam-icon";
 import * as say from "../../texts/steam.tsx";
 
 // A different person can sign in to GoodPlay in another tab during OpenID.
-// The tab carries only its existing visit marker, never a Steam identifier.
+// Keep the platform with the existing visit marker, never a Steam identifier.
+const PLATFORM = "goodplay.steam-platform";
 const VISIT = "goodplay.steam-visit";
 const visit = () => {
   const { link } = ownList.state;
   return link?.is === "in" ? link.visit ?? "signed in" : "guest";
 };
 
-function sameVisit() {
+function returningVisit() {
   try {
     const before = sessionStorage.getItem(VISIT);
+    const platform = sessionStorage.getItem(PLATFORM);
     sessionStorage.removeItem(VISIT);
-    return before === visit();
+    sessionStorage.removeItem(PLATFORM);
+    return before === visit() ? { platform } : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
 /** Only a completed import reaches the list. Leaving during the trip cancels it. */
-export function useSteam(starts: boolean, ready: boolean) {
+export function useSteam(starts: boolean, ready: boolean, chosen: string | null) {
   // A reload can interrupt a one-use return. Keep only that fact in this
   // history entry until the answer arrives, never the ticket or the games.
   const { state, search } = useLocation();
@@ -44,7 +47,7 @@ export function useSteam(starts: boolean, ready: boolean) {
     pending.current = null;
     setAnswer(null);
   };
-  const bring = (step = "start") => {
+  const bring = (step = "start", platform = chosen) => {
     if (pending.current) return;
     const basis = ownList.state;
     const { link, steam } = basis;
@@ -56,6 +59,7 @@ export function useSteam(starts: boolean, ready: boolean) {
       if (!ownList.current(link) || ownList.state.steam.revision !== steam.revision) return setAnswer({ status: "cancelled" });
       if ("login" in result) {
         sessionStorage.setItem(VISIT, visit());
+        sessionStorage.setItem(PLATFORM, platform ?? "");
         return location.assign(result.login);
       }
       if (result.status !== "played") return setAnswer(result);
@@ -63,7 +67,9 @@ export function useSteam(starts: boolean, ready: boolean) {
       const saved = await sync.steam(result.games.map(({ id, minutes }) => [id, minutes, brought]), "import", basis);
       if (controller.signal.aborted) return;
       if (!saved) return setAnswer({ status: "cancelled" });
-      void navigate("/for-you?show=rated", { replace: step !== "start", defaultShouldRevalidate: false });
+      const next = new URLSearchParams({ show: "rated" });
+      if (platform) next.set("platform", platform);
+      void navigate({ search: next.toString() }, { replace: step !== "start", defaultShouldRevalidate: false });
     }).catch(() => {
       if (!controller.signal.aborted) setAnswer({ status: "offline" });
     }).finally(() => {
@@ -89,9 +95,11 @@ export function useSteam(starts: boolean, ready: boolean) {
     const query = new URLSearchParams(params);
     query.delete("steam");
     const claim = returned && /^[a-f0-9]{48}$/.test(returned);
+    const same = returningVisit();
+    if (same?.platform) query.set("platform", same.platform);
     // Removing the selector must not start another cookie-based account check.
     void navigate({ search: query.toString() }, { replace: true, defaultShouldRevalidate: false, state: claim ? { steamPending: true } : null });
-    if (sameVisit() && claim && ownList.state.link?.is !== "joining") bring(returned);
+    if (same && claim && ownList.state.link?.is !== "joining") bring(returned, same.platform);
     else setAnswer({ status: returned === "offline" ? "offline" : "cancelled" });
   });
   useEffect(() => {
@@ -151,11 +159,11 @@ export function useSteamPage(steam: ReturnType<typeof useSteam> | null, unwanted
   const label = !page.length ? say.otherGames : more ? say.moreGames : from ? say.firstGames : null;
   const button = page.length ? (
     <button type="button" className="bring-steam" onClick={() => setUsual(true)} data-stop="">{say.usualGames}</button>
-  ) : steam && (result === "waiting" ? (
+  ) : steam && result === "waiting" ? (
     <button type="button" className="bring-steam" onClick={steam.clear} data-stop="">{say.cancel}</button>
-  ) : <SteamButton onClick={() => steam.bring()} />);
+  ) : null;
   const status = page.length ? <p className="from-steam"><SteamCredit /></p> : result ? (
     <output className="from-steam">{result === "waiting" ? say.importing : say.steam[result.status]}</output>
-  ) : steam && <p className="from-steam">{say.savesPlayed}</p>;
+  ) : null;
   return { page, button, status, advance, label };
 }

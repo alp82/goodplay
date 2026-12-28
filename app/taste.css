@@ -184,13 +184,19 @@ kbd {
 }
 .own > .views {
   grid-column: 1;
-  justify-self: start;
+  justify-self: stretch;
 }
 .own > :is(.among, .list-actions) {
   grid-column: 2;
   align-self: center;
 }
 /* With long names in them, the pills have no room beside the views. */
+@media (min-width: 1041px) and (max-width: 1240px) {
+  .own .among .pill {
+    --longest: 165px;
+    font-size: 0.875rem;
+  }
+}
 @media (max-width: 1040px) {
   .own > .among {
     grid-column: 1 / -1;
@@ -267,8 +273,14 @@ kbd {
 }
 
 .views {
-  display: flex;
+  container: tabs / inline-size;
   height: 50px;
+}
+.view-tabs {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  height: 100%;
   padding: 4px;
   border-radius: 25px;
   background: var(--glass);
@@ -276,8 +288,6 @@ kbd {
 }
 /* Above the start. */
 .for-you > .views {
-  width: max-content;
-  max-width: 100%;
   margin: 4px 0 18px;
 }
 .views a {
@@ -307,6 +317,62 @@ kbd {
 .views [aria-current] small {
   color: #5d4d72;
 }
+.short-view {
+  display: none;
+}
+/* How much room the filters leave depends on the platform name. */
+@container tabs (max-width: 790px) {
+  .view-tabs a {
+    gap: 4px;
+    padding-inline: 8px;
+    font-size: 0.9375rem;
+  }
+  .view-tabs .setup-open {
+    gap: 6px;
+    padding-inline: 9px;
+  }
+}
+@container tabs (max-width: 620px) {
+  .view-tabs .mark, .view-tabs:has(.short-view) .setup-open span {
+    display: none;
+  }
+  .view-tabs:has(.short-view) .setup-open .sliders {
+    display: block;
+    width: 18px;
+  }
+}
+@container tabs (max-width: 480px) {
+  .view-tabs .setup-open span {
+    display: none;
+  }
+  .view-tabs .setup-open .sliders {
+    display: block;
+    width: 18px;
+  }
+}
+@container tabs (max-width: 540px) {
+  .view-tabs:has(.short-view) small, .full-view {
+    display: none;
+  }
+  .short-view {
+    display: inline;
+  }
+  .view-tabs:has(.short-view) a {
+    padding-inline: 3px;
+    font-size: clamp(0.75rem, 3.8cqw, 0.875rem);
+    font-stretch: 93%;
+    letter-spacing: -0.02em;
+  }
+}
+@container tabs (max-width: 345px) {
+  .view-tabs .setup-open svg + .sliders {
+    display: none;
+  }
+  .view-tabs .setup-open {
+    padding-inline: 7px;
+  }
+}
+
 /* Below a bigger cover there is room for the whole reason. */
 .own-wall .brick:not([data-size="1"]) .note {
   -webkit-line-clamp: 6;
@@ -595,16 +661,8 @@ fieldset {
     padding: 0 6px;
     font-size: 0.9375rem;
   }
-  /* All three names need the room, and each may have a number. */
-  .views:has(a:nth-child(3)) a {
-    flex-basis: auto;
-    gap: 4px;
-    padding: 0 3px;
-    font-size: clamp(0.8125rem, 3.75vw, 0.9375rem);
-    letter-spacing: -0.02em;
-  }
-  .views .mark {
-    display: none;
+  .view-tabs {
+    width: 100%;
   }
 }
 /* All three names fit on the narrowest phone. How many games there are says the page itself. */
@@ -647,11 +705,6 @@ fieldset {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-.list-actions .bring-steam {
-  background: var(--glass);
-  color: var(--ink);
-  font-size: 0.875rem;
 }
 .steam-list h2 svg {
   display: inline-block;

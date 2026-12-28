@@ -22,7 +22,7 @@ const workers: Plugin = {
  * many small ones.
  */
 const SHARED = [
-  { name: "base", test: /preload-helper|\/(?:core\/(?:language|catalog\/query|pictures\/address|sources)|app\/(?:policy|own-steps|back\/(?:pages|lying|from)|feel\/path|charts\/address|account\/(?:keep|sync)|wall\/(?:motion|regrow)|components\/(?:anew|arriving|page-head|empty-spot|late|made-up|end-links|search-form|side|feel\/press|taste\/(?:say|layer))|texts\/(?:step|orders|frame)))\.tsx?$/ },
+  { name: "base", test: /preload-helper|\/(?:core\/(?:language|catalog\/query|pictures\/address|sources)|app\/(?:policy|own-steps|back\/(?:pages|lying|from)|feel\/path|charts\/address|account\/(?:keep|sync)|wall\/(?:motion|regrow)|components\/(?:anew|arriving|page-head|empty-spot|languages|late|made-up|end-links|search-form|side|feel\/press|taste\/(?:say|layer))|texts\/(?:step|orders|frame)))\.tsx?$/ },
   { name: "groups", test: /\/app\/(?:word-planet\/(?:groups|spoilers)\.ts|texts\/areas\.ts|components\/feel\/area\.tsx)$/ },
   { name: "account-fields", test: /\/app\/(?:account\/(?:words|last-way)|texts\/fields|components\/account\/field)\.tsx?$/ },
   { name: "own-lists", test: /\/app\/taste\/(?:ask|own-lists)\.ts$/ },

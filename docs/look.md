@@ -348,9 +348,13 @@ What somebody says about games, and what GoodPlay learns from it. How it learns 
 
 ### The start
 
+On a first visit, [one strip](../app/components/taste/setup.tsx) above the covers offers “Connect Steam” with “Import my games” on the same button, the page language and the platform. On a phone the Steam button fills the width above the two choices. Without Steam the two choices stand on their own. Skip closes the strip. A cover can be tapped straight away.
+
+“Steam & settings” opens it again beside the tabs, including in Your games after an import. On a phone the Steam sign and sliders share that button. Before there are tabs it stands beside the question. Without Steam the button says “Settings”. Opening and closing keep keyboard focus with the controls and need no animation.
+
 On `/for-you`, for whoever hasn't said three games they loved. It is three piles from top to bottom, and each has a look of its own, because in rows of equal covers it wasn't clear which was which:
 
-1. **The covers that ask.** One row, 8 on a computer and 6 on a tablet, right below "What have you loved?" and its four answers. A tap on a cover says it. “Connect Steam” with Steam’s sign fits beside the question. “Import my games” stands below it in smaller type on the same button. Hours stand on the covers of that row only. “Usual games” goes back. On the wall the same invitation is quieter beside “Rate more”.
+1. **The covers that ask.** One row, 8 on a computer and 6 on a tablet, right below "What have you loved?" and its four answers. A tap on a cover says it. After an import this row can deal played games with hours on their covers. “Usual games” goes back.
 2. **The shelf, "You loved"** ([`shelf.tsx`](../app/components/taste/shelf.tsx), and open [`shelf-opened.tsx`](../app/components/taste/shelf-opened.tsx)). Small covers on a board, with three empty hearts before anything stands there. All loved games stay here. A faded cover is still waiting for a fingerprint. Only distinct fingerprints whose latest verdict is love count towards the three.
 3. **The wall, "Games for you"** ([`ideas.tsx`](../app/components/taste/ideas.tsx)). Larger covers in a light of their own, from edge to edge. Until the third loved game its cards lie face down in the dark, and each loved one turns the light up a little.
 

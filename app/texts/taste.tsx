@@ -66,3 +66,9 @@ export const allListed = both("All your Steam games are already on your list.", 
 export const saveGames = both("Save your games", "Deine Spiele sichern");
 export const onlyHere = both((games: ReactNode) => <>Your {games} are only in this browser.</>, (games) => <>Deine {games} sind nur in diesem Browser.</>);
 export const saveThem = both("Save them", "Sichern");
+export const settings = both("Settings", "Einstellungen");
+export const steamSettings = both("Steam & settings", "Steam & Einstellungen");
+export const language = both("Language", "Sprache");
+export const where = both("Where do you play?", "Worauf spielst du?");
+export const skipSetup = both("Skip", "Überspringen");
+export const done = both("Done", "Fertig");

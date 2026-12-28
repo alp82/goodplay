@@ -199,15 +199,6 @@ button.taste-tile:active {
   border-radius: 20px;
   font-size: 0.9375rem;
 }
-.taste-add:has(.bring-steam) {
-  display: grid;
-  gap: 6px;
-}
-.taste-add .bring-steam {
-  background: var(--glass);
-  color: var(--ink);
-  font-size: 0.875rem;
-}
 .taste-add {
   align-self: stretch;
 }
@@ -373,26 +364,5 @@ button.taste-tile:active {
   }
   .taste-add .long {
     display: none;
-  }
-  .portrait > ul:has(.bring-steam) {
-    grid-template-columns: repeat(var(--tiles), minmax(112px, 1fr)) 134px;
-  }
-  .taste-add:has(.bring-steam) {
-    grid-template-rows: 46px 46px;
-  }
-  .taste-add .bring-steam {
-    gap: 5px;
-    padding: 2px;
-    border-radius: 14px;
-    font-size: 0.75rem;
-  }
-  .taste-add .bring-steam svg {
-    width: 18px;
-  }
-}
-
-@media (max-width: 1299px) {
-  .portrait:is([data-kinds="0"], [data-kinds="1"]):has(.bring-steam) .taste-covers {
-    --high: 98px;
   }
 }

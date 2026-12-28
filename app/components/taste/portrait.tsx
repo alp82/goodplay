@@ -35,7 +35,6 @@ export function LovedOnes({ loved, to }: LovedOnesProps) {
 }
 
 interface PortraitProps {
-  bring: ReactNode;
   portrait: Portrait;
   /** Which kind of game the wall is kept to. */
   kind: number | null;
@@ -50,7 +49,7 @@ interface PortraitProps {
  * of game. Covers say it at a glance, and a few words name it. A press on a
  * tile keeps the wall to that kind and shows its words.
  */
-export function OwnPortrait({ bring, portrait: { kinds, alone }, kind, onKind, onRate, children }: PortraitProps) {
+export function OwnPortrait({ portrait: { kinds, alone }, kind, onKind, onRate, children }: PortraitProps) {
   const several = kinds.length > 1;
   return (
     <section className="portrait" aria-label={say.whatYouLove} data-kinds={Math.min(3, kinds.length)}>
@@ -88,7 +87,6 @@ export function OwnPortrait({ bring, portrait: { kinds, alone }, kind, onKind, o
               {say.rateMoreShort((text) => <span className="long">{text}</span>)}
             </span>
           </button>
-          {bring}
         </li>
       </ul>
     </section>

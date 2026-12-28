@@ -2,9 +2,15 @@
 
 Somebody says what they think of games they have played, and GoodPlay finds games for them. This explains where their list lives, how a taste is learned from it, and how we know that it works. How the pages look and move is in [`look.md`](look.md#games-for-you).
 
+## The first visit
+
+[Setup](../app/components/taste/setup.tsx) opens above the start for an empty list. It stays put while somebody rates covers. Skip or Done leaves a mark in this browser (`goodplay.setup`). A returning player can open it with the button beside the tabs or beside the question. The link then carries `setup=1` so the strip stays open across builds.
+
+The language links are [the same as at the top](../app/components/languages.tsx). They keep the filters, including `platform`, in the address. It is the platform of the wall, so it leaves the covers that ask alone. Without a Steam key those two choices still work.
+
 ## Connect Steam
 
-“Connect Steam” with “Import my games” underneath stands on the start, beside the wall and in Your games. [One trip to Steam](accounts.md#steam) brings the public part of the library. A successful import opens Your games. A new success replaces the earlier import, including its hours and date. Private or empty libraries, hidden or zero times, no matches, cancellation and errors leave the last successful import alone and show a message on the start.
+The button in setup says “Connect Steam” and “Import my games”. On a trip to Steam the tab keeps the platform beside the visit mark. Only a return to the same visit takes it back to the address. [One trip to Steam](accounts.md#steam) brings the public part of the library. A successful import opens Your games. A new success replaces the earlier import, including its hours and date. Private or empty libraries, hidden or zero times, no matches, cancellation and errors leave the last successful import alone and show a message on the start.
 
 [`library.ts`](../core/steam/library.ts) matches positive lifetime minutes in memory against the catalog’s verified Steam ids. Ports go with their game. Ambiguous matches, editions, add-ons and games outside the public catalog stay out. Distinct apps for one game contribute their combined minutes. Most minutes first, including within a displayed hour. No other ordering.
 

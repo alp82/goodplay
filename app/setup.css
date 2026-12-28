@@ -1,0 +1,189 @@
+/* Everything here is optional. Leave the first row of covers within reach. */
+.taste-setup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(15px, 2.4vw, 48px);
+  margin: 4px 0 22px;
+  padding: 22px 26px;
+  border: 1px solid #8fccff4a;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 2% 12%, #194065, transparent 58%), linear-gradient(110deg, #202c47, #322541);
+}
+.setup-steam {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.setup-steam > small {
+  max-width: 238px;
+  color: #d2d6e5;
+  font-size: 0.8125rem;
+  text-wrap: balance;
+}
+.setup-steam .bring-steam {
+  gap: 14px;
+  min-width: 235px;
+  min-height: 62px;
+  border-radius: 16px;
+  background: linear-gradient(115deg, #124d86, #0879af);
+  box-shadow: 0 6px 24px #07142740;
+  font-size: 1.125rem;
+}
+.setup-steam .bring-steam svg {
+  width: 34px;
+}
+.setup-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+.setup-choice > :is(b, label) {
+  color: #dfdaec;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.setup-choice.filters .pill {
+  order: 0;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 42px;
+}
+/* Keep the wall form complete while the same platform is chosen above it. */
+.taste-setup ~ .own .among .pill:has(select[name="platform"]) {
+  display: none;
+}
+.setup-languages {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 3px;
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  background: #0b0b2055;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.setup-languages a {
+  padding: 8px 13px;
+  border-radius: 20px;
+  text-decoration: none;
+}
+.setup-languages [aria-current] {
+  background: var(--ink);
+  color: var(--night);
+}
+.setup-done {
+  min-height: 42px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  font-weight: 620;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.setup-done:hover, .setup-languages a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 1150px) {
+  .setup-steam {
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+  }
+}
+@media (max-width: 940px) {
+  .taste-setup {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 15px;
+  }
+  .setup-steam, .setup-done {
+    grid-column: 1 / -1;
+  }
+  .setup-steam .bring-steam {
+    width: 100%;
+  }
+  .setup-steam > small {
+    max-width: none;
+  }
+  .setup-choice {
+    align-items: center;
+  }
+}
+@media (max-width: 540px) {
+  .taste-setup {
+    gap: 10px;
+    padding: 14px 10px 6px;
+  }
+  .setup-languages {
+    font-size: 0.8125rem;
+  }
+  .setup-languages a {
+    padding: 9px 6px;
+  }
+  .setup-choice select {
+    padding: 0 27px 0 10px;
+    font-size: 0.875rem;
+  }
+}
+/* Beside the tabs, or the question while there are no tabs. */
+.setup-open {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-left: 4px;
+  padding: 0 15px;
+  border: 1px solid #72caff78;
+  border-radius: 24px;
+  background: linear-gradient(115deg, #154f80, #136c97);
+  color: white;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.setup-open:hover {
+  filter: brightness(1.2);
+}
+.setup-open svg {
+  width: 22px;
+}
+.setup-open svg + .sliders {
+  display: none;
+}
+.ask .setup-open {
+  min-height: 44px;
+  margin-left: auto;
+}
+.ask .setup-open + .others {
+  margin-left: 10px;
+}
+.ask:has(.setup-open) h1 {
+  flex: 1 1 auto;
+}
+@media (max-width: 1399px) {
+  .ask .setup-open {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .ask .setup-open span {
+    display: none;
+  }
+  .ask .setup-open .sliders {
+    display: block;
+    width: 18px;
+  }
+}
+@media (max-width: 760px) {
+  .ask:has(.setup-open) h1 {
+    flex-basis: 0;
+    margin-right: 0;
+  }
+}

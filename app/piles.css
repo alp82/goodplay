@@ -15,7 +15,10 @@
   overflow-x: clip;
 }
 /* The server doesn't know who comes. Somebody with games of their own must not see the start flash by. */
-.for-you[data-server][data-known] .taste-start {
+.for-you[data-server][data-setup-closed] .taste-setup {
+  display: none;
+}
+.for-you[data-server][data-known] :is(.taste-start, .taste-setup) {
   visibility: hidden;
 }
 /* What the note says and takes back stands here already. Only what is about more than one game is said there. */
@@ -780,9 +783,6 @@ body:has(.page:not([data-lies]) .taste-start) .taste-note:not([data-whole]) butt
   font-size: 0.8125rem;
   font-weight: 480;
 }
-.ask .bring-steam small {
-  color: inherit;
-}
 .ask .bring-steam {
   margin-left: auto;
 }
@@ -840,9 +840,6 @@ body:has(.page:not([data-lies]) .taste-start) .taste-note:not([data-whole]) butt
     &:lang(de) {
       font-stretch: 88%;
     }
-  }
-  .bring-steam small {
-    font-size: 0.6875rem;
   }
   .ask:has(.bring-steam) h1 {
     flex: 1 1 0;

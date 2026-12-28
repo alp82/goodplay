@@ -61,7 +61,9 @@ describe.each(addresses)("/de%s", (path) => {
     const other = inside.filter(({ to }) => !/^\/de(?:$|[/?])/.test(to));
     expect(inside.length).toBeGreaterThan(5);
     expect(other.filter(({ tag }) => !tag.includes('hrefLang="en"') && !tag.includes('action="/oauth/answer"')).map(({ to }) => to)).toEqual([]);
-    expect(other.filter(({ tag }) => tag.includes('hrefLang="en"')), "The switcher at the top").toHaveLength(1);
+    const links = other.filter(({ tag }) => tag.includes('hrefLang="en"'));
+    expect(links, "The header and, on Games for you, setup").toHaveLength(html.includes('class="taste-setup"') ? 2 : 1);
+    expect(new Set(links.map(({ to }) => to)).size).toBe(1);
   });
 });
 

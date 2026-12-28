@@ -307,6 +307,8 @@ test.describe("for somebody who loves many games", () => {
     await still(page);
     await stranger.setViewportSize(page.viewportSize()!);
     await open(stranger, "/for-you");
+    await stranger.getByRole("button", { name: "Skip", exact: true }).click();
+    await still(stranger);
     expect(await topOf(page, ".ideas"), "The games for them begin at the same place").toBeCloseTo(await topOf(stranger, ".ideas"), 1);
     await shelf(page).click();
     await expect(onShelf(page)).toHaveCount(26);
@@ -684,6 +686,59 @@ test.describe("after rebuilding from scratch", () => {
   });
 });
 
+const setupButton = (page: Page) => page.getByRole("button", { name: "Steam & settings" });
+
+journey("the first visit allows immediate ratings, skipping and reopening by keyboard", ["for-you"], async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, "/for-you");
+  const setup = page.getByRole("region", { name: "Settings" });
+  await expect(setup.getByRole("link", { name: "English" })).toHaveAttribute("aria-current", "true");
+  await expect(connectSteam(page)).toBeVisible();
+  await expect(table(page)).toBeVisible();
+  await setup.getByRole("button", { name: "Skip" }).press("Enter");
+  await expect(setupButton(page)).toBeFocused();
+  await page.reload();
+  await still(page);
+  await expect(setup).toHaveCount(0);
+  await setupButton(page).press("Enter");
+  await expect(setup).toBeFocused();
+  await setup.press("Escape");
+  await expect(setupButton(page)).toBeFocused();
+  await love(page, 1);
+});
+
+journey("the platform survives switching languages and a Steam trip from German", ["for-you"], async ({ page }) => {
+  await open(page, "/for-you");
+  const picker = page.locator("#setup-platform");
+  const [platform] = await picker.selectOption({ index: 1 });
+  await page.locator(".taste-setup").getByRole("link", { name: "Deutsch" }).click();
+  await expect(page).toHaveURL("/de/for-you?platform=" + platform);
+  await still(page);
+  await expect(picker).toHaveValue(platform!);
+  await expect(page.locator(".taste-setup [aria-current]")).toHaveText("Deutsch");
+  expect(await page.evaluate(() => document.cookie.includes("goodplay.language=de"))).toBe(true);
+  const trip = "b".repeat(48);
+  await page.route("**/made-up-steam", (route) => route.fulfill({
+    contentType: "text/html", body: `<!doctype html><script>location.replace("/de/for-you?steam=${trip}")</script>`,
+  }));
+  await page.route("**/de/steam-games", (route) => route.fulfill({
+    json: route.request().headers()["x-goodplay-steam"] === trip
+      ? { status: "played", games: [{ id: 1, minutes: 120 }] }
+      : { login: "/made-up-steam" },
+  }));
+  await page.getByRole("button", { name: /Steam verbinden/ }).click();
+  await expect(page).toHaveURL("/de/for-you?show=rated&platform=" + platform);
+  await expect(page.locator(".steam-list .hours")).toBeVisible();
+  await page.getByRole("button", { name: "Steam & Einstellungen" }).click();
+  await expect(picker).toHaveValue(platform!);
+  await page.locator(".taste-setup").getByRole("link", { name: "English" }).click();
+  await still(page);
+  await expect(picker).toHaveValue(platform!);
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.locator(".views .setup-open")).toBeVisible();
+  await expect(page.locator(".steam-list .hours")).toBeVisible();
+});
+
 async function steamStart(page: Page) {
   await open(page, "/for-you");
   await love(page, 3);
@@ -718,7 +773,7 @@ journey("Steam games stay in Your games, leave the suggestions, and have one rem
   await expect.poll(() => inRow(page)).not.toContain(String(id));
   await page.getByRole("button", { name: "Usual games" }).click();
   await page.getByRole("button", { name: "See all" }).click();
-  await expect(bring).toBeVisible();
+  await expect(setupButton(page)).toBeVisible();
   await expect(page.locator(`.own-wall [data-game="${id}"]`)).toHaveCount(0);
   await page.getByRole("link", { name: /Your games/ }).click();
   await expect(hours).toHaveText("2 h");
@@ -750,7 +805,7 @@ journey("a Steam import still waiting when a game opens cannot arrive later", ["
   await expect(page.locator('[data-lies="below"] .table')).toHaveCount(1);
   pending.resolve();
   await page.goBack();
-  await expect(bring).toBeVisible();
+  await expect(setupButton(page)).toBeVisible();
   await expect(table(page).locator(".hours")).toHaveCount(0);
 });
 
@@ -766,7 +821,7 @@ journey("signing out in another tab clears the Steam games", ["sign-in", "accoun
   await other.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
   await expect(page.locator(".hours")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Connect Steam to import my games", exact: true })).toBeVisible();
+  await expect(setupButton(page)).toBeVisible();
 });
 
 test.describe("a Steam trip from an existing wall", () => {
@@ -788,6 +843,7 @@ test.describe("a Steam trip from an existing wall", () => {
       await route.fulfill({ json: { status: "played", games: [{ id: 7, minutes: 120 }] } });
     });
     const button = page.getByRole("button", { name: "Connect Steam to import my games", exact: true });
+    await setupButton(page).click();
     await expect(button).toBeVisible();
     await expect(page.getByRole("button", { name: "Rate more" })).toBeVisible();
     await Promise.all([page.waitForURL(/\/for-you\?steam=/, { waitUntil: "commit" }), button.click()]);
@@ -847,6 +903,7 @@ journey("only played Steam games, refreshed as a guest and saved on another devi
   await expect(hours).toHaveText("2 h");
   games[0]!.minutes = 305;
   games.push({ id: 9, minutes: 12 });
+  await setupButton(page).click();
   await bring.click();
   await expect(hours).toHaveText(["5 h", "<1 h"]);
   await page.evaluate(() => {
@@ -858,6 +915,7 @@ journey("only played Steam games, refreshed as a guest and saved on another devi
   await page.reload();
   await expect(page.locator(".steam-details time")).toContainText("2020");
   await page.route("**/steam-games", (route) => route.fulfill({ json: { status: "private" } }));
+  await setupButton(page).click();
   await bring.click();
   await expect(page.getByText("Your Steam games look private.")).toBeVisible();
   await page.getByRole("link", { name: "Your games 2" }).click();
@@ -935,6 +993,7 @@ journey("games from Steam that can't join hold back nothing, and are not kept fo
   await page.unroute("**/account/list");
   await open(page, "/for-you?show=rated");
   await expect(steamHours(page)).toHaveCount(0);
+  await setupButton(page).click();
   await connectSteam(page).click();
   await expect(steamHours(page)).toHaveText("2 h");
 });

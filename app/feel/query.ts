@@ -1,15 +1,13 @@
-import { ageText, PLAYS, readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
+import { ageText, PLAYS, type Side, withSide } from "../../core/catalog/query.ts";
 import type { Among as Said } from "../../core/feel/index.ts";
 import { ASPECT_ADDRESS } from "../../core/feel/query.ts";
+import { type Among, amongParams, readAmong } from "./among.ts";
 import { HOME, SEARCH } from "./path.ts";
 import { WORDS } from "./words.ts";
 import * as say from "../texts/sentence.ts";
 import { LANGUAGE } from "../../core/language.ts";
 
-/** Which games can hang at all: what a sentence can say of that, and the age, which somebody chooses. */
-export interface Among extends Said {
-  age: number | null;
-}
+export { type Among, amongParams, readAmong };
 
 /** How much of something: the bigger the word on the page, the more of it. */
 export const AMOUNTS = ["never", "less", "more", "lots"] as const;
@@ -49,19 +47,6 @@ export function readMix(params: URLSearchParams): Mix {
   }
   const like = [...new Set(params.getAll("like").filter((id) => /^[1-9]\d{0,8}$/.test(id)).map(Number))];
   return forMe({ like: like.slice(0, MOST_GAMES), wishes: wishes.slice(0, MOST_WISHES), among: readAmong(params) }, params.get("me") === "1");
-}
-
-export function readAmong(params: URLSearchParams): Among {
-  const { play, age, platform, from, to, upcoming } = readCatalogQuery(params);
-  return { play, age, platform, from, to, ...(upcoming && { upcoming }) };
-}
-
-/** The part of an address that says it. Empty when any game will do. */
-export function amongParams(among: Among): [name: string, value: string][] {
-  return (["play", "age", "platform", "from", "to", "upcoming"] as const).flatMap((name) => {
-    const value = among[name];
-    return value == null ? [] : [[name, value === true ? "1" : String(value)]];
-  });
 }
 
 /** Adds the taste of whoever looks, or takes it away. It goes with other words: the games for somebody have a page of their own. */

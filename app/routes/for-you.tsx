@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useState } from "react";
+import { type ComponentProps, type ReactNode, lazy, Suspense, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { again } from "../components/again.ts";
 import { createPath, Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { readSide, type Side, withSide } from "../../core/catalog/query.ts";
@@ -10,12 +10,13 @@ import { Mark } from "../components/icons";
 import { PageHead } from "../components/page-head";
 import { useSide } from "../components/side";
 import { KnownBefore } from "../components/taste/known-before";
-import { SteamButton, useSteam } from "../components/taste/steam";
+import { Setup, SetupButton, useSetup } from "../components/taste/setup";
+import { useSteam } from "../components/taste/steam";
 import { canBringSteam } from "../taste/steam.server.ts";
 import { Start } from "../components/taste/start";
 import { sql } from "../database.server";
 import { readPlatforms } from "../feel/platforms.server.ts";
-import { type Among, amongParams, readAmong } from "../feel/query.ts";
+import { type Among, amongParams, readAmong } from "../feel/among.ts";
 import { canLearn } from "../taste/answers.server.ts";
 import { firstTable } from "../taste/first-table.server.ts";
 import { fromSteam } from "../taste/imported.ts";
@@ -74,20 +75,18 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
   const returning = params.has("steam") || here.state?.steamPending === true;
   const isArriving = useIsArriving(matches[0].loaderData, returning);
   const place = useMemo(() => readPlace(params), [params]);
-  const { starts, setRating } = useStart(form, place, isHere && !isArriving, returning);
-  const steam = useSteam(starts, isHere && !isArriving);
+  const ready = isHere && !isArriving;
+  const { starts, setRating } = useStart(form, place, ready, returning);
+  const steam = useSteam(starts, ready, place.among.platform);
+  const setup = useSetup(ready, starts, place.among.platform, steam.answer === "waiting");
   useEffect(watchTouch, []);
   const back = useWayBack();
-  const navigate = useNavigate();
   const asked = useAsked();
-  const goOn = (to: boolean) => {
-    // The note about the last game has nothing to do with what comes now.
-    clearStep();
-    setRating(to);
-    const { at, next, path: latest, place: last, side } = asked();
-    const path = last.view === "games" ? latest : pathOf({ ...last, view: "games", kind: null }, side);
-    if (path !== next) void navigate(path, { replace: path === at, state: here.state, defaultShouldRevalidate: false });
-    scrollTo({ top: 0 });
+  const goOn = useAdvance(setRating, setup, asked);
+  const opener = <SetupButton setup={setup} steam={loaderData.steam} />;
+  const bring = () => {
+    goOn(true);
+    steam.bring();
   };
 
   return (
@@ -96,7 +95,7 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
       {!isHere && <KnownBefore />}
       {learns && (
         <noscript>
-          <style>{".taste-start { display: none }"}</style>
+          <style>{".taste-start, .taste-setup { display: none }"}</style>
           <EmptySpot>
             <h1>{say.needsScript}</h1>
             <p>
@@ -111,21 +110,40 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
         <NothingToLearnFrom />
       ) : isArriving ? (
         <h1 className="headline">{say.gettingGames}</h1>
-      ) : starts ? (
-        <>
-          {isHere && <ViewsAtStart form={form} place={place} />}
-          <Start steam={loaderData.steam ? steam : null} first={first} onward={back?.says ?? say.seeAll} onDone={back?.go ?? (() => goOn(false))} />
-        </>
       ) : (
-        <Suspense>
-          <Own asked={asked} pathOf={pathOf} bring={loaderData.steam && <SteamButton onClick={() => { goOn(true); steam.bring(); }} />} form={form} place={place} platforms={platforms} onRate={() => goOn(true)}>
-            <h1 className="visually-hidden">{say.VIEWS[place.view]}</h1>
-            <Views form={form} place={place} />
-          </Own>
-        </Suspense>
+        <>
+          <Setup setup={setup} platforms={platforms} bring={loaderData.steam ? bring : null} />
+          {starts ? (
+            <Rating form={form} place={place} setup={opener} steam={loaderData.steam ? steam : null} first={first} onward={back?.says ?? say.seeAll} onDone={back?.go ?? (() => goOn(false))} />
+          ) : (
+            <Suspense>
+              <Own asked={asked} pathOf={pathOf} form={form} place={place} platforms={platforms} onRate={() => goOn(true)}>
+                <h1 className="visually-hidden">{say.VIEWS[place.view]}</h1>
+                <Views form={form} place={place} setup={opener} />
+              </Own>
+            </Suspense>
+          )}
+        </>
       )}
     </main>
   );
+}
+
+/** Finish setup and go to the rating row or the wall, keeping the latest filters. */
+function useAdvance(setRating: (rating: boolean) => void, setup: ReturnType<typeof useSetup>, asked: ReturnType<typeof useAsked>) {
+  const here = useLocation();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  return (to: boolean) => {
+    // The note about the last game has nothing to do with what comes now.
+    clearStep();
+    setRating(to);
+    const { at, next, path: latest, place: last, side } = asked();
+    if (setup.visible) setup.dismiss();
+    const path = last.view === "games" && !params.has("setup") ? latest : pathOf({ ...last, view: "games", kind: null }, side);
+    if (path !== next) void navigate(path, { replace: path === at, state: here.state, defaultShouldRevalidate: false });
+    scrollTo({ top: 0 });
+  };
 }
 
 /** Whether the start is what somebody sees. `knows` once it is known what they have said. */
@@ -159,28 +177,40 @@ function useStart(form: TasteForm, place: Place, knows: boolean, returning: bool
 }
 
 /** What this page can show, and how much of it there is. */
-function Views({ form, place: { view, among } }: { form: TasteForm; place: Place }) {
+function Views({ form, place: { view, among }, setup }: { form: TasteForm; place: Place; setup: ReactNode }) {
   const side = useSide();
   const { steam } = useTaste();
   const imported = fromSteam(steam.games, form).length;
   const counts: Record<View, number> = { games: 0, want: wantedIn(form).length, rated: playedIn(form).size + imported };
+  const want = view === "want" || counts.want > 0;
   return (
     <nav className="views" aria-label={say.whatToShow}>
-      {(Object.keys(say.VIEWS) as View[]).filter((one) => one !== "want" || one === view || counts.want > 0).map((one) => (
-        <Link key={one} to={pathOf({ view: one, among, kind: null }, side)} preventScrollReset aria-current={one === view ? "page" : undefined} data-stop="">
-          {one === "games" && <Mark />}
-          {say.VIEWS[one]}
-          {counts[one] > 0 && <small>{inDigits(counts[one])}</small>}
-        </Link>
-      ))}
+      <div className="view-tabs">
+        {(Object.keys(say.VIEWS) as View[]).filter((one) => one !== "want" || want).map((one) => (
+          <Link key={one} to={pathOf({ view: one, among, kind: null }, side)} preventScrollReset aria-current={one === view ? "page" : undefined} data-stop="">
+            {one === "games" && <Mark />}
+            {one === "games" && want ? <><span className="full-view">{say.VIEWS.games}</span><span className="short-view">{forYou}</span></> : say.VIEWS[one]}
+            {counts[one] > 0 && <small>{inDigits(counts[one])}</small>}
+          </Link>
+        ))}
+        {setup}
+      </div>
     </nav>
   );
 }
-/** The loved games lie on the shelf there. Whoever comes with others finds the way to them, and it never comes up while they answer, because that would push the covers away. */
-function ViewsAtStart({ form, place }: { form: TasteForm; place: Place }) {
+
+/** Adding the tabs mid-answer would move the covers. Wait for the next visit. */
+function Rating({ form, place, setup, ...start }: ComponentProps<typeof Start> & { form: TasteForm; place: Place }) {
   const { steam } = useTaste();
-  const [hasMore] = useState(() => hasMoreThanLoved(form) || steam.games.length > 0);
-  return hasMore && <Views form={form} place={{ ...place, view: "games" }} />;
+  const here = useIsHere();
+  const [tabs, setTabs] = useState<boolean | null>(null);
+  if (here && tabs === null) setTabs(hasMoreThanLoved(form) || steam.games.length > 0);
+  return (
+    <>
+      {tabs && <Views form={form} place={{ ...place, view: "games" }} setup={setup} />}
+      <Start setup={!tabs && setup} {...start} />
+    </>
+  );
 }
 const hasMoreThanLoved = ({ games, states = [] }: TasteForm) => states.length > 0 || games.some(({ verdict }) => verdict !== "loved");
 

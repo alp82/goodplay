@@ -45,10 +45,10 @@ describe("the page of games for somebody", () => {
     const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
     const [without] = /<noscript>.*?<\/noscript>/s.exec(main)!;
     expect(without).toContain("Games for you need JavaScript");
-    expect(without).toContain("<style>.taste-start { display: none }</style>");
+    expect(without).toContain("<style>.taste-start, .taste-setup { display: none }</style>");
     expect(without).toMatch(/<a [^>]*href="\/"/);
-    // The start is the last thing on the page, so whatever could be pressed is in it.
-    expect(main.slice(0, main.indexOf('class="taste-start"'))).not.toMatch(/<(button|input)/);
+    // All the controls belong to setup or to the start, both hidden above.
+    expect(main.slice(0, main.indexOf('class="taste-setup"'))).not.toMatch(/<(button|input|select)/);
   });
 
   test("tells nobody without JavaScript that their games are on the way", async () => {
