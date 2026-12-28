@@ -8,8 +8,8 @@
   --gap: 1.6em;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  /* It keeps its height, so that nothing moves below the hand. */
-  height: min(29em, var(--room, 100vh) - var(--spare, 44px) - 1.5em);
+  /* Room for the longest columns and the chosen row. Keep that height when a group opens. */
+  height: min(33em, var(--room, 100vh) - var(--spare, 44px) - 1.5 * var(--small));
 }
 .words-panel:not([data-open]) {
   grid-template-rows: minmax(0, 1fr) auto;
@@ -31,6 +31,11 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--gap);
   min-height: 0;
+}
+/* In a short window only the groups scroll, above the chosen row. */
+.words-panel:not([data-open]) .words-areas {
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 .line-panel .words-areas > section {
   margin: 0;
@@ -81,9 +86,7 @@
 }
 .words-areas li button,
 .words-lands li button {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   &:lang(de) {
     font-stretch: 84%;
   }
@@ -211,6 +214,7 @@
 }
 @media (max-width: 1100px) and (min-width: 761px) {
   .words-areas h2 button {
+    font-stretch: 88%;
     gap: 0.3em;
   }
   .words-panel {
@@ -233,7 +237,6 @@
     grid-template-columns: 1fr 1fr;
     align-content: space-between;
     gap: 6px 22px;
-    overflow-y: auto;
   }
   .words-panel:not([data-open]) .words-areas > section {
     position: relative;
@@ -265,11 +268,18 @@
     justify-content: space-between;
     gap: 0;
   }
+  .words-panel[data-open] .words-areas > section {
+    min-width: 0;
+  }
   .words-panel[data-open] h2 button {
     justify-content: center;
-    min-width: 42px;
+    min-width: min(42px, (100vw - 36px) / 7);
     min-height: 44px;
     box-shadow: none;
+  }
+  .words-panel[data-open] h2 span {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .words-panel[data-open] [data-away] h2 span {
     position: absolute;
@@ -296,6 +306,7 @@
     gap: 20px;
   }
   .words-lands li button {
+    white-space: nowrap;
     min-height: 44px;
   }
   .words-list {
