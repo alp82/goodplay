@@ -42,8 +42,11 @@ test.describe("with a German browser", () => {
     await switcher(page).click();
     await language(page, "English").click();
     await shows(page, "How the score works");
+    // Firefox complains when a test leaves a page that is still on its way in.
+    await still(page);
     await page.goBack();
     await expect(page).toHaveURL(/\/de\/about$/);
+    await still(page);
     await page.goForward();
     await shows(page, "How the score works");
   });
