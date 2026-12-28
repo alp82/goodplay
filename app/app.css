@@ -3131,13 +3131,14 @@ summary {
   .site-header nav a,
   .site-header .nav-you {
     justify-content: flex-start;
+    gap: 1px;
     min-width: min(var(--thumb), var(--room) / 4);
-    padding: 2px 0 0;
+    padding: 0;
   }
   .site-header nav a:not(.nav-you)::before,
   .nav-you .icon {
-    width: 1.4em;
-    height: 1.4em;
+    width: 1.3em;
+    height: 1.3em;
   }
 }
 @media (max-width: 350px) {
