@@ -223,6 +223,36 @@
   }
 }
 
+/* The three long lists share the first row, the four shorter ones the second.
+   Opening a group brings the seven headings back into one line. */
+@media (width > 760px) {
+  .words-panel:not([data-open]) .words-areas {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-content: start;
+    reading-flow: grid-rows;
+    gap: 1.1em;
+
+    & > section {
+      grid-column: span 3;
+    }
+    & > :is([data-area="action"], [data-area="story"], [data-area="world"]) {
+      order: -1;
+      grid-column: span 4;
+
+      & ul {
+        columns: 2;
+        column-gap: 1em;
+      }
+      & li {
+        break-inside: avoid;
+      }
+    }
+    & li button {
+      padding-block: 0.16em;
+    }
+  }
+}
+
 /* On a phone: the areas in two columns with a few of their groups, and then the groups in a row above the words. */
 @media (max-width: 760px) {
   .line-words .line-panel {
