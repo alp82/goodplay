@@ -9,7 +9,7 @@ import { openSite } from "./support/pages.ts";
 
 /** The pages with a planet say the same around it, and nobody is signed in here: test/browser/german.spec.ts looks at those. */
 const addresses = [...new Set(Object.values(PAGES).flat().filter(({ planet }) => !planet).map(({ address }) => address))];
-Object.assign(process.env, OWNER, { GOODPLAY_GERMAN: "on" });
+Object.assign(process.env, OWNER);
 
 const sql = await madeUpDatabase();
 type Open = Awaited<ReturnType<typeof openSite>>;
@@ -90,7 +90,7 @@ test("What only programs ask for is there once, at its English address", async (
   expect(await Promise.all(paths.map(async (path) => (await german(`/de/${path}`)).status))).toEqual(paths.map(() => 404));
 });
 
-test("Every page names its other language, and nobody else is told of it", async () => {
+test("Every page names its other language to search engines", async () => {
   vi.stubEnv("GOODPLAY_SECRET", "x".repeat(32));
   vi.stubEnv("GOODPLAY_URL", "https://goodplay.example");
   const headOf = async (open: Open, path: string) => [...(await pageOf(open, path)).matchAll(/<link rel="(canonical|alternate)"(?: hrefLang="([\w-]+)")? href="([^"]*)"/g)].map(([, rel, language, href]) => `${language ?? rel} ${href!.replace("https://goodplay.example", "")}`);
@@ -104,11 +104,9 @@ test("Every page names its other language, and nobody else is told of it", async
 
 /** A browser that somebody has in German. */
 const reader = { headers: { "accept-language": "de-DE,de;q=0.9,en;q=0.5" } };
-test("The offer comes only to who reads German, on English pages, and nothing says a word while the setting is off", async () => {
+test("Every page has the way to its other language, and the offer comes only to who reads German, on English pages", async () => {
   const says = async (open: Open, path: string, init?: RequestInit) => (await (await open(path, init)).text()).match(/class="(?:language-offer|end-languages)"/g)?.length ?? 0;
   expect([await says(english, "/games"), await says(english, "/games", reader), await says(german, "/de/games", reader)]).toEqual([1, 2, 1]);
-  vi.stubEnv("GOODPLAY_GERMAN", "");
-  const page = await (await english("/games", reader)).text();
-  expect(page).not.toMatch(/language-offer|end-languages|hrefLang|Deutsch|"languages"/);
-  vi.unstubAllEnvs();
+  // Nobody else carries a word of it.
+  expect(await (await english("/games")).text()).not.toContain("GoodPlay auf Deutsch");
 });

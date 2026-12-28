@@ -27,8 +27,6 @@ function ToOther({ children, language, className }: { children: ReactNode; langu
 
 /** "Deutsch / English" at the end of every page. */
 export function LanguageSwitch() {
-  const page = useRouteLoaderData<typeof loader>("root");
-  if (!page?.languages) return null;
   return (
     <p className="end-languages">
       {LANGUAGES.toReversed().map((language) => language === LANGUAGE
@@ -40,7 +38,7 @@ export function LanguageSwitch() {
 
 /** One quiet line for whoever comes with a German browser. A yes and a no both make it go away for good. */
 export function LanguageOffer() {
-  const offer = useRouteLoaderData<typeof loader>("root")?.languages?.offer;
+  const offer = useRouteLoaderData<typeof loader>("root")?.offer;
   const nonce = use(Nonce);
   const [isGone, setGone] = useState(false);
   if (!offer || isGone) return null;

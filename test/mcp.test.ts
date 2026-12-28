@@ -177,7 +177,7 @@ test("50 names, choices, links and credit without scores or unchecked IDs", asyn
 test("logs and errors leave out credentials, bodies, query strings and addresses", async () => {
   const token = await access(site.browser());
   const lines: string[] = [];
-  const server = serveSite(site.build, { assets: "nothing-here", log: (line) => lines.push(line) }).listen(0, "127.0.0.1");
+  const server = serveSite({ en: site.build, de: site.build }, { assets: "nothing-here", log: (line) => lines.push(line) }).listen(0, "127.0.0.1");
   try {
     await once(server, "listening");
     const address = "http://127.0.0.1:" + (server.address() as AddressInfo).port;

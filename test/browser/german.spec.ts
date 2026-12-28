@@ -9,7 +9,7 @@ const SOMEBODY = { loved: [1, 10, 12, 19], no: [16], want: [9] };
 const catalog = madeUpCatalog(Date.now());
 const mayBe = mayBeSame(new Set(["games", "companies", "alternative_names", "platforms", "collections", "franchises"].flatMap((endpoint) => [...catalog.table(endpoint).values()].map(({ name }) => String(name)))));
 
-test.use({ german: true, locale: "de-DE" });
+test.use({ locale: "de-DE" });
 
 /** What somebody reads or hears on the page that is there, without what it marks as English itself. */
 const textsOf = (page: Page) => page.evaluate(() => {

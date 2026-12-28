@@ -45,8 +45,10 @@ const freePort = () => new Promise<number>((resolve) => {
 async function begin({ onTestFinished }: TestContext, last: string | null) {
   const folder = mkdtempSync(join(tmpdir(), "goodplay-container-"));
   const [read, noted] = [join(folder, "read"), join(folder, "last-container")];
-  mkdirSync(join(folder, VERSION, "server"), { recursive: true });
-  writeFileSync(join(folder, VERSION, "server/index.js"), madeUpSite(read));
+  for (const part of ["", "de"]) {
+    mkdirSync(join(folder, VERSION, part, "server"), { recursive: true });
+    writeFileSync(join(folder, VERSION, part, "server/index.js"), madeUpSite(read));
+  }
   switchTo(folder, VERSION);
   if (last) writeFileSync(noted, last);
   const env = { ...process.env, GOODPLAY_PART: "site", DATABASE_URL: address, GOODPLAY_BUILDS: folder, GOODPLAY_LAST_CONTAINER: noted, TMPDIR: folder, PORT: String(await freePort()) };

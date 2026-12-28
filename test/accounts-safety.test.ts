@@ -359,7 +359,7 @@ describe("a public site", () => {
     const before = world.goodplayAccounts;
     Object.assign(process.env, { GOODPLAY_URL: home });
     delete world.goodplayAccounts;
-    const server = serveSite(site.build, { assets: "nothing-here", home, log: () => {} }).listen(0, "127.0.0.1");
+    const server = serveSite({ en: site.build, de: site.build }, { assets: "nothing-here", home, log: () => {} }).listen(0, "127.0.0.1");
     try {
       await new Promise((resolve) => server.once("listening", resolve));
       await visit(() => {
@@ -457,7 +457,7 @@ describe("the server of the finished site", () => {
   const said: string[] = [];
   let [server, address]: [Server | null, string] = [null, ""];
   beforeAll(async () => {
-    server = serveSite(site.build, { assets: "nothing-here", home: "https://goodplay.example", log: (line) => said.push(line) }).listen(0, "127.0.0.1");
+    server = serveSite({ en: site.build, de: site.build }, { assets: "nothing-here", home: "https://goodplay.example", log: (line) => said.push(line) }).listen(0, "127.0.0.1");
     await new Promise((resolve) => server!.once("listening", resolve));
     address = `http://localhost:${(server.address() as AddressInfo).port}`;
   });
@@ -479,7 +479,7 @@ describe("the server of the finished site", () => {
 
   test("goes by a proxy in front of it only when that was set up, and then by what the proxy itself has added", async () => {
     await sql`truncate account_tries`;
-    const behind = serveSite(site.build, { assets: "nothing-here", inFront: { proxyHeader: "X-Forwarded-For" }, log: () => {} }).listen(0, "127.0.0.1");
+    const behind = serveSite({ en: site.build, de: site.build }, { assets: "nothing-here", inFront: { proxyHeader: "X-Forwarded-For" }, log: () => {} }).listen(0, "127.0.0.1");
     await new Promise((resolve) => behind.once("listening", resolve));
     const there = `http://localhost:${(behind.address() as AddressInfo).port}`;
     const send = (made: string, real: string) =>

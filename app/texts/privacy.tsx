@@ -15,10 +15,10 @@ type Said = Pick<Owner, "hostedBy" | "mailedBy" | "backupsAt">;
 /** A heading with what stands below it: a sentence, a list, and more sentences. */
 export interface Section { title: string; first?: string; list?: string[]; text?: string[] }
 
-export const sections: (owner: Said, hasLanguages: boolean) => Section[] = both(({ mailedBy }: Said, hasLanguages: boolean): Section[] => [
+export const sections: (owner: Said) => Section[] = both(({ mailedBy }: Said): Section[] => [
   { title: "Without an account", text: [
     "Your opinions and progress stay in this browser until you undo them or clear its data. Clearing it also removes old catalog lists. Our server suggests games from your list and forgets it with the answer.",
-    `This browser remembers your last sign-in method, whether we offered you an account${hasLanguages ? ", whether you answered our question about the language" : ""} and your best round of “Which game is it?”. The tab keeps your rounds and scroll position until closed. A cookie keeps app connection requests for 30 minutes.`,
+    "This browser remembers your last sign-in method, whether we offered you an account, whether you answered our question about the language and your best round of “Which game is it?”. The tab keeps your rounds and scroll position until closed. A cookie keeps app connection requests for 30 minutes.",
     "Your computer choice stays in your browser until you press “Forget computer” or clear its data. To estimate which games will run, our server gets three numbers for your graphics card, processor and memory. It forgets them with the answer.",
   ] },
   { title: "From Steam", text: [
@@ -42,10 +42,10 @@ export const sections: (owner: Said, hasLanguages: boolean) => Section[] = both(
     "We log time, page, success and duration. We omit your address and search terms.",
     "We use your network address to reply and limit requests. To protect the site and accounts under article 6(1)(f) of the GDPR, we count Steam imports by network and sign-in attempts by address. The counts hide the addresses and apply for up to an hour. Import counts then expire from memory. We delete expired sign-in counts at the next sign-in or weekly cleanup.",
   ] },
-], ({ mailedBy }, hasLanguages): Section[] => [
+], ({ mailedBy }): Section[] => [
   { title: "Ohne Konto", text: [
     "Deine Meinungen und Spielstände bleiben in diesem Browser, bis du sie zurücknimmst oder seine Daten löschst. Damit verschwinden auch alte Listen des Katalogs. Unser Server schlägt dir Spiele zu deiner Liste vor und vergisst sie mit der Antwort.",
-    `Dieser Browser merkt sich, wie du dich zuletzt angemeldet hast, ob wir dir ein Konto angeboten haben${hasLanguages ? ", ob du unsere Frage zur Sprache beantwortet hast," : ""} und deine beste Runde von „Welches Spiel ist das?“. Der Tab behält deine Runden und wie weit du gescrollt hast, bis du ihn schließt. Ein Cookie behält Anfragen von Apps 30 Minuten lang.`,
+    "Dieser Browser merkt sich, wie du dich zuletzt angemeldet hast, ob wir dir ein Konto angeboten haben, ob du unsere Frage zur Sprache beantwortet hast, und deine beste Runde von „Welches Spiel ist das?“. Der Tab behält deine Runden und wie weit du gescrollt hast, bis du ihn schließt. Ein Cookie behält Anfragen von Apps 30 Minuten lang.",
     "Die Wahl deines Computers bleibt in deinem Browser, bis du „Computer vergessen“ drückst oder seine Daten löschst. Um zu schätzen, welche Spiele laufen, bekommt unser Server drei Zahlen zu Grafikkarte, Prozessor und Arbeitsspeicher. Er vergisst sie mit der Antwort.",
   ] },
   { title: "Von Steam", text: [

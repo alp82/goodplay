@@ -30,9 +30,10 @@ export const [ssr, prerender, isSpaMode, publicPath, assetsBuildDirectory] = [tr
 `;
 
 function build(builds: string, version: string, code = madeUpSite(version)): void {
-  mkdirSync(join(builds, version, "server"), { recursive: true });
+  for (const part of ["", "de"]) mkdirSync(join(builds, version, part, "server"), { recursive: true });
   mkdirSync(join(builds, version, "client/assets"), { recursive: true });
   writeFileSync(join(builds, version, "server/index.js"), code);
+  writeFileSync(join(builds, version, "de/server/index.js"), `${madeUpSite(`${version} auf Deutsch`)}export const basename = "/de";`);
   writeFileSync(join(builds, version, "client/assets", `${version}.js`), "");
   switchTo(builds, version);
 }
@@ -169,6 +170,14 @@ describe("two versions side by side, as while a server changes over", () => {
 });
 
 describe.skipIf(process.platform !== "linux")("the site", () => {
+  test("answers below /de with its German build, and everywhere else with the English one", async () => {
+    const builds = folder();
+    build(builds, OLD);
+    const site = await start(builds);
+    await vi.waitFor(async () => expect(await site.name()).toBe(OLD), SOON);
+    expect(await (await site.get("/de/name")).text()).toBe(`${OLD} auf Deutsch`);
+  }, 40_000);
+
   test("starts again after it was killed", async () => {
     const builds = folder();
     build(builds, OLD);

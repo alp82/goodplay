@@ -16,8 +16,6 @@ interface Options {
   phone: boolean;
   /** On the site whose games make a planet. The other one has too few. */
   planet: boolean;
-  /** On the site that has the German pages, below /de. The other two say nothing of them. */
-  german: boolean;
   /** Games that this visitor has said something about, by their number. */
   said: Partial<Record<"loved" | "fine" | "no" | "want", number[]>>;
 }
@@ -84,8 +82,7 @@ export const test = base.extend<Options & Tools>({
   phone: [false, { option: true }],
   said: [{}, { option: true }],
   planet: [false, { option: true }],
-  german: [false, { option: true }],
-  baseURL: async ({ planet, german }, use) => use(planet ? site().planet : german ? site().german : site().address),
+  baseURL: async ({ planet }, use) => use(planet ? site().planet : site().address),
   viewport: async ({ phone }, use) => use(phone ? PHONE : WINDOW),
   hasTouch: async ({ phone }, use) => use(phone),
   // Firefox has no phone to offer. There it is a narrow window with a finger.

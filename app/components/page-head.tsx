@@ -28,7 +28,7 @@ export function PageHead({ title, description, path }: PageHeadProps) {
       {address && <link rel="canonical" href={address} />}
       {address && <meta property="og:url" content={address} />}
       {/* Each language names both, and the English page is for whoever reads neither. */}
-      {address && root?.languages && ([...LANGUAGES.map((one) => [one, one] as const), ["x-default", "en"] as const]).map(([says, one]) => <link key={says} rel="alternate" hrefLang={says} href={addressIn(one) ?? undefined} />)}
+      {address && ([...LANGUAGES.map((one) => [one, one] as const), ["x-default", "en"] as const]).map(([says, one]) => <link key={says} rel="alternate" hrefLang={says} href={addressIn(one) ?? undefined} />)}
     </>
   );
 }

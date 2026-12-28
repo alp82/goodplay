@@ -33,7 +33,7 @@ import { SearchForm } from "./components/search-form";
 import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
 import { WaitForController } from "./components/wait-for-controller";
-import { languagesFor } from "./languages.server.ts";
+import { offerFor } from "./languages.server.ts";
 import { limitFor, tooLarge } from "./body.ts";
 import { inTurn } from "./crowd.server";
 import { isMadeUp, pageCatalog } from "./database.server";
@@ -89,7 +89,7 @@ export async function loader({ request, pattern }: Route.LoaderArgs) {
     throw new Response(null, { status: 503 });
   }
   const hasAccounts = accountsFor(request) !== null;
-  return { madeUp: origin === null ? null : origin === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request), home: homeAddress(), hasOwner: readOwner() !== null, catalog, ...languagesFor(request) };
+  return { madeUp: origin === null ? null : origin === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request), home: homeAddress(), hasOwner: readOwner() !== null, catalog, ...offerFor(request) };
 }
 
 /** The planet asks for another address with each word that somebody opens, and none of this is another one there. */

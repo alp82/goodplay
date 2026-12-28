@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, onTestFinished, test } from "vitest";
 import { importAll } from "../core/igdb/import.ts";
 import { rebuildAll } from "../core/rebuild.ts";
 import { createSteamClient, ITEMS_AT_ONCE } from "../core/steam/client.ts";
-import { isGerman } from "../core/steam/german.ts";
+import { isGerman, withoutMarks } from "../core/steam/german.ts";
 import { ASK_AGAIN_AFTER, germanTextOf, type StoreSyncOptions, syncSteamStore } from "../core/steam/store.ts";
 import { madeUpAppId, madeUpSteamShop } from "../made-up/catalog.ts";
 import { startFakeSteam } from "../made-up/fake-steam.ts";
@@ -43,6 +43,8 @@ describe("Steam's shop", () => {
     const idOf = async (igdbId: number) => (await sql<{ id: number }[]>`select id from games where igdb_id = ${igdbId}`)[0]!.id;
     expect(await germanTextOf(sql, await idOf(2))).toContain("Ein erfundenes Spiel");
     expect(await germanTextOf(sql, await idOf(25))).toBeNull();
+    await sql`update steam_store set german = '[b] Die Mühle [/ b] ist ein Spiel.' where app_id = ${madeUpAppId(2)}`;
+    expect(await germanTextOf(sql, await idOf(2))).toBe("Die Mühle ist ein Spiel.");
     expect(await sql`select calls from steam_calls`).toEqual([{ calls: 1 }]);
     passDays(ASK_AGAIN_AFTER - 1);
     expect(await sync()).toMatchObject({ calls: 0, ended: "nothing left" });
@@ -109,4 +111,16 @@ test.each([
   ["", false],
 ])("%s", (text, expected) => {
   expect(isGerman(text)).toBe(expected);
+});
+
+test.each([
+  ["[b] Mein Laden [/ b] ist ein Spiel.", "Mein Laden ist ein Spiel."],
+  ["Seit dem [b]  \"Großen Sturm\"  [/ B]. Danach", "Seit dem \"Großen Sturm\". Danach"],
+  ["[i]Es ist [B]Zeit[/B].[/i]", "Es ist Zeit."],
+  ["Von den Machern von <i>Der Laden</i>. Kaufen!", "Von den Machern von Der Laden. Kaufen!"],
+  ["**Keine zweite Chance!**  Mit **50+ Bossen**.", "Keine zweite Chance!  Mit 50+ Bossen."],
+  // Names, jokes, and stars that lead to a line below.
+  ...["[Bober Bros] Das Loch", "Musiker[7i]", "<oiia> ist ein Spiel", "Box Nation []", "*** Mit Tiefe! ***", "sch**ß auf alles, sch**ß", "Mit Sauerstoff**.\n** Bedingungen gelten."].map((text) => [text, text]),
+])("%s, without what makes words bold", (text, expected) => {
+  expect(withoutMarks(text!)).toBe(expected);
 });

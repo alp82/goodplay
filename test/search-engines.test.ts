@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { pathIn } from "../core/language.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { OWNER } from "./support/owner.ts";
 import { openSite } from "./support/pages.ts";
@@ -114,7 +115,7 @@ test("a full catalog and thousands of discovery pages fit without losing a link"
   expect(found).toEqual([...pages, ...games].map((path) => HOME + path));
 });
 
-test("the sitemap names the lists and the games with a score, and none of the others", async () => {
+test("the sitemap names the lists and the games with a score in both languages, and none of the others", async () => {
   vi.stubEnv("GOODPLAY_URL", HOME);
   // A list is named once it fills a page.
   await sql`update catalog set plays = '{two-online}' where not erotic`;
@@ -122,17 +123,19 @@ test("the sitemap names the lists and the games with a score, and none of the ot
   expect(new Set(paths).size).toBe(paths.length);
   expect((await open("/sitemaps/missing.xml")).status).toBe(404);
   const scored = await sql<{ id: number; slug: string }[]>`select game_id as id, slug from catalog where (critics is not null or players is not null) and not erotic`;
-  expect(paths.filter((path) => path.startsWith("/game/")).toSorted()).toEqual(scored.map(({ id, slug }) => `/game/${id}-${slug}`).toSorted());
+  const english = paths.filter((path) => !/^\/de(?:$|[/?])/.test(path));
+  expect(english.filter((path) => path.startsWith("/game/")).toSorted()).toEqual(scored.map(({ id, slug }) => `/game/${id}-${slug}`).toSorted());
+  expect(paths.toSorted()).toEqual([...english, ...english.map((path) => pathIn("de", path))].toSorted());
   expect(paths).toEqual(expect.arrayContaining(["/games", "/top-games", "/top-games?play=two-online"]));
   // The made-up fingerprints have no riddles, and nobody has said who the owner is.
-  for (const path of ["/which-game", "/privacy"]) expect(paths).not.toContain(path);
+  for (const path of ["/which-game", "/privacy", "/de/privacy"]) expect(paths).not.toContain(path);
   expect(paths.filter((path) => /[?&](?:q|side|page)=|&/.test(path))).toEqual([]);
 });
 
 test("programs are kept from what is endless or private, and led to the sitemap", async () => {
   vi.stubEnv("GOODPLAY_URL", HOME);
   const text = await (await open("/robots.txt")).text();
-  for (const line of ["User-agent: *", "Disallow: /taste/", "Disallow: /feel?", "Disallow: /account", "Disallow: /pictures/", "Allow: /share/", `Sitemap: ${HOME}/sitemap.xml`]) expect(text.split("\n")).toContain(line);
+  for (const line of ["User-agent: *", "Disallow: /taste/", "Disallow: /feel?", "Disallow: /account", "Disallow: /pictures/", "Allow: /share/", "Disallow: /de/taste/", "Disallow: /de/account", "Allow: /de/share/", `Sitemap: ${HOME}/sitemap.xml`]) expect(text.split("\n")).toContain(line);
 });
 
 test("of the words by feel programs may ask for each and for its group, and never for what is mixed or searched", async () => {
@@ -146,11 +149,12 @@ test("of the words by feel programs may ask for each and for its group, and neve
   const { files, paths } = await sitemap();
   expect(files.filter((file) => !may(file))).toEqual([]);
   expect(paths.filter((path) => !may(path)), "The sitemap names only what programs may ask for").toEqual([]);
-  expect(["/feel", "/feel/farming", "/feel/words/feelings", "/top-games", "/top-games?genre=puzzle"].filter((path) => !may(path))).toEqual([]);
+  expect(["/feel", "/feel/farming", "/feel/words/feelings", "/top-games", "/top-games?genre=puzzle", "/de", "/de/feel/farming"].filter((path) => !may(path))).toEqual([]);
   expect([
     "/feel/farming/fishing", "/feel/farming/fishing/cooking", "/feel/suggest?q=a", "/feel/suggest", "/feel/games?at=1", "/feel/games", "/feel?more=make.farming",
     "/feel/farming?side=critics", "/feel/farming?page=2", "/feel/farming.data", "/feel/words/feelings?page=2", "/feel/words/feelings.data",
     "/top-games?words=farming", "/top-games?genre=puzzle&platform=win", "/top-games?more=make.farming", "/top-games/words",
+    "/de/feel/farming/fishing", "/de/feel?more=make.farming", "/de/games?q=a", "/de/account", "/de/feel/farming.data",
   ].filter(may)).toEqual([]);
 });
 

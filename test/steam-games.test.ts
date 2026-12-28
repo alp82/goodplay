@@ -146,7 +146,7 @@ test("limits before asking, by network and for all processes", async () => {
 
 test("a failed request and a callback leave no number, key, address or game in errors or logs", async () => {
   const logs: string[] = [];
-  const server = serveSite(site.build, { assets: "nothing-here", log: (line) => logs.push(line) }).listen(0, "127.0.0.1");
+  const server = serveSite({ en: site.build, de: site.build }, { assets: "nothing-here", log: (line) => logs.push(line) }).listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   const person = newNumber();
   const address = "http://localhost:" + (server.address() as AddressInfo).port;

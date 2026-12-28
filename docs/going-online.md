@@ -225,10 +225,6 @@ truncate public.account_batches, public.account_grants, public.account_requests,
 
 *Check:* sign in, and look for something. Both still work.
 
-### The German pages
-
-`GOODPLAY_GERMAN=on` in the site's **Environment Variables**, then **Redeploy**. They are in every version already. From then on `/de` answers, each page names its other language to search engines and has a switch at its end, a German browser gets one offer, and the sitemap has both. Without the line `/de` leads nowhere. By feel has its German words too. When it is switched on is the owner's decision.
-
 ## What it withstands
 
 Tried on 23 December 2026 with the real catalog, on a busy computer, behind a proxy set up as Coolify does it. It wasn't Coolify itself.

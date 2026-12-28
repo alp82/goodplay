@@ -9,8 +9,8 @@ import express, { type ErrorRequestHandler, type Express, type Request, type Req
 import type { ServerBuild } from "react-router";
 import type { Post } from "../core/accounts/index.ts";
 import { clientFolders, partOf, shareFiles } from "../core/builds.ts";
-import { hasGerman, homeAddress, loadEnv, picturesFolder, planetFolder } from "../core/config.ts";
-import { rootOf } from "../core/language.ts";
+import { homeAddress, loadEnv, picturesFolder, planetFolder } from "../core/config.ts";
+import { type Language, LANGUAGES, rootOf } from "../core/language.ts";
 import { logFailure, logLine } from "../core/log.ts";
 import { PICTURES } from "../core/pictures/address.ts";
 import { PLANET } from "../core/planet/address.ts";
@@ -36,8 +36,6 @@ export interface ServeOptions {
    * still be open, and one that comes after shares the visitors with this one for a while. So it is asked again.
    */
   assets: string | (() => string[]);
-  /** The same site in German, for everything below /de. Without it such an address leads nowhere. */
-  german?: ServerBuild | null;
   /** Who stands in front of us and says who asks. Without this nobody is believed. */
   inFront?: InFront;
   /** The https address that people know. A proxy in front of us ends the encryption, so a request itself says "http". */
@@ -50,12 +48,12 @@ export interface ServeOptions {
 }
 
 /**
- * The server of the finished site. It differs from `react-router-serve` in
+ * The server of the finished site, with a build for each language. It differs from `react-router-serve` in
  * what matters once people have accounts: its log has no search and no code from
  * Google in it, and the pages learn which network a request comes from, so that
  * tries can be counted.
  */
-export function serveSite(build: ServerBuild, { assets, german = null, inFront = { proxyHeader: null }, home = null, pictures = picturesFolder(), planet = planetFolder(), log = logLine }: ServeOptions): Express {
+export function serveSite(builds: Record<Language, ServerBuild>, { assets, inFront = { proxyHeader: null }, home = null, pictures = picturesFolder(), planet = planetFolder(), log = logLine }: ServeOptions): Express {
   const app = express();
   app.disable("x-powered-by");
   // Only the container itself. A full line for pages says nothing about whether this process answers.
@@ -86,7 +84,7 @@ export function serveSite(build: ServerBuild, { assets, german = null, inFront =
   app.use((request, response, next) => {
     request.headers[NETWORK_HEADER] = whoAsks(request, inFront);
     // The same address shows another page to somebody who is signed in, and always the same picture.
-    if (!isPicture(request)) response.vary(german ? "Cookie, Accept-Language" : "Cookie");
+    if (!isPicture(request)) response.vary("Cookie, Accept-Language");
     const { method } = request;
     if (method === "GET" || method === "HEAD") return next();
     if (method === "OPTIONS" && !request.headers["transfer-encoding"] && !request.headers["content-length"] && ["/health", "/robots.txt"].includes(request.path)) return next();
@@ -96,8 +94,8 @@ export function serveSite(build: ServerBuild, { assets, german = null, inFront =
     next();
   });
   const pagesOf = (one: ServerBuild) => createRequestHandler({ build: { ...one, ...(home && { allowedActionOrigins: [new URL(home).host] }) }, mode: "production" });
-  if (german) app.all([GERMAN, `${GERMAN}/{*splat}`], pagesOf(german));
-  app.all("/{*splat}", pagesOf(build));
+  for (const language of LANGUAGES) if (rootOf(language)) app.all([rootOf(language), `${rootOf(language)}/{*splat}`], pagesOf(builds[language]));
+  app.all("/{*splat}", pagesOf(builds.en));
   app.use(answerFailure);
   return app;
 }
@@ -205,12 +203,11 @@ async function run(): Promise<void> {
   if (!existsSync(join(folder, "server/index.js"))) throw new Error("There is no build yet. Make one with: npm run build");
   const shared = env.GOODPLAY_SHARED_FILES || null;
   if (shared) shareFiles(shared, folder);
-  const build = await buildIn(folder);
-  const german = hasGerman() ? await buildIn(partOf(folder, "de")) : null;
+  const builds = { en: await buildIn(folder), de: await buildIn(partOf(folder, "de")) };
   const [host, port] = [env.HOST ?? "127.0.0.1", Number(env.PORT ?? 15470)];
   const inFront = readInFront(env);
   const home = homeAddress();
-  const app = serveSite(build, { assets: () => clientFolders(folder, shared), german, inFront, home });
+  const app = serveSite(builds, { assets: () => clientFolders(folder, shared), inFront, home });
   const server = await listen(app, { host, port, isBehindProxy: inFront.proxyHeader !== null });
   logLine(`GoodPlay ${basename(folder)} is on http://${host === "127.0.0.1" ? "localhost" : host}:${port}`);
   process.send?.("ready");

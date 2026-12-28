@@ -9,7 +9,7 @@ export const nextGame = both("Next game", "Nächstes Spiel");
 export const games = both((count: number) => `${inDigits(count)} ${count === 1 ? "game" : "games"}`, (count) => `${inDigits(count)} ${count === 1 ? "Spiel" : "Spiele"}`);
 ```
 
-The site is built once for each language, and [`cut.ts`](../../app/texts/cut.ts) leaves only one of the two in each build. So `both` costs nothing, and no page sends the other language. The German site lies below `/de`, with the same slugs. It is there only with `GOODPLAY_GERMAN=on`, and without that nothing on a page speaks of it.
+The site is built once for each language, and [`cut.ts`](../../app/texts/cut.ts) leaves only one of the two in each build. So `both` costs nothing, and no page sends the other language. The German site lies below `/de`, with the same slugs. A language has no setting: it is public with the first release that has all its texts.
 
 ## Steps
 
@@ -21,7 +21,7 @@ The site is built once for each language, and [`cut.ts`](../../app/texts/cut.ts)
 6. **What comes from a source and has no German** gets `lang="en"`, as `langOf` in [`summary.ts`](../../app/components/summary.ts) does it. What a game is about comes through `summaryOf` there, and only there: Steam's German text, or else the English one.
 7. **Look at it at 390 pixels.** German words are longer. Take a shorter word first. If there is none, `:lang(de)` with a narrower `font-stretch`, before a smaller type. *Done when* `npm run test:browser -- german` passes.
 
-To see it: `GOODPLAY_LANGUAGE=de npm run dev -- --port 15480`, and open `/de`. `npm run build` always makes both.
+To see it: `GOODPLAY_LANGUAGE=de npm run dev -- --port 15480`, and open `/de`. This server has one language, so the link to the other one leads nowhere there. `npm run build` always makes both, and `npm start` serves both.
 
 ## How the German sounds
 

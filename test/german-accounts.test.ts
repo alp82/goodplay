@@ -8,7 +8,6 @@ import { HOME, newAddress, newNumber, openSite, type Site, tokenIn } from "./sup
 const sql = await madeUpDatabase();
 let site: Site;
 beforeAll(async () => {
-  process.env.GOODPLAY_GERMAN = "on";
   process.env.GOODPLAY_SHARE = await mkdtemp(join(tmpdir(), "german-share-"));
   site = await openSite(sql, { inGerman: true });
 }, 90_000);

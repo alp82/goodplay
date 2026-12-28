@@ -3,7 +3,7 @@ import { LOCK, withLock } from "../db/locks.ts";
 import { sureIds } from "../matching/counts.ts";
 import { type CallOptions, type Ended, MAX_ERRORS, openLine } from "./calls.ts";
 import { ITEMS_AT_ONCE, type SteamClient, type StoreItem } from "./client.ts";
-import { isGerman } from "./german.ts";
+import { isGerman, withoutMarks } from "./german.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Days. Ages and descriptions hardly ever change, and all apps together are 3,300 calls. */
@@ -86,7 +86,7 @@ export async function germanTextOf(sql: Queryable, gameId: number): Promise<stri
     left join foldings f on f.game_id = e.game_id
     where e.game_id = ${gameId} or (f.main_game_id = ${gameId} and f.kind in ('port', 'edition'))
     order by e.game_id = ${gameId} desc, f.kind = 'port' desc, e.game_id, e.id limit 1`;
-  return found?.german ?? null;
+  return found ? withoutMarks(found.german) : null;
 }
 
 /** All that were asked about have had their turn. Where Steam says nothing now, what it said before stays. */

@@ -15,3 +15,11 @@ export function isGerman(text: string): boolean {
   const german = words.intersection(GERMAN).size;
   return german >= LEAST && german > words.intersection(OTHERS).size;
 }
+
+/** What makers type to make words bold, and Steam shows as it is: `[b]…[/b]`, also with a space that a translator put in, `<i>…</i>`, and `**…**` around whole words. Other brackets are names and jokes. */
+const OPENS = /(?:\[(?:[biu]|h[1-6])\]|<[biu]>)\s*/gi;
+const CLOSES = /\s*(?:\[\/ ?(?:[biu]|h[1-6])\]|<\/[biu]>)/gi;
+const STARS = /(?<![\p{L}\p{N}*])\*\*(?=[^\s*])([^*]+)(?<=\S)\*\*(?![\p{L}\p{N}*])/gu;
+
+/** The words alone, as a page shows them. */
+export const withoutMarks = (text: string): string => text.replace(OPENS, "").replace(CLOSES, "").replace(STARS, "$1").trim();
