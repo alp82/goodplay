@@ -23,6 +23,18 @@ The site is built once for each language, and [`cut.ts`](../../app/texts/cut.ts)
 
 To see it: `GOODPLAY_LANGUAGE=de npm run dev -- --port 15480`, and open `/de`. This server has one language, so the link to the other one leads nowhere there. `npm run build` always makes both, and `npm start` serves both.
 
+## Which language a visitor gets
+
+[`language-choice.ts`](../../app/language-choice.ts) decides it on the server, before a page is made, so nobody sees the wrong one first.
+
+1. **An address with its language in it keeps it.** `/de/games` is German for everybody.
+2. **What somebody chose at the top of a page** wins everywhere else. The cookie `goodplay.language` keeps it for a year, and the privacy page says so.
+3. **Without a choice the browser decides**, by the order in its `Accept-Language`. Who says nothing, as search engines do, gets English.
+
+It is a redirect that nobody keeps, with all that stands in the address. Only pages have it, and only when somebody comes from outside: whoever goes on inside of the site stays in the language that they read. Links from mails and ways back from signing in and from Steam stay as they are too. **A new page needs its address in `PAGES` there**, and `test/language-choice.test.ts` says so when it is missing.
+
+**A new language** goes into `LANGUAGES` in [`core/language.ts`](../../core/language.ts), and the types name what it lacks, such as its own name for the switcher.
+
 ## How the German sounds
 
 - **"du"**, short, the way people who play talk. Say the same thing, not the same words.

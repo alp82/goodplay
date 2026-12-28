@@ -10,6 +10,8 @@ const catalog = madeUpCatalog(Date.now());
 const mayBe = mayBeSame(new Set(["games", "companies", "alternative_names", "platforms", "collections", "franchises"].flatMap((endpoint) => [...catalog.table(endpoint).values()].map(({ name }) => String(name)))));
 
 test.use({ locale: "de-DE" });
+/** Somebody who reads both. Without a choice their browser would open every page in German. */
+test.beforeEach(({ context, baseURL }) => context.addCookies([{ name: "goodplay.language", value: "en", url: baseURL! }]));
 
 /** What somebody reads or hears on the page that is there, without what it marks as English itself. */
 const textsOf = (page: Page) => page.evaluate(() => {
@@ -30,7 +32,7 @@ const crowded = (page: Page) => page.evaluate(() => {
   /** Words on a button or a tab. What is longer is a card with a cover. */
   const MOST = 40;
   const placeOf = (element: Element): string => (element === document.body ? "" : `${placeOf(element.parentElement!)}/${element.localName}.${element.getAttribute("class") ?? ""}:${[...element.parentElement!.children].filter((one) => one.localName === element.localName).indexOf(element)}`);
-  const isSeen = (element: HTMLElement) => !element.closest("[aria-hidden=true], .visually-hidden, .skip, .end-languages") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const isSeen = (element: HTMLElement) => !element.closest("[aria-hidden=true], .visually-hidden, .skip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const short = (element: Element) => `"${element.textContent!.replace(/\s+/g, " ").trim().slice(0, 50)}"`;
   /** The boxes of its words. There is one for each line. */
   const wordsOf = (element: Element) => {
@@ -101,22 +103,6 @@ test("A link that somebody asks for in German comes in a German mail, and leads 
   await page.goto(link);
   await expect(page).toHaveURL(/\/de\/games$/);
   await expect(page.getByRole("link", { name: "Dein Konto" })).toBeVisible();
-});
-
-test("The offer comes once, and a no is kept", { tag: "@games" }, async ({ page }) => {
-  await open(page, "/games");
-  const offer = page.getByText("GoodPlay auf Deutsch?");
-  await expect(offer).toBeVisible();
-  await page.getByRole("button", { name: "Nein danke" }).click();
-  await expect(offer).toBeHidden();
-  await page.reload();
-  await expect(offer).toBeHidden();
-  await page.getByRole("contentinfo").getByRole("link", { name: "Deutsch" }).click();
-  await expect(page).toHaveURL(/\/de\/games$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Alle Spiele");
-  await page.getByRole("contentinfo").getByRole("link", { name: "English" }).click();
-  await expect(page).toHaveURL(/\/games$/);
-  await expect(offer).toBeHidden();
 });
 
 test("Whoever says what they loved on one page finds it on the other", { tag: ["@for-you", "@game"] }, async ({ page }) => {

@@ -23,7 +23,7 @@ import { Arrival } from "./components/arrival";
 import { EmptySpot } from "./components/empty-spot";
 import { ANEW } from "./components/anew.ts";
 import { useLate } from "./components/late.ts";
-import { LanguageOffer } from "./components/languages";
+import { Languages } from "./components/languages";
 import { HomeLink } from "./components/home-link";
 import { useMadeUp } from "./components/made-up.ts";
 import { Icon, Mark } from "./components/icons";
@@ -33,7 +33,6 @@ import { SearchForm } from "./components/search-form";
 import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
 import { WaitForController } from "./components/wait-for-controller";
-import { offerFor } from "./languages.server.ts";
 import { limitFor, tooLarge } from "./body.ts";
 import { inTurn } from "./crowd.server";
 import { isMadeUp, pageCatalog } from "./database.server";
@@ -89,7 +88,7 @@ export async function loader({ request, pattern }: Route.LoaderArgs) {
     throw new Response(null, { status: 503 });
   }
   const hasAccounts = accountsFor(request) !== null;
-  return { madeUp: origin === null ? null : origin === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request), home: homeAddress(), hasOwner: readOwner() !== null, catalog, ...offerFor(request) };
+  return { madeUp: origin === null ? null : origin === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request), home: homeAddress(), hasOwner: readOwner() !== null, catalog };
 }
 
 /** The planet asks for another address with each word that somebody opens, and none of this is another one there. */
@@ -122,7 +121,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <a href="#content" className="skip">
           {say.skip}
         </a>
-        <Above madeUp={madeUp} />
+        {madeUp && <aside className="made-up-notice">{say.allMadeUp}</aside>}
         <Header pathname={pathname} />
         {children}
         <PageEnd hasOwner={page?.hasOwner ?? false} />
@@ -135,14 +134,6 @@ export function Layout({ children }: { children: ReactNode }) {
     </html>
   );
 }
-
-/** What stands above the header: that all of it is invented, and the offer to read it in German. */
-const Above = ({ madeUp }: { madeUp: boolean }) => (
-  <>
-    {madeUp && <aside className="made-up-notice">{say.allMadeUp}</aside>}
-    <LanguageOffer />
-  </>
-);
 
 /** The way to one game, the three places with many, and then what is about the person. It is the same on every page, to the pixel. */
 function Header({ pathname }: { pathname: string }) {
@@ -165,6 +156,7 @@ function Header({ pathname }: { pathname: string }) {
           <span>{say.forYou}</span>
         </NavLink>
       </nav>
+      <Languages />
       <Door />
     </header>
   );

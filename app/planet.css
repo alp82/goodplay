@@ -43,7 +43,7 @@ html:not([data-planet]) .planet-switch,
 }
 
 /* Everything else lies above it, and lets through whatever it doesn't need itself. */
-[data-planet] body:has(.page:not([data-lies]) .on-planet) :is(.site-footer, .made-up-notice, .language-offer) {
+[data-planet] body:has(.page:not([data-lies]) .on-planet) :is(.site-footer, .made-up-notice) {
   position: relative;
   z-index: 2;
 }

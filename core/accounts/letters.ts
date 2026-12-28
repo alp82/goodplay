@@ -83,7 +83,7 @@ export function connectedLetter(to: string, way: string, home: string): Letter {
     subject: both(`${NAMES[way]} was connected`, `${NAMES[way]} wurde verbunden`),
     title: both(`${NAMES[way]} was connected`, `${NAMES[way]} wurde verbunden`),
     lines: [both("It opens your account from now on.", "Damit kommst du ab jetzt in dein Konto.")],
-    button: { label: both("It wasn’t me", "Das war ich nicht"), address: `${home}${ROOT}/account` },
+    button: { label: both("It wasn’t me", "Das war ich nicht"), address: `${home}${ROOT}/account?mail` },
     small: both("If it was you, there is nothing to do.", "Wenn du das warst, brauchst du nichts zu tun."),
   });
 }

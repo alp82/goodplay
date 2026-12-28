@@ -21,7 +21,7 @@
   z-index: 2;
 }
 /* The header is on both, so it stays where it is, above everything that moves. So does what stands above it. */
-body:has(> .page[data-framed]:not([data-sleeps])) > :is(.made-up-notice, .language-offer) {
+body:has(> .page[data-framed]:not([data-sleeps])) > .made-up-notice {
   position: relative;
   z-index: 4;
 }

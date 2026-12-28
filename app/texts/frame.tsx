@@ -49,3 +49,5 @@ export const games = both((count: number) => `${inDigits(count)} ${count === 1 ?
 export const gamesForYou = both("Games for you", "Spiele für dich");
 export const withThisName = both("Games with this name", "Spiele mit diesem Namen");
 export const yourSearch = both("Your search", "Deine Suche");
+/** What the switch at the top is for whoever hears it. */
+export const languageIs = both((name: string) => `Language: ${name}`, (name) => `Sprache: ${name}`);

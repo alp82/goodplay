@@ -54,7 +54,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 
 ## From an address to the covers
 
-1. `app/serve.ts` hands what begins with `/de` to the German build and the rest to the English one. `app/routes.ts` finds the file for the address, and its `loader` runs on the server.
+1. `app/serve.ts` hands what begins with `/de` to the German build and the rest to the English one. Before that, `app/language-choice.ts` sends whoever wants German from an English page to the same one there. `app/routes.ts` finds the file for the address, and its `loader` runs on the server.
 2. `readCatalogQuery` turns the address into a query, and leaves out what makes no sense.
 3. `findWished` in `core/find/` reads what somebody typed, and `findGames` asks Postgres for one page of `catalog`, one flat row for each game. For the planet it also gives the numbers of all that were found.
 4. `<Wall>` gives each game a size by its score (`cover-size.ts`), works out three layouts for phone, tablet and desk (`layout.ts`), and estimates the height of the words (`caption.ts`).

@@ -61,7 +61,7 @@ describe.each(addresses)("/de%s", (path) => {
     const other = inside.filter(({ to }) => !/^\/de(?:$|[/?])/.test(to));
     expect(inside.length).toBeGreaterThan(5);
     expect(other.filter(({ tag }) => !tag.includes('hrefLang="en"') && !tag.includes('action="/oauth/answer"')).map(({ to }) => to)).toEqual([]);
-    expect(other.some(({ tag }) => tag.includes('hrefLang="en"'))).toBe(true);
+    expect(other.filter(({ tag }) => tag.includes('hrefLang="en"')), "The switcher at the top").toHaveLength(1);
   });
 });
 
@@ -100,13 +100,4 @@ test("Every page names its other language to search engines", async () => {
   // One that search engines don't keep has no other either.
   expect(await headOf(german, "/de/games?q=keep")).toEqual([]);
   vi.unstubAllEnvs();
-});
-
-/** A browser that somebody has in German. */
-const reader = { headers: { "accept-language": "de-DE,de;q=0.9,en;q=0.5" } };
-test("Every page has the way to its other language, and the offer comes only to who reads German, on English pages", async () => {
-  const says = async (open: Open, path: string, init?: RequestInit) => (await (await open(path, init)).text()).match(/class="(?:language-offer|end-languages)"/g)?.length ?? 0;
-  expect([await says(english, "/games"), await says(english, "/games", reader), await says(german, "/de/games", reader)]).toEqual([1, 2, 1]);
-  // Nobody else carries a word of it.
-  expect(await (await english("/games")).text()).not.toContain("GoodPlay auf Deutsch");
 });

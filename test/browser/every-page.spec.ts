@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import type axe from "axe-core";
-import { pathIn } from "../../core/language.ts";
+import { LANGUAGES, pathIn } from "../../core/language.ts";
 import { FORGOTTEN, PAGES, type Visit } from "../pages.ts";
 import { planetIsThere } from "./support/planets.ts";
 import { anyMailbox, fail, nameOfPage, open, type Page, shows, signIn, still, tagOf, test } from "./support/test.ts";
@@ -73,13 +73,13 @@ async function byKeyboard(page: Page): Promise<string[]> {
   return [...faults, `Tab doesn't come to an end after ${MOST_STOPS} steps`];
 }
 
-/** Whoever lands in the wrong language finds the way over: one link that shows, to the same page with the same choices. */
-async function otherLanguage(page: Page): Promise<string[]> {
-  const links = await page.locator('footer a[hreflang="de"]:visible').evaluateAll((all) => all.map((link) => (link as HTMLAnchorElement).href));
-  if (links.length !== 1) return [`${links.length} links in its footer lead to the German page, and there has to be one`];
-  const [here, there] = [new URL(page.url()), new URL(links[0]!)];
-  const isSame = there.pathname === pathIn("de", here.pathname) && String(there.searchParams) === String(here.searchParams);
-  return isSame ? [] : [`"Deutsch" leads from ${here.pathname}${here.search} to ${there.pathname}${there.search}`];
+/** Whoever lands in the wrong language finds the way over at the top: one link for each, to the same page with the same choices. */
+async function languages(page: Page): Promise<string[]> {
+  const leads = await page.locator(".site-header .languages:has(summary:visible) a").evaluateAll((all) => all.map((link) => (link as HTMLAnchorElement).href));
+  const { origin, pathname, searchParams } = new URL(page.url());
+  const same = (address: string) => `${new URL(address).pathname}?${new URL(address).searchParams}`;
+  const wanted = LANGUAGES.map((language) => `${pathIn(language, pathname)}?${searchParams}`);
+  return String(leads.map(same)) === String(wanted) ? [] : [`The languages at the top of ${origin}${pathname} lead to ${leads.join(" and ") || "nothing"}, and not to ${wanted.join(" and ")}`];
 }
 
 /** Opens it and looks whether it is the right page. */
@@ -97,7 +97,7 @@ async function visit(page: Page, { address, shows: words, status = 200, signedIn
     await after.does(page);
     await still(page);
   }
-  return [...(given === status ? [] : [`${address} answers with ${given} and not with ${status}`]), ...(await otherLanguage(page))];
+  return [...(given === status ? [] : [`${address} answers with ${given} and not with ${status}`]), ...(await languages(page))];
 }
 
 function look(visited: Visit, name: string): void {

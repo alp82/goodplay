@@ -77,7 +77,7 @@
   background: linear-gradient(transparent, rgb(20 13 28 / 0.5) 34%, rgb(20 13 28) calc(100% - var(--under-line) + 4px));
   pointer-events: none;
 }
-/* The long names need most of a laptop's window. */
+/* The long names need most of a laptop's window, and the German ones all of a small one. */
 @media (max-width: 960px) {
   .credits .long {
     display: none;
@@ -104,19 +104,13 @@
     font-size: 0;
   }
 }
-/* So that seven names are one row, on the narrowest phone too. */
-@media (max-width: 560px) {
-  .credits a {
+@media (max-width: 374px) {
+  .credits a:lang(de) {
     font-stretch: 88%;
   }
 }
-@media (max-width: 374px) {
-  .credits a {
-    font-stretch: 78%;
-  }
-}
-/* Seven names and two signs, each as wide as a thumb needs, don't fit here. We owe the names. */
-@media (max-width: 479px) {
+/* Six names and two signs, each as wide as a thumb needs, don't fit here. We owe the names. */
+@media (max-width: 451px) {
   .credits .ours {
     display: none;
   }

@@ -5,7 +5,6 @@ import whole from "../two-lights/whole.webp?url";
 import { Ours, Sources } from "./end-links";
 import { HomeLink } from "./home-link";
 import { Mark } from "./icons";
-import { LanguageSwitch } from "./languages";
 import * as say from "../texts/frame.tsx";
 
 /** So far below the window the end of a page may be when its light is fetched, so that it is there in time. */
@@ -49,7 +48,6 @@ export function PageEnd({ hasOwner }: { hasOwner: boolean }) {
           {say.scoreWorks}
         </Link>
         {hasOwner && <Link to="/privacy">{say.contact}</Link>}
-        <LanguageSwitch />
         <p className="end-credits">
           {say.dataFrom} <Sources />
         </p>

@@ -19,6 +19,7 @@ import { noteAsked, PICTURE_HEADERS } from "../core/pictures/index.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
 import { type InFront, readInFront, whoAsks } from "./account/visitor.ts";
 import { LIBRARY_BYTES, MOST_BYTES } from "./body.ts";
+import { choiceCookie, languageFor } from "./language-choice.ts";
 
 /** The longest address that a page of ours makes has far less than this, and a log line stays a line. */
 const LONGEST_PATH = 200;
@@ -93,12 +94,23 @@ export function serveSite(builds: Record<Language, ServerBuild>, { assets, inFro
     if (Number(request.headers["content-length"]) > limit) return void response.sendStatus(413);
     next();
   });
+  app.use(inTheirLanguage(home));
   const pagesOf = (one: ServerBuild) => createRequestHandler({ build: { ...one, ...(home && { allowedActionOrigins: [new URL(home).host] }) }, mode: "production" });
   for (const language of LANGUAGES) if (rootOf(language)) app.all([rootOf(language), `${rootOf(language)}/{*splat}`], pagesOf(builds[language]));
   app.all("/{*splat}", pagesOf(builds.en));
   app.use(answerFailure);
   return app;
 }
+
+/** Opens a page in the language that somebody chose or that their browser likes best, before any of it is made. No browser and nothing in between keeps where that led. */
+const inTheirLanguage = (home: string | null): RequestHandler => (request, response, next) => {
+  const { method, path, headers, originalUrl } = request;
+  const { isPage, to, chose } = languageFor({ method, path, search: /\?.*$/s.exec(originalUrl)?.[0] ?? "", headers });
+  if (isPage) response.vary("Sec-Fetch-Site, Referer");
+  if (chose) response.append("Set-Cookie", choiceCookie(chose, home !== null));
+  if (to) return void response.set("Cache-Control", "no-store").redirect(302, to);
+  next();
+};
 
 /** Milliseconds. Anybody can ask for files that don't exist, as often as they like. A new version is there for longer before it gets its first visitor. */
 const LOOK_AGAIN_AFTER = 1_000;

@@ -1,6 +1,5 @@
 import { Link, useRouteLoaderData } from "react-router";
 import { Ours, Sources } from "./end-links";
-import { OtherLanguage } from "./languages";
 import type { loader } from "../root.tsx";
 import "../credits.css";
 import * as say from "../texts/frame.tsx";
@@ -15,7 +14,6 @@ export function Credits() {
       <Sources />
       <Link to="/about">{say.scoreShort(long)}</Link>
       {hasOwner && <Link to="/privacy">{say.contactShort(long)}</Link>}
-      <OtherLanguage />
       <Ours />
     </footer>
   );

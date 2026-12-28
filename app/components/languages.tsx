@@ -1,59 +1,71 @@
-import { type ReactNode, use, useState } from "react";
-import { useLocation, useRouteLoaderData } from "react-router";
-import { LANGUAGE, LANGUAGES, pathIn } from "../../core/language.ts";
-import type { loader } from "../root";
-import { Nonce } from "../policy.ts";
+import { type MouseEvent, useEffect, useRef } from "react";
+import { useLocation } from "react-router";
+import { type Language, LANGUAGE, LANGUAGES, pathIn } from "../../core/language.ts";
+import { choiceCookie } from "../language-choice.ts";
+import * as say from "../texts/frame.tsx";
 
-/** Whether somebody has said which language they want. Then nobody asks them again. */
-const KEY = "goodplay.language";
 /** Each in its own language, so everybody finds theirs. */
-const NAMES = { en: "English", de: "Deutsch" };
+const NAMES: Record<Language, string> = { en: "English", de: "Deutsch" };
 
-const note = () => {
-  try {
-    localStorage.setItem(KEY, "1");
-  } catch {
-    // It wasn't shown either.
-  }
-};
-/** Runs before the page is shown, so that nothing jumps. Without a storage the offer would come every time, so then it stays away. */
-const SHOWS = `try{if(!localStorage.getItem("${KEY}"))document.currentScript.parentElement.hidden=false}catch{}`;
-
-/** Another build serves the other language, so this is a plain link. It leads to the same page. */
-function ToOther({ children, language, className }: { children: ReactNode; language: keyof typeof NAMES; className?: string }) {
+/**
+ * The languages of the site, at the top of every page. Without a script the
+ * browser opens it too, and the server notes what somebody chose
+ * (`language-choice.ts`). Another build serves the other language, so these are
+ * plain links to the same page.
+ */
+export function Languages() {
   const { pathname, search } = useLocation();
-  return <a href={pathIn(language, pathname + search)} hrefLang={language} lang={language} className={className} onClick={note}>{children}</a>;
-}
-
-/** Only the other language, for the small row where there is no room for both. */
-export function OtherLanguage() {
-  const other = LANGUAGE === "de" ? "en" : "de";
-  return <ToOther language={other}>{NAMES[other]}</ToOther>;
-}
-
-/** "Deutsch / English" in the footer. */
-export function LanguageSwitch() {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const here = pathname + search;
+  useEffect(() => {
+    // Another page has come, and the menu was about the one before.
+    if (here) menu.current?.removeAttribute("open");
+  }, [here]);
+  useEffect(() => {
+    const details = menu.current;
+    if (!details) return;
+    const goes = ({ target }: Event) => {
+      if (!details.contains(target as Node)) details.open = false;
+    };
+    const leaves = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !details.open) return;
+      // A planet would go out of a word.
+      event.stopPropagation();
+      shut(details);
+    };
+    addEventListener("pointerdown", goes);
+    addEventListener("focusin", goes);
+    details.addEventListener("keydown", leaves);
+    return () => {
+      removeEventListener("pointerdown", goes);
+      removeEventListener("focusin", goes);
+      details.removeEventListener("keydown", leaves);
+    };
+  }, []);
+  const choose = (event: MouseEvent, language: Language) => {
+    document.cookie = choiceCookie(language, location.protocol === "https:");
+    if (language !== LANGUAGE) return;
+    // It is here already, and from now on it stays, whatever the browser likes best.
+    event.preventDefault();
+    if (menu.current) shut(menu.current);
+  };
+  const name = say.languageIs(NAMES[LANGUAGE]);
   return (
-    <p className="end-languages">
-      {LANGUAGES.toReversed().map((language) => language === LANGUAGE
-        ? <span key={language} aria-current="true">{NAMES[language]}</span>
-        : <ToOther key={language} language={language}>{NAMES[language]}</ToOther>)}
-    </p>
+    <details className="languages" ref={menu}>
+      <summary className="door" aria-label={name} title={name}>{LANGUAGE.toUpperCase()}</summary>
+      <ul>
+        {LANGUAGES.map((language) => (
+          <li key={language}>
+            <a href={pathIn(language, here)} hrefLang={language} lang={language} aria-current={language === LANGUAGE || undefined} onClick={(event) => choose(event, language)}>{NAMES[language]}</a>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
-/** One quiet line for whoever comes with a German browser. A yes and a no both make it go away for good. */
-export function LanguageOffer() {
-  const offer = useRouteLoaderData<typeof loader>("root")?.offer;
-  const nonce = use(Nonce);
-  const [isGone, setGone] = useState(false);
-  if (!offer || isGone) return null;
-  return (
-    <aside className="language-offer" lang="de" hidden suppressHydrationWarning>
-      <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: SHOWS }} />
-      {offer.says}
-      <ToOther language="de">{offer.yes}</ToOther>
-      <button type="button" onClick={() => { note(); setGone(true); }}>{offer.no}</button>
-    </aside>
-  );
+/** The one who closes it goes on from there. */
+function shut(details: HTMLDetailsElement): void {
+  details.open = false;
+  details.querySelector("summary")?.focus();
 }

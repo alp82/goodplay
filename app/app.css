@@ -278,29 +278,6 @@ section {
   font-weight: 640;
   text-align: center;
 }
-/* Quieter than that, and as high as a thumb needs it. */
-.language-offer:not([hidden]) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  column-gap: 20px;
-  padding: 0 var(--gutter);
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-.language-offer :is(a, button) {
-  padding: 10px 0;
-  border: 0;
-  background: none;
-  color: var(--ink-2);
-  cursor: pointer;
-}
-.language-offer a {
-  color: var(--ink);
-  font-weight: 640;
-}
-
 .made-up {
   font-size: 0.75rem;
   font-weight: 560;
@@ -410,7 +387,7 @@ section {
   color: var(--you);
   fill: currentColor;
 }
-.site-header nav + .door {
+.site-header nav ~ * {
   margin-left: -0.875em;
 }
 
@@ -494,6 +471,62 @@ section {
 }
 :is(.door, .sign-way):active {
   transform: scale(0.97);
+}
+
+/* The language of the page, and below it the others when somebody opens it. */
+.languages {
+  position: relative;
+  flex: none;
+}
+.languages summary {
+  list-style: none;
+  font-size: 0.875em;
+  font-weight: 680;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.languages summary::-webkit-details-marker {
+  display: none;
+}
+.languages[open] summary {
+  background-color: #e9e2f2;
+  color: var(--night);
+}
+.languages ul {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 144px;
+  padding: 6px;
+  border-radius: 18px;
+  background: #2e2639;
+  box-shadow: inset 0 0 0 1px var(--edge), 0 18px 50px rgb(0 0 0 / 0.55);
+  font-size: 1rem;
+}
+.languages a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  color: var(--ink-2);
+  font-weight: 560;
+  text-decoration: none;
+}
+.languages [aria-current] {
+  color: var(--ink);
+  font-weight: 680;
+}
+.languages [aria-current]::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  margin: -3px 3px 0 0;
+  border: solid currentColor;
+  border-width: 0 2.4px 2.4px 0;
+  rotate: 42deg;
 }
 
 /* The end of every page: a picture that comes out of the dark, half in the critics' light and half in the players'. */
@@ -608,18 +641,6 @@ section {
 .end-words :is(.end-score, .ours a) {
   color: var(--ink);
   font-weight: 640;
-}
-.end-languages {
-  display: flex;
-}
-.end-languages > :not(:first-child)::before {
-  content: "/";
-  margin-inline: 8px;
-  color: var(--ink-3);
-}
-.end-languages [aria-current] {
-  padding-block: 10px;
-  color: var(--ink);
 }
 .end-credits {
   display: flex;
@@ -2617,6 +2638,10 @@ summary {
   .site-header nav a:hover {
     color: var(--ink);
   }
+  .languages a:hover {
+    background: var(--glass);
+    color: var(--ink);
+  }
   .search-form:not(:focus-within):hover {
     background: #3d334a;
   }
@@ -2705,7 +2730,7 @@ summary {
  * that sign, unseen, so that a press goes right into it and a phone brings its
  * keyboard. While it has the focus it covers the row, and nothing moves.
  */
-@media (max-width: 64em) {
+@media (max-width: 72em) {
   .site-header {
     gap: 14px;
   }
@@ -2720,7 +2745,7 @@ summary {
     width: var(--head-row);
     height: var(--head-row);
   }
-  .site-header nav + .door {
+  .site-header nav ~ * {
     margin-left: 0;
   }
   .search-form:not(:focus-within) {
@@ -2769,6 +2794,22 @@ summary {
     margin-left: 0;
   }
 }
+/* On a tablet the mark stands for the name, and German words are set narrower. */
+@media (max-width: 60em) {
+  .site-header .site-name {
+    gap: 0;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 0;
+  }
+  .site-header .mark {
+    width: 34px;
+    height: 34px;
+  }
+  .site-header nav:lang(de) {
+    font-stretch: 88%;
+  }
+}
 
 @media (max-width: 760px) {
   :root {
@@ -2782,8 +2823,7 @@ summary {
   .site-header {
     padding-block: 14px 10px;
   }
-  .site-name,
-  .site-header .site-name {
+  .site-name {
     font-size: 1.375rem;
     gap: 8px;
   }
@@ -2995,13 +3035,10 @@ summary {
   }
 }
 
-/* On a phone the mark stands for the name, and the signs of the places stand above their words. Each takes a finger, and all of them one line. */
+/* On a phone the signs of the places stand above their words. Each takes a finger, and all of them one line. */
 @media (max-width: 48em) {
   .site-header .site-name {
-    gap: 0;
     min-width: var(--thumb);
-    min-height: 44px;
-    font-size: 0;
   }
   /* A sign has air of its own inside its place, so none stands around it. */
   .site-header {
@@ -3013,7 +3050,7 @@ summary {
   }
   /*
    * The four words are 16.6 of their own type wide. They get what the other
-   * signs leave, less the air between them. So they are as large as fits, also
+   * four signs leave, less the air between them. So they are as large as fits, also
    * where somebody has chosen large type. A pixel more or less never makes a
    * second line of it.
    */
@@ -3021,7 +3058,7 @@ summary {
     flex: 1 1 0;
     justify-content: space-around;
     min-width: 0;
-    --room: calc(var(--reach) - var(--mark, var(--thumb)) - 2 * var(--thumb));
+    --room: calc(var(--reach) - var(--mark, var(--thumb)) - 3 * var(--thumb));
     gap: 0;
     font-size: min(0.78125rem, var(--room) / 20.3);
     line-height: 1.2;
@@ -3039,10 +3076,16 @@ summary {
     height: 1.65em;
     margin: 0;
   }
-  .site-header nav + .door {
+  .site-header .door {
     min-width: var(--thumb);
     height: var(--thumb);
-    margin-left: 0;
+  }
+  /* It takes a finger too, and its disc doesn't touch the one beside it. */
+  .site-header .languages summary {
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    box-shadow: none;
+    font-size: 0.8125rem;
   }
 }
 /* Here the bar for scrolling takes some of the width, and what stands beside it needs all of its air. */
@@ -3064,10 +3107,37 @@ summary {
     margin-left: -11px;
   }
 }
-/* German words are longer. Our typeface gets narrower without getting smaller. */
-@media (max-width: 760px) {
-  .site-header nav:lang(de) {
-    font-stretch: 88%;
+/* Our typeface gets narrower without getting smaller, and German words are longer. */
+@media (max-width: 460px) {
+  .site-header nav {
+    font-size: min(0.78125rem, var(--room) / 18);
+    font-stretch: 86%;
+    &:lang(de) {
+      font-stretch: 76%;
+    }
+  }
+}
+/* On the narrowest a name that is too long takes a second line, below signs that stand in one row. */
+@media (max-width: 350px) {
+  .site-header nav {
+    font-size: min(0.75rem, var(--room) / 14.5);
+    line-height: 1;
+    text-align: center;
+    white-space: normal;
+    &:lang(de) {
+      font-stretch: 73%;
+    }
+  }
+  .site-header nav a,
+  .site-header .nav-you {
+    justify-content: flex-start;
+    min-width: min(var(--thumb), var(--room) / 4);
+    padding: 2px 0 0;
+  }
+  .site-header nav a:not(.nav-you)::before,
+  .nav-you .icon {
+    width: 1.4em;
+    height: 1.4em;
   }
 }
 @media (max-width: 350px) {

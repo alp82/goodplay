@@ -10,7 +10,7 @@ export type Language = (typeof LANGUAGES)[number];
 export const LANGUAGE: Language = process.env.GOODPLAY_LANGUAGE === "de" ? "de" : "en";
 
 /** Below this stand the pages of a language. The English ones stay where they always were. */
-export const rootOf = (language: Language): "" | "/de" => (language === "de" ? "/de" : "");
+export const rootOf = (language: Language): "" | `/${Exclude<Language, "en">}` => (language === "en" ? "" : `/${language}`);
 export const ROOT = rootOf(LANGUAGE);
 
 /** The same parts, functions and all, with any words in them. What has a `props` is a piece of a page and stays as it is. */
@@ -46,7 +46,7 @@ export function nameIn(line: string): { en: string; text: string } {
 export const pathIn = (language: Language, path: string): string => (language === "en" ? path : `${rootOf(language)}${path.replace(/^\/(?=$|\?)/, "")}`);
 
 /** The language that an address with its first part belongs to. */
-export const languageOf = (path: string): Language => (path === "/de" || path.startsWith("/de/") ? "de" : "en");
+export const languageOf = (path: string): Language => LANGUAGES.find((language) => language !== "en" && (path === rootOf(language) || path.startsWith(`${rootOf(language)}/`))) ?? "en";
 
 /** An address as the browser and the server's requests have it, without the part that says the language. */
 export const withoutRoot = (path: string): string => (ROOT !== "" && (path === ROOT || path.startsWith(`${ROOT}/`)) ? path.slice(ROOT.length) || "/" : path);
