@@ -1,28 +1,12 @@
-import { GROUPS, type Place } from "../../groups.ts";
+import { GROUPS } from "../../groups.ts";
 import type { Pass } from "../../paint/glass.ts";
 import { type Program, programSoon } from "../../paint/programs.ts";
 import { INKS } from "../colors.ts";
 import type { Kit } from "../later.ts";
 import { type Outline, outlineOf } from "./outline.ts";
-import list from "./sheets.json";
+import { FILES, SHEETS } from "./art.ts";
 
-/** What a sign does: it comes, stays and goes. */
-export type Part = "come" | "stay" | "go";
-/** One sheet as `draw.mjs` made it: how large a picture is, where its foot lies on it, from which step to which one each part goes, and which picture a step shows. */
-export interface Sheet {
-  area: Place;
-  groups: string[];
-  w: number;
-  h: number;
-  x: number;
-  y: number;
-  cols: number;
-  fps: number;
-  parts: Record<Part, readonly [first: number, last: number]>;
-  order: number[];
-}
-export const SHEETS = list as unknown as Record<string, Sheet>;
-const FILES = import.meta.glob<string>("./*.webp", { eager: true, query: "?url&no-inline", import: "default" });
+export { SHEETS, type Sheet, type Part } from "./art.ts";
 const NAMES = new Map(GROUPS.flatMap(([, groups]) => groups.map(({ en, name }) => [en, name] as const)));
 const SHEET_OF = new Map(Object.entries(SHEETS).flatMap(([sheet, { groups }]) => groups.map((group) => [NAMES.get(group), sheet] as const)));
 /** The sheet of a group's sign. */

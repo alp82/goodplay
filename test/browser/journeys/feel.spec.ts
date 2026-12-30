@@ -162,20 +162,60 @@ journey("where nothing fits, a word is taken away and then the filter, faster th
   await shows(page, "A lot of fear");
 });
 
-journey("a word on a game's page leads to more games like it", ["game", "feel"], async ({ page }) => {
+journey("a word opens its own detail in Atlas and Escape retraces the steps", ["game"], async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.includes("/feel/atlas/") || path.endsWith(".data")) asked.push(path);
+  });
   await open(page, "/game/1-ashfall-keep");
   const word = page.locator(".own-areas a").first();
-  const words = await word.innerText();
-  await word.click();
-  const shared = page.locator(".shared");
-  await expect(shared.getByRole("img").first()).toBeVisible();
+  expect(asked).toEqual([]);
+  await word.press("Enter");
+  const dialog = page.getByRole("dialog", { name: /What it feels like/ });
+  await expect(dialog.getByRole("button", { name: /Ashfall Keep .*All areas/ })).toBeVisible();
+  const selected = dialog.getByRole("button", { pressed: true }).filter({ hasNot: page.locator("svg") });
+  await expect(selected).toBeFocused();
+  await expect(selected).toHaveAccessibleDescription(/of .* games/);
   await page.keyboard.press("Escape");
-  await expect(shared).toBeHidden();
+  await expect(dialog.getByRole("complementary")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(dialog.getByRole("region", { name: "What it feels like" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
   await expect(word).toBeFocused();
-  await word.click();
-  await shared.getByRole("link", { name: /^All games with a lot of/ }).click();
-  await expect(page).toHaveURL(/\/feel\/[a-z-]+/);
-  await shows(page, new RegExp(words.trim(), "i"));
+  await word.press("Enter");
+  await expect(selected).toBeFocused();
+  await page.goBack();
+  await expect(word).toBeFocused();
+  expect(asked).toEqual(["/feel/atlas/1"]);
+});
+
+journey("Atlas keeps a place in each area and one step in the history of the game", ["game"], async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const game = "/game/1-ashfall-keep?side=critics";
+  await open(page, game);
+  const dive = page.getByRole("button", { name: "Explore all traits" });
+  await dive.focus();
+  const top = await page.evaluate(() => scrollY);
+  await dive.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /^Action/ }).press("Enter");
+  const area = dialog.getByRole("region", { name: "Action" });
+  const position = await area.evaluate((e) => (e.scrollTop = Math.min(e.scrollHeight - e.clientHeight, 100)));
+  expect(position).toBeGreaterThan(0);
+  await page.keyboard.press("ArrowRight");
+  await expect(area).toBeHidden();
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(() => area.evaluate((e) => Math.round(e.scrollTop))).toBe(position);
+  await page.goBack();
+  await expect(dive).toBeFocused();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(top);
+  await open(page, game + "#atlas");
+  await dialog.getByRole("button", { name: /^Action/ }).click();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/ashfall-keep\?side=critics$/);
 });
 
 journey("only what somebody can play at all hangs there", ["feel"], async ({ page }) => {

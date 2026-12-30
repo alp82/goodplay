@@ -211,9 +211,9 @@ describe("a game's own feel", () => {
     return htmlOf(response.headers.get("location")!);
   };
 
-  test("stands on its page, and each part leads to games that share it", async () => {
+  test("leaves working links without scripts and the full set of traits for later", async () => {
     const judged = await sql<{ id: number }[]>`select game_id as id from fingerprints order by game_id`;
-    const all = await Promise.all(judged.map(async ({ id }) => ({ id, words: (await ownAreas(sql, id)).flatMap((own) => own.words) })));
+    const all = await Promise.all(judged.map(async ({ id }) => ({ id, words: (await ownAreas(sql, id) ?? []).flatMap((own) => own.words) })));
     const { id, words } = all.find((own) => own.words.length > 1)!;
     const html = await pageOf(id);
     // Below the name and before the score, because that is what the first screen shows.
@@ -221,8 +221,10 @@ describe("a game's own feel", () => {
     expect(places).toEqual(places.toSorted((a, b) => a - b));
     expect(places).not.toContain(-1);
     expect(linksIn(html)).toEqual(expect.arrayContaining([`/feel?like=${id}&side=critics`, ...words.slice(0, 1).map(({ key, slug }) => (slug ? `/feel/${slug}?side=critics` : `/feel?lots=${key}&side=critics`))]));
-    const { games } = (await (await request(`/feel/games?key=${words[0]!.key}&without=${id}`)).json()) as { games: { id: number }[] };
-    expect(games.map((game) => game.id)).not.toContain(id);
+    const body = await (await request(`/feel/atlas/${id}`)).json() as { words: { key: string }[] };
+    expect(body.words.map(({ key }) => key)).toEqual(expect.arrayContaining(words.map(({ key }) => key)));
+    expect(html).not.toContain("gp-scene");
+    expect(html).not.toContain("gp-rail");
   });
 
   test("is left out where nobody has judged the game yet", async () => {
@@ -230,5 +232,10 @@ describe("a game's own feel", () => {
       select game_id as id from catalog c where not exists (select from fingerprints f where f.game_id = c.game_id)
         and not exists (select from fingerprint_families f where f.game_id = c.game_id) order by game_id limit 1`;
     expect(await pageOf(unknown!.id)).not.toContain("What it feels like");
+    expect(await (await request(`/feel/atlas/${unknown!.id}`)).json()).toEqual({ words: [] });
+  });
+
+  test("a bad id never reaches the database", async () => {
+    for (const id of ["0", "no", "1.5", "2147483648"]) expect((await request("/feel/atlas/" + id)).status).toBe(404);
   });
 });

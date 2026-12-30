@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
+import { atlasOf } from "../app/feel/atlas.server.ts";
 import { ownAreas } from "../app/feel/own-areas.server.ts";
 import { ownFit } from "../app/taste/answers.server.ts";
 import { getGame } from "../core/catalog/game.ts";
@@ -203,6 +204,7 @@ describe("filters and pages", () => {
     await sql`insert into fingerprint_families (game_id, judged_game_id) values (${idOf(13)}, ${idOf(12)}) on conflict (game_id) do update set judged_game_id = excluded.judged_game_id`;
     expect((await search("like=13")).like).toMatchObject([{ name: "Tidelock: Below Zero Hour", hasFingerprint: true }]);
     expect(await ownAreas(sql, idOf(13))).toEqual(await ownAreas(sql, idOf(12)));
+    expect(await atlasOf(sql, idOf(13))).toEqual(await atlasOf(sql, idOf(12)));
   });
 
   test("a port is as old as the game itself", async () => {
@@ -293,7 +295,7 @@ describe("a sentence", () => {
 
 describe("a game's own feel", () => {
   test("begins with what makes it what it is", async () => {
-    const areas = await ownAreas(sql, idOf(20));
+    const areas = (await ownAreas(sql, idOf(20)))!;
     expect(areas.map(({ area }) => area)).toContain("building");
     expect(areas.find(({ area }) => area === "building")!.words[0]).toEqual({ key: "make.farming", text: "farming", area: "building", slug: "farming" });
     expect(areas.length).toBeLessThanOrEqual(4);
@@ -301,14 +303,23 @@ describe("a game's own feel", () => {
   });
 
   test("leaves out what is hardly there, and what says no more than its area", async () => {
-    const keys = async (igdb: number) => (await ownAreas(sql, idOf(igdb))).flatMap(({ words }) => words.map(({ key }) => key));
+    const keys = async (igdb: number) => (await ownAreas(sql, idOf(igdb)))!.flatMap(({ words }) => words.map(({ key }) => key));
     expect(await keys(20)).not.toContain("world.nature");
     expect(await keys(28)).not.toContain("story.importance");
     expect(await keys(1)).not.toContain("fight.amount");
   });
 
+  test("only a faint word still opens the details, but no words leave no way in", async () => {
+    await writeFeel(sql, { 21: { traits: { "feel.calm": 3 } }, 24: { traits: { "feel.calm": 2 } } });
+    await lookForNew(sql);
+    expect(await ownAreas(sql, idOf(21))).toEqual([]);
+    expect(await atlasOf(sql, idOf(21))).toMatchObject([{ key: "feel.calm", strong: false }]);
+    expect(await ownAreas(sql, idOf(24))).toBeNull();
+    expect(await atlasOf(sql, idOf(24))).toEqual([]);
+  });
+
   test("is nothing for a game that nobody has judged", async () => {
-    expect(await ownAreas(sql, idOf(24))).toEqual([]);
+    expect(await ownAreas(sql, idOf(24))).toBeNull();
   });
 });
 

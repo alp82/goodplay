@@ -19,5 +19,4 @@ export const youAndThis = both("You and this game", "Du und dieses Spiel");
 export const whatFeel = both("What it feels like", "Wie es sich anfühlt");
 export const putsOff = both(" (puts you off)", " (stört dich)");
 export const goesFor = both(" (you go for it)", " (dein Ding)");
-export const lotsOf = both((word: string) => `All games with a lot of ${word}`, (word) => `${word}: alle Spiele mit viel davon`);
-export const more = both("More", "Mehr");
+export const explore = both("Explore all traits", "Alle Merkmale entdecken");

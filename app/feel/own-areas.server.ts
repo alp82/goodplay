@@ -1,9 +1,9 @@
 import type { Database } from "../../core/db/client.ts";
-import type { Fingerprints } from "../../core/feel/fingerprints.ts";
 import { pickTelling } from "../../core/feel/index.ts";
-import { type Feel, readFeel } from "../../core/feel/memory.ts";
+import { type Feel, type Fingerprints, NOTICED, PLENTY, readFeel } from "../../core/feel/memory.ts";
 import { type Area, AREAS, areaOf } from "./areas.ts";
 import { wordAt } from "../word-planet/words.ts";
+import { hasChapter } from "./atlas.server.ts";
 import { judgedAs } from "./judged.server.ts";
 import { traitName } from "./names.server.ts";
 import { WORDS } from "./words.ts";
@@ -34,7 +34,6 @@ export interface OwnArea {
 const [MOST_AREAS, MOST_WORDS] = [4, 3];
 /** Two areas are always there, and any other one only when at least this share of all games has less of it. */
 const [ALWAYS, STRONG] = [2, 0.4];
-const CLEARLY_THERE = 6;
 /** "Story" and "fighting" say no more than the name of their area. */
 const SAYS_NOTHING = new Set(["story.importance", "fight.amount", "view.busy_screen", "asks.learning", "growth.levels", "shape.quests", "shape.matches", "shape.endless", "sound.voices"]);
 /** Half and quarter strengths count little, so that one thing done fully beats five that are only there. */
@@ -42,13 +41,17 @@ const POWER = 2.5;
 /** What 0, a half, 1 and so on up to 10 count. It is worked out once, because every score of every game is looked at. */
 const STRENGTH = Float32Array.from({ length: 21 }, (_, halves) => (halves / 20) ** POWER);
 
-/** What makes a game what it is: its strongest areas, each with a few words. None without a fingerprint. */
-export async function ownAreas(sql: Database, gameId: number): Promise<OwnArea[]> {
+/** What makes a game what it is: its strongest areas, each with a few words. Null without any safe traits, an empty list if there are only details. */
+export async function ownAreas(sql: Database, gameId: number): Promise<OwnArea[] | null> {
   const feel = await readFeel(sql);
-  if (!feel) return [];
+  if (!feel) return null;
   const row = feel.prints.row.get((await judgedAs(sql, [gameId]))(gameId));
-  if (row === undefined) return [];
-  const [felt, strengthOf] = [feltIn(feel, row), strengthIn(feel.prints)];
+  if (row === undefined) return null;
+  const felt = feltIn(feel, row);
+  if (!felt.length) {
+    return feel.prints.aspects.some(({ address }, col) => (feel.prints.value(row, col) ?? 0) >= NOTICED && hasChapter(address)) ? [] : null;
+  }
+  const strengthOf = strengthIn(feel.prints);
   // A list whose groups have no areas, such as the one of the demo, has all of its words in one.
   const strongest = [...new Set(felt.map(({ word }) => word.area))]
     .map((area) => ({ area, strength: area ? strengthOf(row, area) : 0 }))
@@ -67,7 +70,7 @@ export async function ownAreas(sql: Database, gameId: number): Promise<OwnArea[]
 function feltIn({ prints, likeness }: Feel, row: number) {
   return prints.aspects.flatMap(({ address, label, kind }, column) => {
     const score = prints.value(row, column);
-    if (kind !== "score" || !score || score < CLEARLY_THERE || SAYS_NOTHING.has(address)) return [];
+    if (kind !== "score" || !score || score < PLENTY || SAYS_NOTHING.has(address) || !hasChapter(address)) return [];
     const [own, area] = [WORDS.get(address), areaOf(address)];
     // How long a game takes is no feeling.
     if (own && !area) return [];

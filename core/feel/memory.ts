@@ -6,7 +6,8 @@ import { type Commonness, countAspects } from "./commonness.ts";
 import { type Fingerprint, Fingerprints } from "./fingerprints.ts";
 import { Likeness } from "./likeness.ts";
 
-export { type Fingerprints, FULL, UNKNOWN } from "./fingerprints.ts";
+export { frequenciesOf } from "./commonness.ts";
+export { type Fingerprints, FULL, NOTICED, PLENTY, UNKNOWN } from "./fingerprints.ts";
 
 /** All fingerprints, ready to compare. */
 export interface Feel {

@@ -151,7 +151,7 @@ test("of the words by feel programs may ask for each and for its group, and neve
   expect(paths.filter((path) => !may(path)), "The sitemap names only what programs may ask for").toEqual([]);
   expect(["/feel", "/feel/farming", "/feel/words/feelings", "/top-games", "/top-games?genre=puzzle", "/de", "/de/feel/farming"].filter((path) => !may(path))).toEqual([]);
   expect([
-    "/feel/farming/fishing", "/feel/farming/fishing/cooking", "/feel/suggest?q=a", "/feel/suggest", "/feel/games?at=1", "/feel/games", "/feel?more=make.farming",
+    "/feel/farming/fishing", "/feel/farming/fishing/cooking", "/feel/suggest?q=a", "/feel/suggest", "/feel/atlas/1", "/feel?more=make.farming",
     "/feel/farming?side=critics", "/feel/farming?page=2", "/feel/farming.data", "/feel/words/feelings?page=2", "/feel/words/feelings.data",
     "/top-games?words=farming", "/top-games?genre=puzzle&platform=win", "/top-games?more=make.farming", "/top-games/words",
     "/de/feel/farming/fishing", "/de/feel?more=make.farming", "/de/games?q=a", "/de/account", "/de/feel/farming.data",

@@ -223,16 +223,8 @@
 .own-feel + .game-score .score-big {
   --ring: clamp(132px, min(16vw, 23dvh), 236px);
 }
-/* The games that share a word lie over the score. What still looks out steps back. */
-.own-feel + .game-score .score-row {
-  transition: opacity 160ms var(--ease-out);
-}
-.own-feel:has(> .shared) + .game-score .score-row {
-  opacity: 0.16;
-}
 /* Here an area's color lies on the game's picture, and that may be bright. So it is a little lighter on this page, by as much for each area. */
-.own-areas > li,
-.shared {
+.own-areas > li {
   --tone: color-mix(in srgb, var(--area) 78%, white);
 }
 /* The strongest areas beside each other, as wide as their words. */
@@ -298,7 +290,7 @@
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
 }
-.own-areas a[aria-expanded="true"] > span:first-child {
+.own-areas a:focus-visible > span:first-child {
   text-decoration-color: var(--tone);
   text-decoration-thickness: 2.5px;
 }
@@ -369,99 +361,6 @@
   }
 }
 
-/* The games that share a word */
-
-.shared {
-  position: absolute;
-  z-index: 6;
-  top: calc(100% + 9px);
-  left: 0;
-  right: 0;
-  max-width: 780px;
-  display: grid;
-  grid-template-columns: minmax(96px, 0.34fr) 1fr;
-  align-items: center;
-  gap: 16px;
-  padding: 13px 13px 12px 18px;
-  border-radius: 20px;
-  background: #2c2239;
-  box-shadow:
-    0 30px 70px -14px rgb(0 0 0 / 0.85),
-    inset 0 3px 0 var(--tone);
-  animation: shared 200ms var(--ease-out);
-}
-@keyframes shared {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-}
-.shared p {
-  display: grid;
-  justify-items: start;
-  gap: 5px;
-  font-size: 1.125rem;
-  letter-spacing: -0.015em;
-  line-height: 1.14;
-}
-.shared .sign {
-  width: 22px;
-  height: 22px;
-  color: var(--tone);
-}
-.shared p a {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 32px;
-  font-size: 0.9375rem;
-  font-weight: 560;
-  color: var(--ink-2);
-}
-.shared p a .icon {
-  width: 17px;
-  height: 17px;
-}
-.shared ul {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-}
-.shared li {
-  aspect-ratio: 3 / 4;
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.06);
-}
-.shared li:has(a) {
-  background: none;
-  animation: shared-cover 300ms var(--ease-out) calc(var(--index) * 32ms) backwards;
-}
-@keyframes shared-cover {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.96);
-  }
-}
-.shared li a {
-  display: block;
-  height: 100%;
-}
-.shared img {
-  width: 100%;
-  height: 100%;
-  border-radius: 10px;
-  object-fit: cover;
-  transition: transform 180ms var(--ease-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  .shared li a:hover img {
-    transform: translateY(-4px) scale(1.03);
-  }
-  .shared p a:hover {
-    color: var(--ink);
-  }
-}
-
 @media (max-width: 760px) {
   .field[data-alone] input {
     height: 48px;
@@ -523,32 +422,10 @@
   .game-words:has(.own-feel) h1[data-long] {
     font-size: min(9.2cqw, var(--most), 100cqw / (var(--letters) * 0.66));
   }
-  .shared {
-    grid-template-columns: 96px minmax(0, 1fr);
-    gap: 10px;
-    padding-left: 13px;
-  }
-  .shared p {
-    font-size: 1rem;
-  }
-  .shared ul {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .shared li:nth-child(n + 4) {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .line-menu,
-  .shared,
-  .shared li:has(a) {
+  .line-menu {
     animation: none;
-  }
-  .shared img {
-    transition-property: background-color, filter;
-  }
-  .shared li a:hover img {
-    transform: none;
   }
 }
