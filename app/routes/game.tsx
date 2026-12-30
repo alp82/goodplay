@@ -1,5 +1,7 @@
 import { hasSecret } from "../../core/config.ts";
 import { gameVideos } from "../../core/youtube/index.ts";
+import { destinations } from "../shops.server.ts";
+import { Elsewhere, Shops } from "../components/elsewhere";
 import { OnYourComputer } from "../computer/lazy-on-game";
 import { sharedGame } from "../share/address.server.ts";
 import { lazy, Suspense, type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
@@ -79,11 +81,13 @@ export async function loader({ params, url, request, context }: Route.LoaderArgs
     alike(sql, game.id, similar.map((other) => other.id)),
     LANGUAGE === "de" ? germanTextOf(sql, game.id) : null,
   ]);
-  return { ...shown, videos, game: LANGUAGE === "de" ? { ...game, inGerman } : game, areas, why, region: ownRegion(planet.regionOf(game.id)), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
+  const { websites, stores, wikidataLinks, ...page } = shown;
+  const platforms = listed(shown.facts.platforms.map(({ name }) => shortPlatform(name)));
+  return { ...page, videos, ...destinations(shown, request.headers.get("user-agent")), platforms, game: LANGUAGE === "de" ? { ...game, inGerman } : game, areas, similar: similar.map((other) => ({ ...other, reason: why[other.id] ? whyAlike(why[other.id]!) : shortReason(other.reason) })), region: ownRegion(planet.regionOf(game.id)), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
 }
 
 /** The page names the reader's own language and age rating, so nobody else may be sent the same copy. */
-export const headers = () => ({ vary: "Accept-Language" });
+export const headers = () => ({ vary: "Accept-Language, User-Agent" });
 
 /** Another side changes how big the covers hang, and the browser knows that by itself. */
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
@@ -103,11 +107,10 @@ export default function Game({ loaderData }: Route.ComponentProps) {
 /** Games whose score has landed since the page was loaded. Coming back to one is no news. */
 const landed = new Set<number>();
 
-function Page({ videos, game, sources, critics, awards, ways, offered, reader, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, areas, why, region }: Route.ComponentProps["loaderData"]) {
+function Page({ videos, game, sources, critics, awards, ways, offered, reader, facts, releases, platforms, shops, message, elsewhere, folded, versions, mods, similar, areas, region }: Route.ComponentProps["loaderData"]) {
   // Always the same piece. When the page draws anew before the script of the videos is there, React would take them away and bring them back.
   const film = useMemo(() => videos.length > 0 && <Suspense fallback={null}><GameVideos clips={videos} art={game.scene?.imageId} cover={game.coverImageId} /></Suspense>, [videos, game]);
-  const editions = folded.filter((entry) => entry.kind === "edition");
-  const addons = folded.filter((entry) => entry.kind === "addon");
+  const ofKind = (kind: string) => folded.filter((entry) => entry.kind === kind);
   const [isNew] = useState(() => !landed.has(game.id));
   useEffect(() => void landed.add(game.id), [game.id]);
   const score = useRef<HTMLSpanElement>(null);
@@ -145,7 +148,8 @@ function Page({ videos, game, sources, critics, awards, ways, offered, reader, f
               ]
                 .filter(Boolean).join(", ")}
             </p>
-            {facts.platforms.length > 0 && <p className="runs-on">{say.runsOn(listed(facts.platforms.map((platform) => shortPlatform(platform.name))))}</p>}
+            {platforms && <p className="runs-on">{say.runsOn(platforms)}</p>}
+            <Shops shops={shops} message={message} />
             <OnYourComputer game={game.id} />
             <OwnFeel game={game} areas={areas} yours={own.data?.yours} off={own.data?.off} />
             <section aria-labelledby="score-heading" className="game-score" data-new={isNew || undefined}>
@@ -192,7 +196,7 @@ function Page({ videos, game, sources, critics, awards, ways, offered, reader, f
           {similar.length > 0 ? (
             <>
               <SideSwitch />
-              <Wall games={hung} forBoth={forBoth} noteLines={3} note={(other) => (why[other.id] ? whyAlike(why[other.id]!) : shortReason(other.reason))} />
+              <Wall games={hung} forBoth={forBoth} noteLines={3} note={(other) => other.reason} />
             </>
           ) : (
             <p>{say.nothingSimilar}</p>
@@ -218,9 +222,9 @@ function Page({ videos, game, sources, critics, awards, ways, offered, reader, f
         )}
         <div className="game-more" data-later="">
           <Releases releases={releases} />
-          <Folded says={say.editions} games={editions} />
-          <Folded says={say.addons} games={addons} />
-          <Elsewhere igdbUrl={game.igdbUrl} websites={websites} stores={stores} wikidataLinks={wikidataLinks} />
+          <Folded says={say.editions} games={ofKind("edition")} />
+          <Folded says={say.addons} games={ofKind("addon")} />
+          <Elsewhere links={elsewhere} />
         </div>
       </article>
       <WayRound game={game} region={region} />
@@ -524,46 +528,5 @@ function Folded({ says: { title, many }, games }: { says: typeof say.editions; g
         </ul>
       </details>
     </section>
-  );
-}
-
-function Elsewhere(props: { igdbUrl: string | null } & Pick<GamePage, "websites" | "stores" | "wikidataLinks">) {
-  const links = [
-    ...(props.igdbUrl ? [{ name: say.igdbSource, url: props.igdbUrl }] : []),
-    ...props.stores,
-    // Before the websites, because those are mostly social media and these are mostly articles and wikis.
-    ...props.wikidataLinks,
-    ...props.websites.map(({ type, url }) => ({ name: type, url })),
-  ];
-  // IGDB often knows a shop twice, as a shop and as a website. The first one is enough.
-  const unique = links.filter(
-    (link, index) => links.findIndex((other) => other.name.toLowerCase() === link.name.toLowerCase()) === index,
-  );
-  if (unique.length === 0) return null;
-  return (
-    <section>
-      <h2>{say.elsewhere}</h2>
-      <Links links={unique.slice(0, FIRST_LINKS)} />
-      {unique.length > FIRST_LINKS && (
-        <details>
-          <summary>{say.more(unique.length - FIRST_LINKS)}</summary>
-          <Links links={unique.slice(FIRST_LINKS)} />
-        </details>
-      )}
-    </section>
-  );
-}
-
-const FIRST_LINKS = 8;
-
-function Links({ links }: { links: { name: string; url: string }[] }) {
-  return (
-    <ul className="elsewhere">
-      {links.map((link) => (
-        <li key={link.name}>
-          <a href={link.url}>{link.name}</a>
-        </li>
-      ))}
-    </ul>
   );
 }

@@ -29,7 +29,9 @@ export const decidedIds = (sql: Queryable, source: MatchedSource): Fragment => s
 
 /** Where else a game can be found, also at the shops that nobody matches. Good for a link, and for nothing else. */
 export const linkedIds = (sql: Queryable): Fragment => sql`(
-  select game_id, source, external_id, url from external_ids where url is not null and decision in ('unchecked', 'verified'))`;
+  select game_id, source, external_id, url from external_ids
+  where url is not null and decision in ('unchecked', 'verified')
+    and (source <> 'steam' or (decision = 'verified' and split_part(url, '/', 5) = external_id)))`;
 
 /** A game and its ports of the same name, which are that game. Their ids, releases, platforms and links are the game's own. */
 export const entriesOf = (sql: Queryable, gameId: Fragment): Fragment => sql`
