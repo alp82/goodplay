@@ -1,0 +1,88 @@
+.page-signs .to-list[data-in] {
+  background: var(--you);
+  color: var(--you-ink);
+}
+.page-signs .to-list[data-in] small {
+  color: inherit;
+}
+.memberships {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  color: var(--you);
+  font-weight: 650;
+  font-size: 14px;
+  gap: 12px;
+}
+.memberships a {
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 26px;
+  unicode-bidi: isolate;
+}
+.memberships button {
+  padding: 2px 9px;
+  min-height: 24px;
+  cursor: pointer;
+  background: var(--glass);
+  color: inherit;
+  border: 0;
+  font: inherit;
+  border-radius: 14px;
+}
+.memberships [popover] {
+  margin: auto;
+  padding: 14px 20px;
+  border-radius: 20px;
+  max-width: 90vw;
+  max-height: 70svh;
+  color: var(--ink);
+  background: var(--night);
+  border: 1px solid var(--edge);
+}
+.memberships [popover] a {
+  display: block;
+  line-height: 44px;
+}
+.memberships [popover]::backdrop {
+  background: #08061499;
+}
+/* Use the space within the two rows. A late account answer must not move the title or score. */
+.page-signs:has(.memberships) .own-sign {
+  min-height: 48px;
+  padding-block: 1px;
+  gap: 5px;
+  --drawn: 20px;
+}
+@container (min-width: 360px) {
+  .page-signs:has(.memberships) .own-sign {
+    min-height: 56px;
+    --drawn: 23px;
+  }
+}
+@container (min-width: 520px) {
+  .page-signs:has(.memberships) .own-sign {
+    min-height: 74px;
+    gap: 7px;
+    --drawn: 28px;
+  }
+}
+@media (max-width: 760px) {
+  .page-signs:has(.memberships) .page-signs-rows {
+    height: calc(100% - 28px);
+    grid-auto-rows: minmax(42px, 1fr);
+  }
+  .page-signs:has(.memberships) .own-sign {
+    min-height: 0;
+    padding-block: 0;
+    gap: 1px;
+    --drawn: 16px;
+  }
+  .memberships {
+    font-size: 13px;
+    gap: 8px;
+  }
+}

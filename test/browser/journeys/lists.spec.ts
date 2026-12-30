@@ -41,7 +41,8 @@ journey("an unlisted address shows only the chosen list and stops immediately", 
   await expect(stranger.locator("meta[name=robots]")).toHaveAttribute("content", "noindex");
   await stranger.getByRole("button", { name: "Plain list" }).click();
   await expect(stranger.locator(".plain")).toContainText(note);
-  await expect(stranger.locator(".plain a, .plain b, .lp h1 b")).toHaveCount(0);
+  await expect(stranger.locator(".plain a")).toHaveAttribute("href", /^\/game\/\d+-/);
+  await expect(stranger.locator(".plain em a, .plain b, .lp h1 b")).toHaveCount(0);
   await expect(stranger.getByRole("link", { name: "Make your own" })).toBeVisible();
   await page.getByRole("button", { name: "Turn link off" }).click();
   await expect(field).toHaveCount(0);
@@ -287,7 +288,7 @@ journey("tiers, rank changes, previewing a drag and returning from a picture", [
   await page.locator(".stage .primary").click();
   await expect(page.locator(".stage > b")).toHaveText("1");
   await page.getByRole("button", { name: "Picture", exact: true }).click();
-  await expect(view).toBeVisible();
+  await expect(view).toBeHidden();
   await expect(page.locator(".print footer")).toHaveText("goodplay.gg");
   await page.locator(".tools").getByRole("button", { name: "Back", exact: true }).click();
   await view.selectOption("1");

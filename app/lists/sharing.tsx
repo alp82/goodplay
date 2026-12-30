@@ -1,6 +1,7 @@
 import { SHARED_GAMES } from "../../core/lists.ts";
-import { useRef, useState } from "react";
-import { Link } from "react-router";
+import { leaveToShare, takeTrip } from "./after-login";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { ROOT } from "../../core/language.ts";
 import { labels as t, sharing as s } from "../texts/custom-lists";
 import { post } from "./ask";
@@ -8,15 +9,16 @@ import { flush, read } from "./sync";
 import type { StudioState } from "./studio";
 
 export function Sharing({ state }: { state: StudioState }) {
-  const { shelf, book } = state;
+  const { shelf, book, trip } = state;
+  const navigate = useNavigate();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [status, set] = useState<"busy" | "failed" | "copied" | null>(null);
   const account = shelf.owner,
     key = book.key;
   const row = shelf.rows.find((r) => r.key === key);
   const token = row?.link;
+  const [status, set] = useState<"busy" | "failed" | "copied" | null>(trip && account && !token && row?.share?.trip === trip ? "busy" : null);
   const url = token ? location.origin + ROOT + "/shared-list/" + token : "";
-  async function change() {
+  const change = useCallback(async () => {
     if (!account) return;
     set("busy");
     try {
@@ -30,6 +32,29 @@ export function Sharing({ state }: { state: StudioState }) {
     } catch {
       set("failed");
     }
+  }, [account, key, row, token]);
+  const started = useRef(false);
+  useEffect(() => {
+    if (!trip || !account || row?.share?.trip !== trip || started.current) return;
+    started.current = true;
+    dialog.current?.showModal();
+    if (token) return;
+    void flush()
+      .then(async () => {
+        if (await takeTrip(trip, account)) await change();
+        else set(null);
+      })
+      .catch(() => set("failed"));
+  }, [trip, account, row, token, change]);
+  async function enter(path: string) {
+    set("busy");
+    try {
+      const query = await leaveToShare(key, row?.pending?.stamp);
+      if (query) return void navigate(path + query);
+    } catch {
+      // A refused local write must leave the guest on their list.
+    }
+    set("failed");
   }
   return (
     <>
@@ -71,7 +96,14 @@ export function Sharing({ state }: { state: StudioState }) {
                 {token ? s.stop : s.start}
               </button>
             ) : (
-              <Link to="/sign-in">{s.login}</Link>
+              <>
+                <button className="primary" disabled={status === "busy"} onClick={() => void enter("/sign-in")}>
+                  {s.login}
+                </button>
+                <button disabled={status === "busy"} onClick={() => void enter("/sign-up")}>
+                  {s.signup}
+                </button>
+              </>
             )}
             {status === "failed" && <p role="alert">{s.failed}</p>}
           </>

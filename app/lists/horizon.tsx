@@ -1,3 +1,4 @@
+import { Poster } from "./poster";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { labels as t } from "../texts/custom-lists";
 import { Art, Caption, type Props } from "./art";
@@ -6,9 +7,9 @@ const wrap = (n: number, size: number) => ((n % size) + size) % size;
 
 // Fractional slots, including the turns before and after the current lap.
 // Release projects the last few samples onto a detent. A new press stops the flight immediately.
-function useDial(size: number) {
-  const [phase, paint] = useState(0);
-  const position = useRef(0),
+function useDial(size: number, initial: number) {
+  const [phase, paint] = useState(initial);
+  const position = useRef(initial),
     frame = useRef(0),
     drag = useRef(false);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
@@ -89,9 +90,9 @@ function layout(distance: number) {
     opacity: Math.min(1, Math.max(0, 4 - d)),
   };
 }
-export function Horizon({ games, picture }: Props) {
+export function Horizon({ games, picture, editing, spot }: Props) {
   const n = games.length,
-    { phase, down, glide, drag } = useDial(n);
+    { phase, down, glide, drag } = useDial(n, spot?.at ?? 0);
   const centre = Math.round(phase),
     at = wrap(centre, n);
   const slots = Math.min(n, 7);
@@ -109,6 +110,7 @@ export function Horizon({ games, picture }: Props) {
         onPointerDown={down}
         onClickCapture={(e) => {
           if (drag.current && e.detail) {
+            e.preventDefault();
             e.stopPropagation();
           }
         }}
@@ -116,6 +118,17 @@ export function Horizon({ games, picture }: Props) {
         {Array.from({ length: slots }, (_, i) => {
           const step = start + i,
             g = games[wrap(step, n)]!;
+          if (!editing || picture)
+            return (
+              <Poster
+                key={g.id}
+                game={g}
+                position={{ at }}
+                className="jacket satellite"
+                style={layout(step - phase)}
+                aria-current={step === centre || undefined}
+              />
+            );
           return (
             <button
               key={g.id}

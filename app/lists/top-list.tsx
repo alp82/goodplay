@@ -1,11 +1,12 @@
+import { Poster } from "./poster";
 import { Strip } from "./strip";
 import { useRef, useState, type PointerEvent } from "react";
 import { labels as t } from "../texts/custom-lists";
 import { Art, Caption, type Props } from "./art";
 
-export function TopList({ games, picture, selected, dragging, move }: Props) {
+export function TopList({ games, picture, selected, dragging, move, editing, spot }: Props) {
   const last = games.length - 1;
-  const [current, set] = useState(Math.min(last, selected ?? last));
+  const [current, set] = useState(() => Math.min(last, selected ?? spot?.at ?? last));
   const [drag, preview] = useState<{ id: number; to: number } | null>(null);
   const at = Math.min(last, drag?.to ?? dragging ?? current);
   function step(e: React.KeyboardEvent) {
@@ -15,29 +16,8 @@ export function TopList({ games, picture, selected, dragging, move }: Props) {
   const g = (drag && games.find((v) => v.id === drag.id)) || games[at]!;
   const advance = () => set(at ? at - 1 : last);
 
-  const swiped = useRef(false);
-  function down(e: PointerEvent<HTMLButtonElement>) {
-    if (!e.isPrimary || e.button !== 0) return;
-    swiped.current = false;
-    const card = e.currentTarget,
-      x = e.clientX;
-    card.setPointerCapture(e.pointerId);
-    card.onpointermove = (event) => {
-      const dx = event.clientX - x;
-      card.style.translate = dx + "px 0";
-      card.style.rotate = dx * 0.055 + "deg";
-    };
-    card.onpointercancel = card.onpointerup = (event) => {
-      card.onpointermove = null;
-      card.style.translate = "";
-      card.style.rotate = "";
-      if (event.type === "pointerup" && Math.abs(event.clientX - x) > 40) {
-        swiped.current = true;
-        if (event.clientX > x) set(Math.min(last, at + 1));
-        else advance();
-      }
-    };
-  }
+  const canEdit = editing && !picture;
+  const { down, swiped } = useSwipe(at, last, advance, set);
   return (
     <div className="premiere" data-first={!at || undefined}>
       <div className="stage">
@@ -46,19 +26,36 @@ export function TopList({ games, picture, selected, dragging, move }: Props) {
         </b>
         <div className="reveal-cover">
           {at > 0 && <span aria-hidden="true">#{at}</span>}
-          <button
-            className="jacket tear"
-            disabled={picture || !last}
-            onKeyDown={step}
-            onPointerDown={down}
-            onClick={(e) => {
-              if (!e.detail || !swiped.current) advance();
-            }}
-          >
-            <span key={g.id}>
-              <Art g={g} large />
-            </span>
-          </button>
+          {!canEdit ? (
+            <Poster
+              game={g}
+              position={{ at }}
+              className="jacket tear"
+              onPointerDown={down}
+              onKeyDown={step}
+              onClick={(event) => {
+                if (event.detail && swiped.current) event.preventDefault();
+              }}
+            >
+              <span key={g.id}>
+                <Art g={g} large />
+              </span>
+            </Poster>
+          ) : (
+            <button
+              className="jacket tear"
+              disabled={!last}
+              onKeyDown={step}
+              onPointerDown={down}
+              onClick={(e) => {
+                if (!e.detail || !swiped.current) advance();
+              }}
+            >
+              <span key={g.id}>
+                <Art g={g} large />
+              </span>
+            </button>
+          )}
         </div>
         <div>
           <Caption g={g} />
@@ -73,7 +70,8 @@ export function TopList({ games, picture, selected, dragging, move }: Props) {
         <Strip
           games={games}
           picture={picture}
-          {...(move && !picture ? { move } : {})}
+          left={spot?.left}
+          {...(move && canEdit ? { move } : {})}
           at={dragging ?? current}
           select={set}
           drag={drag}
@@ -82,4 +80,32 @@ export function TopList({ games, picture, selected, dragging, move }: Props) {
       )}
     </div>
   );
+}
+
+function useSwipe(at: number, last: number, advance: () => void, set: (to: number) => void) {
+  const swiped = useRef(false);
+  function down(e: PointerEvent<HTMLElement>) {
+    if (!e.isPrimary || e.button !== 0) return;
+    swiped.current = false;
+    const card = e.currentTarget,
+      x = e.clientX;
+    card.setPointerCapture(e.pointerId);
+    card.onpointermove = (event) => {
+      const dx = event.clientX - x;
+      if (Math.abs(dx) > 5) swiped.current = true;
+      card.style.translate = dx + "px 0";
+      card.style.rotate = dx * 0.055 + "deg";
+    };
+    card.onpointercancel = card.onpointerup = (event) => {
+      card.onpointermove = null;
+      card.style.translate = "";
+      card.style.rotate = "";
+      if (event.type === "pointerup" && Math.abs(event.clientX - x) > 40) {
+        swiped.current = true;
+        if (event.clientX > x) set(Math.min(last, at + 1));
+        else advance();
+      }
+    };
+  }
+  return { down, swiped };
 }

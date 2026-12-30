@@ -25,7 +25,8 @@ export interface Props {
   patch: (id: number, p: Partial<Entry>) => void;
   picture: boolean;
   edit: (on: boolean) => void;
-  shared?: boolean;
+  editing?: boolean;
+  spot?: import("./poster").Spot | undefined;
   selected?: number | undefined;
   dragging?: number | undefined;
   move?: (id: number, to: number, strip?: boolean) => void;

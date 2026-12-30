@@ -1,33 +1,11 @@
+import { Poster } from "./poster";
 import { useState } from "react";
 import { labels as t } from "../texts/custom-lists";
-import { Art, Caption, type Props } from "./art";
+import { Art, type Props } from "./art";
 import { dragCover } from "./flight";
 
-function VisitorCover({ game }: { game: Props["games"][number] }) {
-  const [open, show] = useState(false);
-  return (
-    <>
-      <button className="jacket" onClick={() => show(true)}>
-        <Art g={game} />
-      </button>
-      {open && (
-        <dialog
-          aria-label={game.name}
-          onCancel={() => show(false)}
-          ref={(el) => {
-            if (el && !el.open) el.showModal();
-          }}
-        >
-          <Caption g={game} />
-          <button onClick={() => show(false)}>{t.close}</button>
-        </dialog>
-      )}
-    </>
-  );
-}
-
-export function Board({ games, book, patch, edit, picture, shared }: Props) {
-  const [pages, turn] = useState<Record<number, number>>({});
+export function Board({ games, book, patch, edit, picture, editing, spot }: Props) {
+  const [pages, turn] = useState<Record<number, number>>(spot?.pages ?? {});
   const [selected, pick] = useState(0);
   function assign(id: number, tier: number) {
     if (id) patch(id, { tier });
@@ -60,7 +38,7 @@ export function Board({ games, book, patch, edit, picture, shared }: Props) {
         return (
           <div className="lane" data-drop={n} key={n} style={{ color: group?.colour }}>
             <button
-              disabled={shared || picture}
+              disabled={!editing || picture}
               className="letter"
               data-long={(group?.name.length ?? 10) > 2 || undefined}
               onClick={() => assign(selected, n)}
@@ -69,8 +47,8 @@ export function Board({ games, book, patch, edit, picture, shared }: Props) {
             </button>
             <div>
               {items.slice(page * per, (page + 1) * per).map((g) =>
-                shared ? (
-                  <VisitorCover game={g} key={g.id} />
+                !editing || picture ? (
+                  <Poster position={{ pages }} game={g} key={g.id} />
                 ) : (
                   <button
                     key={g.id}
@@ -106,9 +84,9 @@ export function Board({ games, book, patch, edit, picture, shared }: Props) {
   );
 }
 
-export function Grid({ games, book, change, picture, shared }: Props) {
+export function Grid({ games, book, change, picture, editing, spot }: Props) {
   const [first, set] = useState(-1),
-    [page, turn] = useState(0);
+    [page, turn] = useState(Math.min(spot?.page ?? 0, Math.floor((games.length - 1) / 40)));
 
   const per = 40,
     offset = page * per,
@@ -131,8 +109,8 @@ export function Grid({ games, book, change, picture, shared }: Props) {
         }}
       >
         {chunk.map((g, i) =>
-          shared ? (
-            <VisitorCover key={g.id} game={g} />
+          !editing || picture ? (
+            <Poster position={{ page }} key={g.id} game={g} />
           ) : (
             <button
               key={g.id}

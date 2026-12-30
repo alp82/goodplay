@@ -18,7 +18,13 @@ interface Pending {
   sent?: boolean;
   earlier?: Attempt[];
 }
-type Local = Saved & { refused?: Refusal; pending?: Pending };
+interface Share {
+  trip: string;
+  stamp: string;
+  until: number;
+  state?: "used" | "cancelled";
+}
+type Local = Saved & { share?: Share; refused?: Refusal; pending?: Pending };
 interface Shelf {
   owner: string | null;
   rows: Local[];
@@ -44,7 +50,9 @@ export function store(data: Shelf) {
   notify();
 }
 function dirty(row: Local, book: Book | null): Local {
-  const { refused, pending, ...clean } = row;
+  const { refused, pending, share, ...clean } = row;
+  // Keep the destination across edits while signing in, never the consent.
+  const destination = share && !row.revision ? { share: { ...share, state: "cancelled" as const } } : {};
   const base = pending && pending.base !== "creating" ? pending.base : row.book;
   // Until the next edit, row.book itself is the submitted snapshot. Preserve
   // only actual submissions, never every keystroke or repeated network retry.
@@ -52,7 +60,7 @@ function dirty(row: Local, book: Book | null): Local {
   if (pending?.sent && !refused) {
     earlier = [{ stamp: pending.stamp, book: row.book }, ...(earlier ?? [])].slice(0, 8);
   }
-  return { ...clean, book, pending: { base, at: Date.now(), stamp: stamp(), ...(earlier ? { earlier } : {}) } };
+  return { ...clean, ...destination, book, pending: { base, at: Date.now(), stamp: stamp(), ...(earlier ? { earlier } : {}) } };
 }
 // The browser lock surrounds only the re-read and commit. Apply the intent of
 // the rendered tab to the latest data, including writes from a neighbouring tab.
@@ -91,6 +99,11 @@ function commonBase(mine: Pending, receipts: string[], book: Book | null) {
   if (delivered) return delivered.book;
   return mine.base === "creating" ? book : mine.base;
 }
+function withTrip(saved: Saved, receipts: string[], share?: Share): Local {
+  // Only the acknowledged guest edit can be published on return. Keep
+  // the destination for a second tab even after the first has published.
+  return share && (share.state || receipts.includes(share.stamp)) ? { ...saved, share } : saved;
+}
 function receive(data: Shelf, sent: Local | undefined, result: Result) {
   const rows = new Map(data.rows.map((row) => [row.key, row]));
   expired(rows, sent, result);
@@ -100,7 +113,7 @@ function receive(data: Shelf, sent: Local | undefined, result: Result) {
     const mine = local?.pending;
     const accepted = result.accepted && sent?.key === saved.key;
     if (!mine || !local || receipts.includes(mine.stamp) || (accepted && sent.pending?.stamp === mine.stamp)) {
-      rows.set(saved.key, saved);
+      rows.set(saved.key, withTrip(saved, receipts, local?.share));
       continue;
     }
     const base = accepted ? sent.book : commonBase(mine, receipts, local.book);

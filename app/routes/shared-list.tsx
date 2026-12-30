@@ -1,4 +1,4 @@
-import { data, Link } from "react-router";
+import { data, Link, useLocation } from "react-router";
 import { useState, useRef } from "react";
 import { post } from "../lists/ask";
 import { publicList } from "../../core/accounts/index.ts";
@@ -15,8 +15,8 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const found = await publicList(sql, params.token);
   if (!found) throw data(null, { status: 404, headers: headers() });
   context.set(sharedRevision, String(found.revision));
-  const cards = await sql<{ id: number; name: string; releaseYear: number | null; coverImageId: string | null }[]>`
- select game_id as id,name,release_year as "releaseYear",case when not erotic then cover_image_id end as "coverImageId"
+  const cards = await sql<{ id: number; slug: string; name: string; releaseYear: number | null; coverImageId: string | null }[]>`
+ select game_id as id,slug,name,release_year as "releaseYear",case when not erotic then cover_image_id end as "coverImageId"
  from catalog where game_id=any(${found.book.items.map((i) => i.id)}::int[])`;
   return data({ book: found.book, cards: await inOwnTitles([...cards]) }, { headers: headers() });
 }
@@ -54,9 +54,10 @@ function Report({ token }: { token: string }) {
 }
 const noop = () => {};
 export default function Shared({ loaderData: { book, cards }, params }: Route.ComponentProps) {
-  const [plain, set] = useState(false);
+  const spot = useLocation().state?.spot;
+  const [plain, set] = useState(!!spot?.plain);
   const byId = new Map(cards.map((g) => [g.id, g]));
-  const games = book.items.map((g) => ({ ...(byId.get(g.id) ?? { name: "…", releaseYear: null, coverImageId: null }), ...g }));
+  const games = book.items.map((g) => ({ ...(byId.get(g.id) ?? { name: "…", slug: "", releaseYear: null, coverImageId: null }), ...g }));
   return (
     <main className="lp" id="content">
       <PageHead title={book.title.trim() || s.fallback} path={null} />
@@ -67,10 +68,22 @@ export default function Shared({ loaderData: { book, cards }, params }: Route.Co
           </button>
           <span />
           <Link to="/lists" state={{ source: "copy", copy: book }}>
+            {s.duplicate}
+          </Link>
+          <Link className="primary" to="/lists" state={{ source: "new" }}>
             {s.own}
           </Link>
         </div>
-        <Presentation shared plain={plain} picture={false} games={games} book={{ ...book, key: params.token }} edit={noop} change={noop} patch={noop} />
+        <Presentation
+          spot={spot}
+          plain={plain}
+          picture={false}
+          games={games}
+          book={{ ...book, key: params.token }}
+          edit={noop}
+          change={noop}
+          patch={noop}
+        />
         <Report token={params.token} />
       </div>
     </main>

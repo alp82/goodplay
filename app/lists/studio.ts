@@ -1,3 +1,5 @@
+import { takeTrip } from "./after-login";
+import type { Spot } from "./poster";
 import { fullLink } from "./sync";
 import { identified, MAX_TIERS, type Tier } from "../../core/lists.ts";
 import { useEffect, useState, useRef } from "react";
@@ -11,7 +13,7 @@ import { make, type Game, type Book, type Entry } from "./model";
 export type Source = { own: number[]; want: number[] };
 export type StudioState = ReturnType<typeof useStudio>;
 function useCards(book: Book) {
-  const [cards, setCards] = useState(new Map<number, Pick<Game, "id" | "name" | "coverImageId" | "releaseYear">>());
+  const [cards, setCards] = useState(new Map<number, Pick<Game, "id" | "slug" | "name" | "coverImageId" | "releaseYear">>());
   const [error, problem] = useState(false);
   const ids = book.items.map((i) => i.id).filter((id) => !cards.has(id));
   const missing = ids.slice(0, 500).join(",");
@@ -24,7 +26,7 @@ function useCards(book: Book) {
         if (stop.signal.aborted) return;
         setCards((old) => {
           const next = new Map(old);
-          for (const id of games) next.set(id, { id, name: "#" + id, coverImageId: null, releaseYear: null });
+          for (const id of games) next.set(id, { id, name: "#" + id, slug: "", coverImageId: null, releaseYear: null });
           for (const g of result) next.set(g.id, g);
           return next;
         });
@@ -40,28 +42,39 @@ function useCards(book: Book) {
 function useBooks({ own, want }: Source) {
   const nav = useNavigate(),
     location = useLocation();
-  const [start] = useState(() => location.state as { source?: string; copy?: Book } | null);
+  const [start] = useState(() => location.state as { source?: string; copy?: Book; spot?: Spot; list?: string; cancel?: string } | null);
   const { books, write, failure, shelf } = useLibrary();
   const [draft, setDraft] = useState(() => make("", []));
-  const [active, select] = useState(() => (start?.source ? draft.key : (books[0]?.key ?? draft.key)));
+  const [trip] = useState(() => new URLSearchParams(location.search).get("share"));
+  const [resume] = useState(() => (trip ? shelf.rows.find((r) => r.share?.trip === trip) : undefined));
+  const [active, select] = useState(() =>
+    start?.source ? draft.key : (start?.spot?.book ?? start?.list ?? resume?.key ?? books[0]?.key ?? draft.key),
+  );
   const book = books.find((b) => b.key === active) ?? books[0] ?? draft;
   const created = useRef(false);
   useEffect(() => {
     if (start?.source && !created.current) {
       const mine = start.source === "own";
-      const seeded = { ...(start.copy ?? make(mine ? t.own : t.want, mine ? own : want)), key: draft.key };
+      const seeded = { ...(start.copy ?? (start.source === "new" ? draft : make(mine ? t.own : t.want, mine ? own : want))), key: draft.key };
       write([...books, seeded]);
       created.current = true;
     }
   }, [start, own, want, draft, books, write]);
   useEffect(() => {
-    if (location.state) nav(location.pathname + location.search, { replace: true, state: null });
-  }, [location, nav]);
-  return { book, books, active, write, select, setDraft, start, failure, shelf };
+    if (!location.state?.cancel && !location.state?.source && !location.search) return;
+    if (start?.cancel && !shelf.owner) void takeTrip(start.cancel, null).catch(() => {});
+    if (start?.source || start?.cancel || (trip && shelf.owner)) {
+      void nav(location.pathname, { replace: true, state: { list: start?.source ? draft.key : active } });
+    }
+  }, [nav, shelf.owner, start, trip, location, active, draft.key]);
+  const sharing = location.search && resume?.share?.state !== "cancelled" ? trip : null;
+  return { trip: sharing, book, books, active, write, select, setDraft, start, failure, shelf };
 }
 function useHistory({ book, books, write, select, setDraft, shelf }: ReturnType<typeof useBooks>, edit: (on: boolean) => void) {
   type Removed =
-    { key: string; group: Tier; at: number; members: number[] } | { key: string; item: Entry; at: number; groupId?: string } | { book: Book; at: number };
+    | { key: string; group: Tier; at: number; members: number[] }
+    | { key: string; item: Entry; at: number; groupId?: string }
+    | { book: Book; at: number };
   const [history, record] = useState<Removed[]>([]);
   function remember(v: Removed) {
     record([...history.slice(-49), v]);
@@ -110,7 +123,7 @@ function useHistory({ book, books, write, select, setDraft, shelf }: ReturnType<
     write(rest);
     select(rest[0]?.key ?? "");
     setDraft(make("", []));
-    edit(!rest.length);
+    edit(true);
   }
 
   return { undo: history.length ? undo : null, remember, discard };
@@ -140,7 +153,7 @@ function useOrder(book: Book, cards: ReturnType<typeof useCards>["cards"], chang
   }
   const [selected, focus] = useState<{ key: string; to: number }>();
   const visible = drag?.key === book.key ? reordered(drag.id, drag.to) : book.items;
-  const games = visible.map((item) => ({ ...(cards.get(item.id) ?? { name: "…", coverImageId: null, releaseYear: null }), ...item }));
+  const games = visible.map((item) => ({ ...(cards.get(item.id) ?? { name: "…", slug: "", coverImageId: null, releaseYear: null }), ...item }));
   function move(id: number, to: number, strip = false) {
     const items = reordered(id, to);
     if (items === book.items) return;
@@ -163,8 +176,8 @@ export function useStudio(source: Source) {
   const library = useBooks(source);
   const { book, books, active, write, select, start, failure, shelf } = library;
   const [editing, edit] = useState(!!start?.source || !books.length);
-  const [plain, read] = useState(false),
-    [picture, show] = useState(false);
+  const [plain, read] = useState(!!start?.spot?.plain),
+    [picture, show] = useState(!!start?.spot?.picture);
   const history = useHistory(library, edit);
   const find = useFind();
   const { input, search } = find;
@@ -186,7 +199,7 @@ export function useStudio(source: Source) {
     search("");
     read(false);
 
-    edit(!!newBook && !newBook.items.length);
+    edit(!!newBook);
     window.scrollTo(0, 0);
   }
   const full = fullLink(shelf.rows.find((r) => r.key === book.key));
@@ -206,6 +219,8 @@ export function useStudio(source: Source) {
   }
   return {
     ...source,
+    trip: library.trip,
+    spot: start?.spot,
     ...find,
     open,
     full,

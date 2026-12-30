@@ -467,6 +467,11 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 50px;
 }
+.lp .visitor .tools .primary {
+  background: var(--you);
+  color: var(--you-ink);
+  font-weight: 720;
+}
 .lp .visitor .print .letter:disabled {
   opacity: 1;
 }

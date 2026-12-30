@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { labels as t } from "../texts/custom-lists";
+import { Poster } from "./poster";
 import { Art, type Props } from "./art";
 import { still } from "./flight";
 
@@ -9,16 +10,18 @@ interface Preview {
 }
 interface StripProps extends Pick<Props, "games" | "picture" | "move"> {
   at: number;
+  left: number | undefined;
   select: (to: number) => void;
   drag: Preview | null;
   preview: (value: Preview | null) => void;
 }
 
 // The last place is on the left. Measure slots, not the animated covers.
-function useTrack(count: number, at: number) {
+function useTrack(count: number, at: number, initial: number | undefined) {
   const track = useRef<HTMLDivElement>(null);
   const [width, resize] = useState(0);
-  const [left, scroll] = useState(0);
+  const [left, scroll] = useState(initial ?? 0);
+  const restore = useRef(initial);
   useLayoutEffect(() => {
     const el = track.current;
     if (!el) return;
@@ -34,6 +37,11 @@ function useTrack(count: number, at: number) {
   useLayoutEffect(() => {
     const el = track.current;
     if (!el || !stride) return;
+    if (restore.current !== undefined) {
+      el.scrollLeft = restore.current;
+      restore.current = undefined;
+      return;
+    }
     const x = (count - 1 - at) * stride;
     if (x < el.scrollLeft || x + stride > el.scrollLeft + width) {
       el.scrollTo({ left: Math.max(0, x - (width - stride) / 2), behavior: still() ? "instant" : "smooth" });
@@ -122,7 +130,7 @@ function useSlide({ move, select, preview, games }: StripProps, track: React.Ref
 export function Strip(props: StripProps) {
   const { games, at, move, select, drag, picture } = props;
   const last = games.length - 1;
-  const { track, scroll, first, stride, inset, slots } = useTrack(games.length, at);
+  const { track, scroll, first, stride, inset, slots } = useTrack(games.length, at, props.left);
   const down = useSlide(props, track, stride, inset);
   const order = drag ? games.slice() : games;
   if (drag) {
@@ -138,14 +146,25 @@ export function Strip(props: StripProps) {
           {visible.map((index) => {
             const game = order[index]!;
             const held = drag?.id === game.id;
+            const label = t.place + " " + (index + 1) + " · " + game.name;
+            const style = { left: held ? "var(--held)" : inset + (last - index) * stride + 4, width: Math.max(0, stride - 8) };
+            if (!move)
+              return (
+                <div className="place-slot" key={game.id} style={style}>
+                  <Poster game={game} list="strip" position={{ at }} aria-label={label} />
+                  <button aria-pressed={index === at} aria-label={label} onClick={() => select(index)}>
+                    #{index + 1}
+                  </button>
+                </div>
+              );
             return (
               <button
                 key={game.id}
                 disabled={picture}
-                aria-label={t.place + " " + (index + 1) + " · " + game.name}
+                aria-label={label}
                 aria-pressed={index === (drag?.to ?? at)}
                 data-held={held || undefined}
-                style={{ left: held ? "var(--held)" : inset + (last - index) * stride + 4, width: Math.max(0, stride - 8) }}
+                style={style}
                 onPointerDown={(e) => down(e, game.id)}
                 onClick={() => select(index)}
                 onKeyDown={(e) => {

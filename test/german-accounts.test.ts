@@ -123,3 +123,12 @@ test.each(["google", "discord", "steam"] as const)("connecting %s returns to the
   const end = await browser.comeWith(way, { id: newNumber(), email, isConfirmed: true }, { page: "/de/account", fields });
   expect(end).toBe("/de/account");
 });
+
+test.each(["google", "discord", "steam"] as const)("%s preserves the list sharing return address through sign-up and cancellation", async (way) => {
+  const to = "/lists?share=" + crypto.randomUUID();
+  const page = "/de/sign-up?" + new URLSearchParams({ to });
+  const cancelled = await site.browser().comeWith(way, null, { page });
+  expect(new URL(cancelled, HOME).searchParams.get("to")).toBe(to);
+  const back = await site.browser().comeWith(way, { id: newNumber(), email: newAddress() }, { page });
+  expect(back).toBe("/de" + to);
+});

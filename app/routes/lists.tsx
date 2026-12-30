@@ -77,6 +77,7 @@ function Controls({ state }: { state: StudioState }) {
           </>
         )}
         {count > 0 && <Sharing key={book.key} state={state} />}
+        {!editing && !state.shelf.owner && <small>{t.local}</small>}
         <span />
         {count > 0 && <Views state={state} />}
         <button
@@ -97,13 +98,15 @@ function Views({ state }: { state: StudioState }) {
   const { show, picture, read, edit } = state;
   return (
     <>
-      <select aria-label={t.design} value={state.variant} onChange={(e) => state.choose(+e.target.value)}>
-        {designs.map((i) => (
-          <option key={i} value={i}>
-            {t.names[i]}
-          </option>
-        ))}
-      </select>
+      {state.editing && !picture && (
+        <select aria-label={t.design} value={state.variant} onChange={(e) => state.choose(+e.target.value)}>
+          {designs.map((i) => (
+            <option key={i} value={i}>
+              {t.names[i]}
+            </option>
+          ))}
+        </select>
+      )}
       <button
         aria-pressed={state.plain}
         onClick={() => {
@@ -171,7 +174,7 @@ function Studio(props: Source) {
         {!starting && <Presentation {...state} />}
       </div>
       {starting && state.books.length > 0 && <Controls state={state} />}
-      {undo && !picture && (
+      {editing && undo && !picture && (
         <button className="undo" onClick={undo}>
           {t.removed} · {t.undo}
         </button>

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useLate } from "../components/late";
+import { useEffect, useState } from "react";
 import { labels } from "../texts/list-links";
 import { Icon } from "../components/icons";
 import "./on-page.css";
@@ -11,21 +12,27 @@ import { BY_KEY, type Corner, saidIn, wordsIn } from "./order.ts";
 import { Sign } from "./sign";
 import * as say from "../texts/fits.ts";
 
+const memberships = () => import("../lists/membership");
+
 /** The same signs on a game's own page, where there is room for all of them and their words. They stand beside its cover and never on it, because the cover leads back. */
 export function SignsOnPage({ game }: { game: Sayable }) {
+  const [included, mark] = useState(false);
+  const { Part, bring } = useLate(memberships);
+  useEffect(() => { void bring(); }, [bring]);
   const hasPlayed = useHasPlayed(useOwnWords(game.id).state);
   return (
     <fieldset className="page-signs" data-five={hasPlayed || undefined} data-say-page={game.id} data-name={game.name}>
       <legend className="visually-hidden">{say.youAndThis}</legend>
       <div className="page-signs-rows">
-        <PageRow corner="right" game={game} hasPlayed={hasPlayed} />
+        <PageRow corner="right" included={included} game={game} hasPlayed={hasPlayed} />
         <PageRow corner="left" game={game} hasPlayed={hasPlayed} />
       </div>
+      {Part && <Part id={game.id} mark={mark} />}
     </fieldset>
   );
 }
 
-function PageRow({ corner, game, hasPlayed }: { corner: Corner; game: Sayable; hasPlayed: boolean }) {
+function PageRow({ corner, game, hasPlayed, included }: { included?: boolean; corner: Corner; game: Sayable; hasPlayed: boolean }) {
   const said = saidIn(corner, useOwnWords(game.id));
   const just = useJustSaid(game.id, said);
   const [before] = useState(just);
@@ -39,11 +46,11 @@ function PageRow({ corner, game, hasPlayed }: { corner: Corner; game: Sayable; h
         </Sign>
       ))}
       {corner === "right" && (
-        <button type="button" className="own-sign to-list" data-stop="" title={labels.add} aria-label={labels.add}
+        <button type="button" className="own-sign to-list" data-stop="" data-in={included || undefined} title={labels.add} aria-label={included ? labels.inList : labels.add}
           onClick={(event) => window.dispatchEvent(new CustomEvent("goodplay:add-to-list", {
             detail: { id: game.id, name: game.name, tile: event.currentTarget },
           }))}>
-          <Icon name="plus" />
+          <Icon name={included ? "check" : "plus"} />
           <small>{labels.short}</small>
         </button>
       )}
