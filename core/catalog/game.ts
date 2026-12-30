@@ -55,6 +55,7 @@ export interface Release {
 
 export interface GamePage {
   game: GameCard & {
+    upcoming: boolean;
     summary: string | null;
     igdbUrl: string | null;
     type: string | null;
@@ -80,7 +81,7 @@ export interface GamePage {
     otherCompanies: string[];
   };
   releases: Release[];
-  websites: { type: string; url: string }[];
+  websites: { type: string; url: string; type_id: number }[];
   stores: NamedLink[];
   /** Links that only Wikidata knows. */
   wikidataLinks: NamedLink[];
@@ -118,7 +119,7 @@ export async function getGame(sql: Database, id: number, today = new Date(), tra
     select g.id, g.slug from foldings f join games g on g.id = f.main_game_id where f.game_id = ${id}`;
   if (folding) return { found: "folded", main: folding };
   const [game] = await sql<GameRow[]>`
-    select ${cardColumns(sql)}, c.erotic, scores.breakdown, g.summary, g.url as "igdbUrl",
+    select ${cardColumns(sql)}, c.erotic, coalesce(c.release_date > ${today}::date, false) as upcoming, scores.breakdown, g.summary, g.url as "igdbUrl",
       case when g.scene_image_id is not null then jsonb_build_object(
         'imageId', g.scene_image_id, 'kind', g.scene_kind, 'width', g.scene_width, 'height', g.scene_height) end as scene,
       g.perspective_ids,
@@ -168,7 +169,7 @@ export async function getGame(sql: Database, id: number, today = new Date(), tra
       where r.game_id = any(${game.entries}::int[])
       group by r.date, r.label, region.name, nullif(status.name, 'Full Release')
       order by r.date nulls last, region.name nulls first`,
-    sql<{ type: string; url: string }[]>`
+    sql<{ type: string; url: string; type_id: number }[]>`
       select distinct coalesce(t.name, 'Website') as type, w.url, w.type_id from websites w
       left join terms t on t.kind = 'website-type' and t.id = w.type_id
       where w.game_id = any(${game.entries}::int[]) order by w.type_id nulls last, w.url`,

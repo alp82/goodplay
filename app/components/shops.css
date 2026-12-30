@@ -1,0 +1,12 @@
+.game-words .elsewhere {
+  margin-top: 14px;
+  align-items: center;
+  gap: 4px 16px;
+  font-size: .9375rem;
+}
+.game-words .elsewhere a {
+  padding: 10px 0;
+  font-weight: 580;
+  color: var(--ink);
+  text-underline-offset: 4px;
+}

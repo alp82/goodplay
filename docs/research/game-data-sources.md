@@ -160,3 +160,50 @@ That is why Wikipedia matters. It has the same critics, collected by people, und
 - IGDB: which critics are in its average?
 - Does a stored score that contains ODbL values have to be open itself?
 - Apple, RAWG, MobyGames, Sega Retro, Bangumi and Hookshot (Nintendo Life and its sisters): the questions above.
+
+## Where to buy or play · 30 December 2026
+
+A link can identify a game without saying whether a shop sells it today. [IGDB](https://api-docs.igdb.com/) supplies websites, external ids and platforms under its non-commercial terms. Keep the visible credit. No affiliate links, paid placement or commission. [Upkeep](../upkeep.md) checks changes every six hours and reads everything weekly. Neither tells us when the destination last worked. A language is no evidence of a buyer's country.
+
+- **Free to play.** [Wikidata's CC0 facts](https://www.wikidata.org/wiki/Wikidata:Licensing) can identify the [business model](https://www.wikidata.org/wiki/Q1414510). Community edits have no guaranteed refresh or country coverage. Confirm the exact platform on the publisher's page. A [free weekend](https://partner.steamgames.com/doc/marketing/discounts/freeweekends) ends.
+- **Browser.** IGDB's Web browser platform (82) is a lead. Check that the exact publisher or [itch.io HTML5 page](https://itch.io/docs/creators/html5) launches the game. [itch.io offers browse feeds](https://itch.io/docs/api/overview), with no country or uptime guarantee. Link directly, never embed the player.
+- **Demo.** [Steam demos](https://partner.steamgames.com/doc/store/application/demos) have their own app ids, optional pages and can be disabled. Verify the base game, country and active demo together. Our German Steam import refreshes after 90 days and covers ages and descriptions only. No live demo claim from it.
+- **Subscriptions and streaming.** [Xbox](https://www.xbox.com/en-US/cloud-gaming) varies by [country](https://www.xbox.com/en-US/regions/), plan, device and time. Some streams require owning the game. [PS Plus](https://www.playstation.com/en-gb/ps-plus/games/) changes monthly games separately from its catalogue and trials. [PS5 streaming](https://www.playstation.com/en-us/ps5-game-cloud-streaming/) includes Germany and the US, with title differences. No permission found to republish either catalogue ([Microsoft](https://www.microsoft.com/en-us/legal/terms-of-use), [Sony](https://www.playstation.com/en-gb/legal/website-terms-of-use/)). [Cloudbase](https://cloudbase.gg/how-we-track/) checks every two hours but warns of country differences. Ask for a licence and regional coverage before importing. No automated badges yet.
+- **Prices, for later.** [IsThereAnyDeal's API terms](https://docs.isthereanydeal.com/) list no fee for standard key access (normally 1,000 calls per five minutes with verified email). They allow subsets, forbid altering prices or stripping affiliate tags and exclude competitors. Skip tagged URLs. Its Game Pass example in `/games/subs/v1` gives no assurance of regional freshness. Prices default to US. Require licensed offers by country, currency, tax, platform and edition, with membership conditions, checked time and expiry. Hide stale offers. Direct shop rights and costs need individual confirmation.
+- **Names throughout.** [Valve §3](https://steamcommunity.com/dev/apiterms) allows branding on Steam Data pages under [conditions](https://partner.steamgames.com/doc/marketing/branding) and forbids `nofollow`. [Sony](https://www.playstation.com/en-gb/legal/website-terms-of-use/) requires written consent for logo links. [Apple's badge licence](https://developer.apple.com/app-store/marketing/guidelines/) concerns promoting your own apps. Use ordinary text links without frames, tracking or advance requests.
+
+### What the game page already has
+
+Local catalog, 30 December 2026. **350,219 listed**, including **14,009 known** (popularity ≥ 10, as above). Count each page once per destination, including [same-name ports](../../core/matching/counts.ts), excluding folded editions. Use [the loader's rules](../../core/catalog/game.ts) for external ids with a URL (unchecked or verified). The two inputs overlap. A candidate is neither a verified product nor evidence of stock, a particular device or a current subscription.
+
+| Destination | Websites | External ids | Either | Known with either |
+|---|---:|---:|---:|---:|
+| Steam | 162,856 | 161,267 | 164,163 | 8,598 |
+| GOG | 6,896 | 6,838 | 7,133 | 2,968 |
+| Epic Games Store | 6,243 | 5,689 | 6,337 | 2,102 |
+| itch.io | 35,661 | 24,883 | 35,778 | 769 |
+| PlayStation | 16,449 | 15,691 | 16,501 | 4,087 |
+| Xbox / Microsoft | 10,723 | 10,790 | 13,781 | 4,480 |
+| Nintendo | 21,650 | 0 | 21,650 | 3,388 |
+| App Store (iPhone or iPad) | 19,824 | 8,778 | 25,260 | 1,841 |
+| Google Play | 17,374 | 2,960 | 19,014 | 1,359 |
+| Amazon retail | 0 | 3,512 | 3,512 | 1,861 |
+| Official site | 116,703 | 0 | 116,703 | 9,940 |
+
+Xbox includes Microsoft and Xbox Marketplace ids, so check the device. Separate service ids with URLs (listed / known) include Utomik 1,573 / 439, Kartridge 912 / 128, Amazon ADG 614 / 445, Xbox Game Pass Ultimate Cloud 522 / 464, Luna 95 / 48 and Focus 89 / 62. Combining both inputs also finds Game Jolt 1,519 / 89 and Meta 1,277 / 78. [Hades](https://goodplay.gg/game/104016-hades--1) alone has 14 Amazon URLs. Taking the first by name loses the country and edition.
+
+### Opening 40 URLs
+
+Purposeful sample around the examples, one GET per URL following redirects from Germany. Checked destination, title and edition, without signing in or buying. Five official, five Steam, four each Epic, GOG and itch.io, three each Apple, Google, Xbox, PlayStation, Nintendo and Amazon. Classify once, in this order.
+
+- **2 unusable.** [Hades Netflix](https://apps.apple.com/app/hades-netflix/id6450063142) returned 404. [P.T.](http://www.konami.jp/pt/certification.php5) landed on Konami's Japanese homepage with HTTP 200.
+- **7 inconclusive.** Four Epic 403s and three Amazon challenges (Hades US, DE and ES). Indexed pages corroborate [Hades](https://store.epicgames.com/en-US/p/hades) and [Total War](https://store.epicgames.com/en-US/p/total-war-warhammer-3). A block doesn't mean a dead link.
+- **11 US storefronts for a German visit.** All nine console pages, plus Among Us and Monument Valley on Apple. This measures the landing region only. Separately checked German product pages for [Bloodborne](https://store.playstation.com/de-de/concept/200520), [Hades on PS](https://store.playstation.com/de-de/concept/10002648), [Hades on Xbox](https://www.xbox.com/de-de/games/store/hades/9P8DL6W0JBB8) and [Monument Valley](https://apps.apple.com/de/app/monument-valley/id728293409).
+- **2 need edition labels.** [Vampire Survivors](https://poncle.itch.io/vampire-survivors) describes its web version as a demo. [Monument Valley](https://store.steampowered.com/app/1927720) describes the Panoramic Edition. No confirmed unrelated game among readable listings.
+- **18 other title matches.** These include prerelease pages. Only say [free to play](https://store.steampowered.com/app/570) or [play in the browser](https://www.nytimes.com/games/wordle/index.html) with direct evidence. Never infer absence from a missing link.
+
+### Decision for the game page
+
+The reader chose **B, a visible row of shop names**, from the three layouts on the game page in commit `51629791` on `prototype/w17-play`. Put reviewed links beside the platform information. Show matches for chosen platforms first, then sort alphabetically within each group. Keep the destination and any country or edition visible. When no shop is known, say so without claiming the game is unavailable.
+
+[The first release](../../app/shops.server.ts) narrows the counts above. Steam needs a verified match with the same app id in its URL. For PlayStation, Xbox, GOG, itch.io, Epic and mobile, compare the product in the external id with the website. Nintendo has no external id here, so require a Switch release and an exact title slug in the product path. Leave out ambiguous products and Amazon listings. A match between two IGDB fields reduces mistakes but cannot prove a link still works. The game page makes no availability requests.
