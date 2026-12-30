@@ -8,7 +8,7 @@ import { labels } from "../texts/list-links";
 import { make } from "../lists/model";
 import { useStudio, type Source, type StudioState } from "../lists/studio";
 import { Editor } from "../lists/editor";
-import "../lists/lists.css";
+import { Presentation } from "../lists/presentation";
 export default function Lists() {
   const here = useIsHere();
   const { link, form, steam } = useTaste();
@@ -56,12 +56,30 @@ function Controls({ state }: { state: StudioState }) {
       )}
       {!picture && (
         <div className="tools">
-          <select aria-label={t.lists} value={books.indexOf(book)} onChange={(e) => open(+e.target.value)}>
-            {lib}
-          </select>
+          {books.length > 0 && (
+            <select aria-label={t.lists} value={books.indexOf(book)} onChange={(e) => open(+e.target.value)}>
+              {lib}
+            </select>
+          )}
           <button onClick={() => open(books.length, make("", []))}>＋ {t.new}</button>
           {editing && books.includes(book) && <button onClick={discard}>{t.discard}</button>}
           <span />
+          <select aria-label={t.design} value={book.design} onChange={(e) => state.choose(+e.target.value)}>
+            {t.names.map((name, i) => (
+              <option key={i} value={i}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <button
+            aria-pressed={state.plain}
+            onClick={() => {
+              read(!state.plain);
+              edit(false);
+            }}
+          >
+            {t.plain}
+          </button>
           <button disabled={!count} onClick={() => show(true)}>
             {t.picture}
           </button>
@@ -82,8 +100,8 @@ function Controls({ state }: { state: StudioState }) {
 function Studio(props: Source) {
   const state = useStudio(props);
 
-  const { book, failure, error, problem, editing, picture, count, edit, input, games, undo, show } = state;
-  const title = book.title.trim() || t.new;
+  const { book, failure, error, problem, editing, picture, undo, show } = state;
+
   return (
     <div className="studio" data-picture={picture || undefined}>
       <Controls state={state} /> {failure && <p role="alert">{t.failed}</p>}
@@ -94,32 +112,7 @@ function Studio(props: Source) {
       )}
       <div className={editing && !picture ? "split" : ""}>
         {editing && !picture && <Editor key={book.key} state={state} />}
-        <div className="print">
-          <h1>{title}</h1>
-          {!count ? (
-            <button
-              onClick={() => {
-                edit(true);
-                requestAnimationFrame(() => input.current?.focus());
-              }}
-            >
-              ＋ {t.search}
-            </button>
-          ) : (
-            <ol className="plain">
-              {games.map((g) => (
-                <li key={g.id}>
-                  {g.name} · {g.releaseYear} {book.groups[g.tier]?.name} <em>{g.note}</em>
-                </li>
-              ))}
-            </ol>
-          )}
-          {picture && (
-            <footer>
-              {t.site} · {count} · <a href="https://www.igdb.com/">{t.credit}</a>
-            </footer>
-          )}
-        </div>
+        <Presentation {...state} />
       </div>
       {undo && !picture && (
         <button className="undo" onClick={undo}>

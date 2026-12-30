@@ -1,0 +1,478 @@
+.lp .print h1 {
+  font-size: clamp(24px, 4cqw, 42px);
+  margin: 18px auto 24px;
+}
+.lp .tools :is(select, button):not(.primary, [aria-pressed="true"]) {
+  background: transparent;
+}
+.lp .tools :is(select, button):hover {
+  background: var(--line);
+}
+.lp .tools select option {
+  background: var(--night);
+}
+.lp .print .primary {
+  border-radius: 24px;
+  padding: 10px 24px;
+  font-weight: 750;
+}
+.lp .steps {
+  gap: 12px;
+  margin: 15px auto 0;
+}
+.lp .steps button {
+  font-size: 15px;
+  min-height: 42px;
+}
+.lp .steps button[aria-label] {
+  font-size: 24px;
+}
+.lp .jacket {
+  padding: 0;
+  display: block;
+  position: relative;
+  aspect-ratio: 3/4;
+  border-radius: 4%;
+  background: var(--raise);
+  box-shadow: 0 6px 12px #100b1755;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.lp .jacket img {
+  pointer-events: none;
+}
+.lp .jacket:hover {
+  z-index: 5;
+  scale: 1.04;
+}
+.lp .movable {
+  cursor: grab;
+  touch-action: none;
+}
+.lp .jacket[data-moving] {
+  pointer-events: none;
+  z-index: 15;
+  scale: 1.08;
+  rotate: -4deg;
+  box-shadow: 0 12px 25px #0e081bc9;
+}
+.lp .print .movable[aria-pressed="true"],
+.lp .movable[data-over] {
+  outline: 3px solid #ffacd0;
+  outline-offset: 1px;
+  z-index: 4;
+}
+.lp .rankboard {
+  max-width: 740px;
+  margin: auto;
+  --size: clamp(44px, min(14cqw, 6.9svh), 85px);
+}
+.lp .lane {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  background: color-mix(in srgb, currentColor 5%, var(--night));
+  margin-bottom: 5px;
+  border-radius: 10px;
+}
+.lp .lane[data-over] {
+  outline: 2px solid currentColor;
+  background: color-mix(in srgb, currentColor 16%, var(--night));
+}
+.lp .letter {
+  width: clamp(58px, 15cqw, 100px);
+  flex: none;
+  font-size: clamp(24px, 5cqw, 44px);
+  font-stretch: 116%;
+  font-weight: 860;
+  background: color-mix(in srgb, currentColor 15%, var(--night));
+  border-left: 4px solid;
+  padding: 2px;
+  overflow-wrap: anywhere;
+}
+.lp .letter[data-long] {
+  font-size: clamp(12px, 2cqw, 17px);
+}
+.lp .lane > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 0;
+  min-height: calc(var(--size) * 4 / 3 + 8px);
+  flex: 1;
+}
+.lp .lane .jacket {
+  width: var(--size);
+}
+.lp .lane small {
+  margin: auto 14px auto 0;
+  font-weight: 720;
+}
+.lp .floatpick,
+.lp .cancelpick {
+  position: fixed;
+  bottom: 80px;
+  z-index: 24;
+  left: 50%;
+  translate: -50%;
+  box-shadow: 0 8px 26px #100b16aa;
+  background: var(--raise);
+  padding: 8px;
+  max-width: 95vw;
+  min-width: min(360px, 92vw);
+  border-radius: 20px;
+}
+.lp .floatpick strong {
+  display: block;
+}
+.lp .floatpick button {
+  padding: 9px;
+  font-size: 14px;
+}
+.lp .tiles {
+  display: grid;
+  grid-auto-flow: dense;
+  gap: 6px;
+  margin: 0 auto 15px;
+}
+.lp .tiles:has(> :nth-child(5):last-child) button:nth-child(n + 4):not([data-moving]) {
+  translate: calc(50% + 3px);
+}
+.lp .lp-pages {
+  margin-top: 12px;
+}
+.lp .stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqw;
+  text-align: left;
+  margin: clamp(30px, 5svh, 66px) auto 30px;
+  perspective: 1300px;
+}
+.lp .stage > b {
+  font-size: min(24cqw, 36svh);
+  font-weight: 900;
+  line-height: 1;
+  color: #ffacd0;
+  letter-spacing: -0.06em;
+  font-stretch: 80%;
+  text-shadow:
+    -2px 3px var(--night),
+    -4px 5px #ffacd080;
+}
+.lp .stage > b[data-digits="3"] {
+  font-size: min(17cqw, 26svh);
+}
+.lp .stage > div {
+  width: 26%;
+}
+.lp .stage .lp-caption strong {
+  display: block;
+  font-size: clamp(24px, 4cqw, 54px);
+  line-height: 1.02;
+}
+.lp .stage .lp-caption small {
+  margin: 0;
+}
+.lp .stage .primary {
+  margin-top: 24px;
+}
+.lp .stage .tear {
+  width: min(28%, 38svh);
+  rotate: -4deg;
+  touch-action: pan-y;
+  box-shadow: 0 18px 45px #09050fcc;
+  cursor: grab;
+}
+.lp .ranks {
+  display: flex;
+  gap: 6px;
+  margin: 10px auto;
+  justify-content: center;
+}
+.lp .ranks button {
+  width: min(10.5cqw, 7.3svh);
+  padding: 0;
+  aspect-ratio: 3/4;
+  border-radius: 6px;
+  font-size: clamp(11px, 2.7cqw, 16px);
+  color: var(--ink-2);
+}
+.lp .ranks button[aria-pressed="true"] {
+  outline: 2px solid #ffacd0;
+  outline-offset: 2px;
+  translate: 0 -6px;
+}
+.lp .print input[type="range"] {
+  width: min(72%, 360px);
+  accent-color: #ffacd0;
+  cursor: grab;
+  padding: 0;
+}
+.lp .sky {
+  position: relative;
+  container-type: size;
+  width: min(100%, 87svh);
+  aspect-ratio: 1.64;
+  margin: 18px auto 22px;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+.lp .sky .jacket {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10%;
+  box-shadow: 0 10px 22px #09050e99;
+  cursor: grab;
+}
+.lp .dial {
+  overflow-x: clip;
+}
+.lp .dial .sky {
+  aspect-ratio: 2.1;
+  width: min(100%, 104svh);
+  margin: 0 auto 40px;
+}
+.lp .dial .satellite {
+  width: 24%;
+  outline: none;
+}
+.lp .roundline {
+  color: #ffacd0;
+  font-weight: 730;
+}
+.lp .duel {
+  display: flex;
+  justify-content: center;
+  align-items: start;
+  gap: 8cqw;
+  margin: 24px auto;
+}
+.lp .duel button {
+  position: relative;
+  width: min(38cqw, 30svh);
+  padding: 0;
+  background: transparent;
+}
+.lp .challenger {
+  rotate: -6deg;
+  box-shadow: 0 14px 30px #100a18aa;
+  border-radius: 5%;
+  margin-bottom: 22px;
+}
+.lp .duel button + button .challenger {
+  rotate: 6deg;
+}
+.lp .duel button:hover .challenger {
+  rotate: 0deg;
+  scale: 1.04;
+}
+.lp .duel strong {
+  font-size: clamp(16px, 2.5cqw, 26px);
+  line-height: 1.1;
+  display: block;
+}
+.lp .versus {
+  position: absolute;
+  left: calc(100% + 4cqw);
+  top: 40%;
+  translate: -50% -50%;
+  font-size: 6cqw;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.09em;
+  color: #ffacd0;
+  z-index: 3;
+}
+.lp .waiting {
+  display: flex;
+  justify-content: center;
+  margin: 15px auto;
+}
+.lp .waiting span {
+  width: min(8cqw, 7svh);
+  rotate: -5deg;
+  border-radius: 7%;
+  box-shadow: -5px 0 10px #0e0a13a3;
+}
+.lp .waiting span + span {
+  margin-left: -1.3%;
+}
+.lp .waiting span[data-won] {
+  translate: 0 -8px;
+  outline: 2px solid #ffacd0;
+}
+@container (max-width:600px) {
+  .lp .print h1 {
+    margin: 12px auto 18px;
+  }
+  .lp .lane {
+    gap: 5px;
+  }
+  .lp .lane small {
+    margin-right: 6px;
+    font-size: 12px;
+  }
+  .lp .lane > div,
+  .lp .tiles {
+    gap: 3px;
+  }
+  .lp .rankboard {
+    --size: clamp(38px, 11cqw, 48px);
+  }
+  .lp .stage {
+    flex-wrap: wrap;
+    text-align: center;
+    gap: 6%;
+    margin: 36px 0 18px;
+  }
+  .lp .stage > b {
+    font-size: 34cqw;
+  }
+  .lp .stage > b[data-digits="3"] {
+    font-size: 24cqw;
+  }
+  .lp .stage .tear {
+    width: 46%;
+  }
+  .lp .stage > div {
+    width: 100%;
+    margin-top: 24px;
+  }
+  .lp .stage .primary {
+    margin-top: 12px;
+  }
+  .lp .duel {
+    margin: 45px auto 24px;
+    gap: 12cqw;
+  }
+  .lp .versus {
+    left: calc(100% + 6cqw);
+    font-size: 12cqw;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lp .print .jacket,
+  .lp .challenger {
+    transition:
+      scale 0.18s var(--ease-out),
+      rotate 0.25s var(--ease-out),
+      translate 0.25s var(--ease-out);
+  }
+  .lp .print .jacket[data-moving],
+  .lp .print .tear:active {
+    transition: none;
+  }
+  .lp .stage .tear {
+    animation: unfold 0.44s var(--ease-out);
+  }
+  .lp .stage > b,
+  .lp .challenger,
+  .lp .waiting span,
+  .lp .tiles,
+  .lp .lane {
+    animation: land-list 0.36s var(--ease-out) backwards;
+  }
+  .lp .duel button + button .challenger {
+    animation-delay: 60ms;
+  }
+  @keyframes unfold {
+    from {
+      transform: rotateY(-86deg) translateZ(65px);
+      opacity: 0.2;
+    }
+  }
+  @keyframes land-list {
+    from {
+      transform: translateY(14px) scale(0.91);
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp .print * {
+    transition: none;
+    animation: none;
+  }
+}
+.lp .dial .sky {
+  aspect-ratio: 2.22;
+  width: min(96%, 105svh);
+  margin: 0 auto 34px;
+}
+.lp .dial .satellite {
+  width: 26%;
+}
+.lp .stage > b {
+  letter-spacing: -0.025em;
+  font-stretch: 94%;
+  font-size: min(21cqw, 30svh);
+  text-shadow: none;
+}
+.lp .stage .tear {
+  width: min(28%, 34svh);
+}
+.lp .duel button {
+  width: min(38cqw, 27svh);
+}
+.lp .duel strong {
+  max-width: 100%;
+  text-wrap: balance;
+  font-size: clamp(16px, 2.4cqw, 23px);
+}
+.lp .steps button.primary {
+  font-size: 16px;
+}
+@container (max-width:600px) {
+  .lp .stage > b {
+    font-size: 31cqw;
+  }
+  .lp .stage .tear {
+    width: 46%;
+  }
+  .lp .dial .sky {
+    aspect-ratio: 1.25;
+    margin: 30px auto 42px;
+  }
+  .lp .dial .satellite {
+    width: 45%;
+  }
+}
+
+.lp .print .movable:disabled,
+.lp .print .letter:disabled {
+  opacity: 1;
+  cursor: default;
+  touch-action: auto;
+}
+.lp .stage > b[data-digits="4"],
+.lp .stage > b[data-digits="5"] {
+  font-size: 12cqw;
+}
+.lp .lp-pages {
+  flex-wrap: wrap;
+}
+.lp .tools select[aria-label] {
+  background: var(--raise);
+  color: var(--ink);
+}
+.lp .print .jacket:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 1px;
+}
+.lp .lane > div {
+  min-width: 0;
+}
+.lp .lane .jacket {
+  flex-shrink: 0;
+}
+.lp .stage > div,
+.lp .tools,
+.lp .duel strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

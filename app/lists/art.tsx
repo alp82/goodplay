@@ -16,7 +16,7 @@ export interface Props {
   patch: (id: number, p: Partial<Entry>) => void;
   picture: boolean;
   edit: (on: boolean) => void;
-  variant: number;
+  shared?: boolean;
 }
 export function Caption({ g }: { g: Game }) {
   return (
