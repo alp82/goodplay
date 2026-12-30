@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { make, type Book } from "../core/lists.ts";
 import { exchange } from "../core/accounts/collections.ts";
-import { publicList, publish } from "../core/accounts/shared-lists.ts";
+import { publicList, publish, revoke } from "../core/accounts/shared-lists.ts";
 import { rebase, type Exchange } from "../core/collection-sync.ts";
 import { testDatabase } from "./support/database.ts";
 import { flush, read, revise, store, visible } from "../app/lists/sync.ts";
@@ -15,8 +15,7 @@ vi.mock("../app/lists/ask.ts", () => ({ post: vi.fn<typeof post>() }));
 const sql = await testDatabase();
 const account = "owner";
 const request = (known = {}): Exchange => ({ account, now: Date.now(), known });
-const save = (book: Book, revision = 0) =>
-  exchange(sql, account, { ...request(), edit: { book, key: book.key, revision, changed: Date.now() } });
+const save = (book: Book, revision = 0) => exchange(sql, account, { ...request(), edit: { book, key: book.key, revision, changed: Date.now() } });
 const edit = (...books: Book[]) => {
   const shelf = read(account);
   store(revise(shelf, visible(shelf), books));
@@ -64,8 +63,7 @@ test.each([400, 413])("a %i leaves that draft here but does not stop another sav
   const draft = make("Keep me", [1]);
   const small = make("Save me", [2]);
   edit(draft, small);
-  vi.mocked(post).mockImplementation(async (body) =>
-    (body as Exchange).edit?.key === draft.key ? new Response(null, { status }) : reply(body));
+  vi.mocked(post).mockImplementation(async (body) => ((body as Exchange).edit?.key === draft.key ? new Response(null, { status }) : reply(body)));
   expect(await flush()).toBe(false);
   expect((await exchange(sql, account, request()))!.rows.map((r) => r.book?.title)).toEqual(["Save me"]);
   expect(visible(read(account))).toContainEqual(draft);
@@ -78,7 +76,10 @@ test.each([400, 413])("a %i leaves that draft here but does not stop another sav
 });
 
 function long(count: number) {
-  const book = make("Long", Array.from({ length: count }, (_, i) => i + 1));
+  const book = make(
+    "Long",
+    Array.from({ length: count }, (_, i) => i + 1),
+  );
   for (const item of book.items) item.note = "a".repeat(180);
   return book;
 }
@@ -139,4 +140,112 @@ test("a conflict on the oldest book always returns that book in the first batch"
   expect(result?.accepted).toBe(false);
   expect(result?.more).toBe(true);
   expect(result?.rows.map((r) => r.key)).toEqual([first.key]);
+});
+
+test("adding or undoing past the link limit leaves the shared book alone", async () => {
+  const full = long(1000);
+  await save(full);
+  await publish(sql, account, full.key, 1);
+  await flush();
+  const link = read(account).rows[0]!.link!;
+  const extra = { id: 1001, tier: -1, note: "" };
+  edit({ ...full, items: [...full.items, extra] });
+  expect(visible(read(account))[0]!.items).toHaveLength(1000);
+  await flush();
+  expect(await publicList(sql, link)).toBeTruthy();
+});
+
+test("separate additions reaching 1,001 stay local after a merge until the owner revokes", async () => {
+  const start = long(999);
+  await save(start);
+  await publish(sql, account, start.key, 1);
+  await flush();
+  const link = read(account).rows[0]!.link!;
+  const more = (id: number) => ({ ...start, items: [...start.items, { id, tier: -1, note: "" }] });
+  edit(more(1000));
+  const other = more(1001);
+  await save(other, 2);
+  expect(await flush()).toBe(false);
+  expect((await publicList(sql, link))?.book.items).toHaveLength(1000);
+  expect(visible(read(account))[0]!.items).toHaveLength(1001);
+  expect(read(account).rows[0]!.refused).toBe("linked");
+  expect(await revoke(sql, account, start.key, link)).toBe(true);
+  expect(await flush()).toBe(true);
+  expect((await exchange(sql, account, request()))!.rows[0]!.book!.items).toHaveLength(1001);
+});
+
+function loseReply() {
+  vi.mocked(post).mockImplementationOnce(async (body) => {
+    const response = await reply(body);
+    expect(response.ok).toBe(true);
+    throw new Error("reply lost");
+  });
+}
+async function synced() {
+  const initial = make("First", [1]);
+  edit(initial);
+  expect(await flush()).toBe(true);
+  return initial;
+}
+const current = async () => (await exchange(sql, account, request()))!.rows[0]!.book!;
+test("a lost update reply followed by a design change keeps the phone's later title", async () => {
+  const initial = await synced();
+  const laptop = { ...initial, title: "Laptop" };
+  edit(laptop);
+  loseReply();
+  expect(await flush()).toBe(false);
+  await save({ ...initial, title: "Phone" }, 2);
+  edit({ ...laptop, design: 3 });
+  expect(await flush()).toBe(true);
+  expect(await current()).toMatchObject({ title: "Phone", design: 3 });
+});
+
+test("a lost game addition followed by a tier change keeps the phone's note", async () => {
+  const initial = await synced();
+  const laptop = { ...initial, items: [...initial.items, { id: 2, note: "", tier: -1 }] };
+  edit(laptop);
+  loseReply();
+  expect(await flush()).toBe(false);
+  const phone = structuredClone(laptop);
+  phone.items[1]!.note = "On the train";
+  await save(phone, 2);
+  laptop.items[1]!.tier = 1;
+  edit(laptop);
+  expect(await flush()).toBe(true);
+  expect((await current()).items[1]).toEqual({ id: 2, note: "On the train", tier: 1 });
+});
+
+test("a missed creation then a lost reply uses the creation that actually reached the server", async () => {
+  const initial = make("First", [1]);
+  edit(initial);
+  vi.mocked(post).mockRejectedValueOnce(new Error("offline"));
+  expect(await flush()).toBe(false);
+  const laptop = { ...initial, title: "Delivered" };
+  edit(laptop);
+  loseReply();
+  expect(await flush()).toBe(false);
+  expect((await current()).title).toBe("Delivered");
+  await save({ ...initial, title: "Phone" }, 1);
+  edit({ ...laptop, design: 0 });
+  expect(await flush()).toBe(true);
+  expect(await current()).toMatchObject({ title: "Phone", design: 0 });
+});
+
+test("a send that never reached the server is still a local edit", async () => {
+  const initial = await synced();
+  const laptop = { ...initial, title: "Laptop" };
+  edit(laptop);
+  vi.mocked(post).mockRejectedValueOnce(new Error("offline"));
+  expect(await flush()).toBe(false);
+  await save({ ...initial, design: 3 }, 1);
+  edit({ ...laptop, items: [{ id: 1, tier: 1, note: "" }] });
+  expect(await flush()).toBe(true);
+  expect(await current()).toMatchObject({ title: "Laptop", design: 3 });
+});
+
+test("two devices adding the same new game combine the tier and note independently", () => {
+  const base = make("Friday", [1]);
+  const a = { ...base, items: [...base.items, { id: 2, tier: 2, note: "" }] };
+  const b = { ...base, items: [...base.items, { id: 2, tier: -1, note: "Late" }] };
+  for (const later of [true, false]) expect(rebase(base, a, b, later)!.items[1]).toEqual({ id: 2, tier: 2, note: "Late" });
 });
