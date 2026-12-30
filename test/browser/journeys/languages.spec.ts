@@ -69,6 +69,26 @@ journey("an English browser stays in English, reads German where a link leads th
   await expect(page).toHaveURL(/\/de\/games$/);
 });
 
+for (const [root, start, games, back] of [["", "What do you feel like playing?", "The best games", "All games"], ["/de", "Worauf hast du Lust?", "Die besten Spiele", "Alle Spiele"]] as const) {
+  journey(`the start page opens from other pages, and by back and forward, on ${root || "English"} pages`, ["feel", "charts", "games"], async ({ page }) => {
+    const byFeel = page.locator(".site-header nav a").first();
+    await open(page, `${root}/top-games`);
+    await byFeel.click();
+    await shows(page, start);
+    await still(page);
+    await page.goBack();
+    await shows(page, games);
+    await still(page);
+    await page.goForward();
+    await shows(page, start);
+    // The name of the site leads there too.
+    await open(page, `${root}/games`);
+    await shows(page, back);
+    await page.locator(".site-header .site-name").click();
+    await shows(page, start);
+  });
+}
+
 journey("the switcher follows what was just chosen on the page", ["charts"], async ({ page }) => {
   await open(page, "/top-games");
   await page.getByRole("link", { name: "Newest", exact: true }).click();

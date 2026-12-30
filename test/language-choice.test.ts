@@ -73,6 +73,12 @@ describe("the first visit", () => {
   test("keeps the language that an address names", async () => {
     for (const path of ["/de", "/de/games?q=zelda"]) expect(await open(path, ENGLISH)).toMatchObject({ status: 200, body: "Deutsch", cookies: [] });
   });
+
+  test("holds for what a page asks for by itself too, and that of the German start page is /de.data", async () => {
+    const asked = { accept: "*/*", "sec-fetch-site": "same-origin", "sec-fetch-dest": "empty" };
+    for (const path of ["/de.data?_routes=start", "/de.data?critics=&_routes=start", "/de/_.data?_routes=start", "/de/games.data"]) expect((await open(path, { ...ENGLISH, ...asked })).body, path).toContain("Deutsch");
+    for (const path of ["/_.data?_routes=start", "/games.data", "/de-luxe.data"]) expect((await open(path, { ...GERMAN, ...asked })).body, path).toContain("English");
+  });
 });
 
 describe("what somebody chose", () => {

@@ -96,7 +96,8 @@ export function serveSite(builds: Record<Language, ServerBuild>, { assets, inFro
   });
   app.use(inTheirLanguage(home));
   const pagesOf = (one: ServerBuild) => createRequestHandler({ build: { ...one, ...(home && { allowedActionOrigins: [new URL(home).host] }) }, mode: "production" });
-  for (const language of LANGUAGES) if (rootOf(language)) app.all([rootOf(language), `${rootOf(language)}/{*splat}`], pagesOf(builds[language]));
+  // Between pages the browser asks for the start page of a language at "/de.data".
+  for (const language of LANGUAGES) if (rootOf(language)) app.all([rootOf(language), `${rootOf(language)}.data`, `${rootOf(language)}/{*splat}`], pagesOf(builds[language]));
   app.all("/{*splat}", pagesOf(builds.en));
   app.use(answerFailure);
   return app;
