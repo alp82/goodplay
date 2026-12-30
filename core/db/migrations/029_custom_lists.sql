@@ -1,0 +1,13 @@
+-- Independent revisions let a device send a single edited list. Catalog rebuilds
+-- never touch it. A null book is a deletion, retained for offline devices.
+create table account_collections (
+  account_id text not null references accounts(id) on delete cascade,
+  list_id uuid not null,
+  revision integer not null check (revision > 0),
+  changed_at timestamptz not null default now(),
+  book jsonb,
+  public_key text unique,
+  blocked boolean not null default false,
+  primary key (account_id, list_id),
+  check (public_key is null or (book is not null and not blocked))
+);

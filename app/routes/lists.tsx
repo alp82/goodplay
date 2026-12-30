@@ -17,7 +17,7 @@ export default function Lists() {
   return (
     <main id="content" className="lp">
       <PageHead title={t.lists} path={null} />
-      {here && <Studio key={store} store={store} own={own} want={wantedIn(form)} />}
+      {here && link?.is !== "joining" && <Studio key={store} own={own} want={wantedIn(form)} />}
     </main>
   );
 }
@@ -62,6 +62,7 @@ function Controls({ state }: { state: StudioState }) {
             </select>
           )}
           <button onClick={() => open(books.length, make("", []))}>＋ {t.new}</button>
+          {editing && books.length > 0 && <button onClick={() => download(books)}>{t.exportLists}</button>}
           {editing && books.includes(book) && <button onClick={discard}>{t.discard}</button>}
           <span />
           <select aria-label={t.design} value={book.design} onChange={(e) => state.choose(+e.target.value)}>
@@ -126,4 +127,12 @@ function Studio(props: Source) {
       )}
     </div>
   );
+}
+
+function download(books: StudioState["books"]) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(books, null, 2)], { type: "application/json" }));
+  a.download = "goodplay.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

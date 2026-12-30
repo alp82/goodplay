@@ -406,6 +406,7 @@ export class Accounts {
 
   /** Counts a look at somebody's list. */
   takeList = (id: string) => this.#limits.take("list of", id);
+  takeCollections = (account:string, network:string) => this.#limits.takeAll(["collections from", network], ["list of", account]);
 
   /** The ways besides a password that an address signs in with, or null when it has no account. */
   async #waysOf(email: string): Promise<string[] | null> {

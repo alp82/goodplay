@@ -1,23 +1,55 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Book } from "./model";
+import { ownList, useTaste } from "../taste/store";
+import { eventName, flush, read, revise, soon, storageKey, store, visible } from "./sync";
 
-export function useLibrary(store: string) {
+export function useLibrary() {
+  const { link } = useTaste();
+  const owner = link?.is === "in" ? link.account : null;
   const [failure, fail] = useState(false);
-  const [books, set] = useState<Book[]>(() => {
+  const [shelf, set] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem(store) ?? "[]");
+      return read(owner);
     } catch {
-      return [];
+      return { owner, rows: [] };
     }
   });
-  function write(next: Book[]) {
-    set(next);
-    try {
-      localStorage.setItem(store, JSON.stringify(next));
-      fail(false);
-    } catch {
-      fail(true);
+  const books = visible(shelf);
+  useEffect(() => {
+    function update() {
+      if (!ownList.current(link)) return;
+      try {
+        set(read(owner));
+      } catch {
+        fail(true);
+      }
     }
+    function follow(e: StorageEvent) {
+      if (e.key === storageKey || !e.key) update();
+    }
+    addEventListener(eventName, update);
+    addEventListener("storage", follow);
+    update();
+    if (owner) void flush();
+    return () => {
+      removeEventListener(eventName, update);
+      removeEventListener("storage", follow);
+    };
+  }, [owner, link]);
+  function write(next: Book[]) {
+    // Keep the text cursor where it was while waiting for the browser lock.
+    const optimistic = revise(shelf, books, next);
+    set(optimistic);
+    void ownList.turn(() => {
+      if (!ownList.current(link)) return;
+      try {
+        store(revise(read(owner), books, next));
+        fail(false);
+        if (owner) soon();
+      } catch {
+        fail(true);
+      }
+    });
   }
-  return { books, write, failure };
+  return { books, write, failure, shelf };
 }

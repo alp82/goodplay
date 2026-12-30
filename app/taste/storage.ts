@@ -118,6 +118,22 @@ export function keepIn(storage: Keeper, { form, link, steam = NO_STEAM }: Kept) 
   const of = signed?.account;
   if (form.games.length === 0 && Object.keys(form.traits).length === 0) storage.removeItem(FORM);
   else storage.setItem(FORM, JSON.stringify({ ...older, of }));
+  const key = catalogKey("goodplay.collections");
+  const raw = storage.getItem(key);
+  if (raw && link?.is !== "joining") {
+    try {
+      const data = JSON.parse(raw);
+      if (data.owner && data.owner !== of) {
+        const pending = link?.is === "ended" && data.owner === link.account
+          ? data.rows.filter((row: { pending?: unknown }) => row.pending) : [];
+        if (pending.length) storage.setItem(key, JSON.stringify({ owner: data.owner, rows: pending }));
+        else storage.removeItem(key);
+      } else if (of && !data.owner) storage.setItem(key, JSON.stringify({ ...data, owner: of }));
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      storage.removeItem(key);
+    }
+  }
   if (link === null) storage.removeItem(ACCOUNT);
   else storage.setItem(ACCOUNT, JSON.stringify({ ...withoutStates(link), visit: link.visit }));
   // The last one, because it is dropped when it belongs to an account that isn't there.

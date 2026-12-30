@@ -35,6 +35,7 @@ async function joinLists(tx: Transaction, from: string, into: string): Promise<v
   await tx`insert into account_lists (account_id) values (${into}) on conflict do nothing`;
   const [{ revision }] = await tx<[{ revision: number }]>`update account_lists set revision = revision + 1 where account_id = ${into} returning revision`;
   await joinSteam(tx, into, from);
+  await tx`update account_collections set account_id = ${into}, revision = revision + 1 where account_id = ${from}`;
   await tx`
     insert into account_verdicts as mine (account_id, game_id, verdict, said_at, changed_at, revision)
     select ${into}, game_id, verdict, said_at, changed_at, case when revision > 0 then ${revision}::int else 0 end from account_verdicts where account_id = ${from}

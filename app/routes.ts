@@ -29,6 +29,7 @@ export default [
   route("connect", "routes/connect.tsx"),
   route("account", "routes/account.tsx"),
   route("account/list", "routes/account-list.ts"),
+  route("account/collections", "routes/collections.ts"),
   route("account/leave", "routes/account-leave.ts"),
   route("privacy", "routes/privacy.tsx"),
   route("robots.txt", "routes/robots.ts"),

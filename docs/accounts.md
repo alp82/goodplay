@@ -156,3 +156,11 @@ npm run accounts -- restore <file>      # adds missing accounts and fails if a g
 6. Let `npm run upkeep` run every hour, or make a backup every day in another way ([upkeep.md](upkeep.md#let-it-run-by-itself)).
 
 `npm run accounts -- status` says what is still missing.
+
+## Custom lists
+
+The editor keeps ordered games, notes, tiers, a title and a design in the catalog’s browser storage. Signing in brings guest lists along. On /lists the browser fetches missing revisions. The existing account check catches up on focus, on reconnect and every twenty seconds while visible. Edits are queued locally and sent one list at a time. A browser lock protects writes across tabs. Offline devices send a base revision, merge independent changes on a conflict and retry. A deletion beats a stale edit. For conflicting edits of one field, the later edit wins.
+
+The account owns each row, including a deletion marker for 90 days. Account removal cascades, taking back everything clears the books, and joining accounts moves their lists too. Choose Edit on /lists to export all books in JSON. Account backups use IGDB identifiers, preserve order and moderation decisions, and deliberately restore lists as private. This keeps withdrawn links from returning after recovery.
+
+The request ceiling is one MB per edited book. Each account can keep up to 999 books including recent deletions, with an eight MB storage check. Neither a normal edit nor a refresh sends unchanged books.

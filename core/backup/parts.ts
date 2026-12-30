@@ -76,7 +76,7 @@ export const TABLES = {
     "computer_needs",
     "fingerprint_lists", "fingerprint_queue", "fingerprint_handouts", "fingerprint_answers",
     "planet", "planet_regions", "planet_places",
-    "accounts", "account_ways", "account_lists", "account_verdicts", "account_states", "account_leanings",
+    "accounts", "account_ways", "account_lists", "account_collections", "account_verdicts", "account_states", "account_leanings",
   ],
   /** The imports bring them. What a person decided in external_ids is in the backup too. */
   sources: [

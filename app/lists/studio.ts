@@ -6,7 +6,7 @@ import { askOnce, useAnswer } from "../taste/ask";
 import { labels as t } from "../texts/custom-lists";
 import { make, type Game, type Book, type Entry } from "./model";
 
-export type Source = { store: string; own: number[]; want: number[] };
+export type Source = { own: number[]; want: number[] };
 export type StudioState = ReturnType<typeof useStudio>;
 function useCards(book: Book, pending: number | undefined) {
   const [cards, setCards] = useState(new Map<number, Pick<Game, "id" | "name" | "coverImageId" | "releaseYear">>());
@@ -35,15 +35,15 @@ function useCards(book: Book, pending: number | undefined) {
   }, [missing, error]);
   return { cards, error, problem };
 }
-function useBooks({ store, own, want }: Source) {
+function useBooks({ own, want }: Source) {
   const nav = useNavigate(),
     location = useLocation();
   const [start] = useState(() => location.state as { add?: number; source?: string } | null);
   const [pending, setPending] = useState(start?.add);
-  const { books, write, failure } = useLibrary(store);
+  const { books, write, failure, shelf } = useLibrary();
   const [draft, setDraft] = useState(() => make("", []));
   const [active, select] = useState(() => (start?.source ? draft.key : (books[0]?.key ?? draft.key)));
-  const book = books.find((b) => b.key === active) ?? draft;
+  const book = books.find((b) => b.key === active) ?? books[0] ?? draft;
   const [created, begin] = useState(false);
   useEffect(() => {
     if (start?.source && !created) {
@@ -56,11 +56,11 @@ function useBooks({ store, own, want }: Source) {
   useEffect(() => {
     if (location.state) nav(location.pathname + location.search, { replace: true, state: null });
   }, [location, nav]);
-  return { book, books, active, write, select, setDraft, start, pending, setPending, failure };
+  return { book, books, active, write, select, setDraft, start, pending, setPending, failure, shelf };
 }
 export function useStudio(source: Source) {
   const { own, want } = source;
-  const { book, books, active, write, select, setDraft, start, pending, setPending, failure } = useBooks(source);
+  const { book, books, active, write, select, setDraft, start, pending, setPending, failure, shelf } = useBooks(source);
   const [editing, edit] = useState(!!start?.source || !books.length);
   const [plain, read] = useState(false),
     [picture, show] = useState(false);
@@ -187,5 +187,6 @@ export function useStudio(source: Source) {
     problem,
     cards,
     failure,
+    shelf,
   };
 }

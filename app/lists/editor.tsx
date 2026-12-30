@@ -6,7 +6,7 @@ import { Art } from "./art";
 export function Editor({ state }: { state: StudioState }) {
   const { book, change, own, want, open, books, input, query, search, hits, add, answer, term, games, variant } = state;
   return (
-    <aside>
+    <aside aria-label={t.edit}>
       <input
         maxLength={100}
         className="title"
@@ -62,7 +62,7 @@ export function Editor({ state }: { state: StudioState }) {
           })}
         </div>
       )}
-      <small>{t.local}</small>
+      <small>{!state.shelf.owner?t.local:state.shelf.rows.some(r=>r.pending)?t.waiting:t.saved}</small>
       <Rows state={state} />
     </aside>
   );
