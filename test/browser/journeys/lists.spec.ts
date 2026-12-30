@@ -434,6 +434,7 @@ journey("a visitor finds lists from the header and footer and starts with a desi
   await page.getByRole("button", { name: "Top list", exact: true }).click();
   const search = page.locator(".lp input[type=search]");
   await expect(search).toBeFocused();
+  await expect(page.locator(".starting aside"), "Nothing cuts off the ring around the field").toHaveCSS("overflow", "visible");
   await search.fill("keep");
   await page.locator(".hits button").first().click();
   await expect(page.locator(".premiere")).toBeVisible();

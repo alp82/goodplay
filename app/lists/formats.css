@@ -37,6 +37,8 @@
   max-width: 536px;
   margin: auto;
   max-height: none;
+  /* The ring around a field reaches over the edge. */
+  overflow: visible;
   border: none;
   padding: 0;
 }
