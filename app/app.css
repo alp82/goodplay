@@ -1885,6 +1885,7 @@ body:has(.page:not([data-lies]) .scene) {
 }
 .magazines li > a {
   position: relative;
+  color: var(--ink-2);
   text-decoration: none;
 }
 .magazines strong {
