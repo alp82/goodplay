@@ -44,7 +44,7 @@ export const sections: (owner: Said) => Section[] = both(({ mailedBy }: Said): S
   ] },
   { title: "What our server notes", text: [
     "We log time, page, success and duration. We omit your address and search terms.",
-    "We use your network address to reply and limit requests. To protect the site and accounts under article 6(1)(f) of the GDPR, we count Steam imports by network and sign-in attempts by address. The counts hide the addresses and apply for up to an hour. Import counts then expire from memory. We delete expired sign-in counts at the next sign-in or weekly cleanup.",
+    "We use your network address to reply and limit requests. To protect the site and accounts under article 6(1)(f) of the GDPR, we count Steam imports, list syncs, new links and reports by network, and sign-in attempts by address. We also count reports per link and new links per account. The counts hide the addresses and apply for up to an hour. Import counts then expire from memory. We delete expired sign-in and list counts at the next sign-in or weekly cleanup.",
   ] },
 ], ({ mailedBy }): Section[] => [
   { title: "Ohne Konto", text: [
@@ -75,7 +75,7 @@ export const sections: (owner: Said) => Section[] = both(({ mailedBy }: Said): S
   ] },
   { title: "Was unser Server notiert", text: [
     "Wir notieren Zeit, Seite, Erfolg und Dauer. Deine Adresse und deine Suchbegriffe lassen wir weg.",
-    "Deine Netzwerkadresse brauchen wir, um dir zu antworten und Anfragen zu begrenzen. Um die Seite und die Konten zu schützen (Art. 6 Abs. 1 lit. f DSGVO), zählen wir Importe von Steam je Netzwerk und Anmeldeversuche je Adresse. In den Zählern sind die Adressen unkenntlich, und sie gelten höchstens eine Stunde. Die für Importe verschwinden danach aus dem Speicher. Abgelaufene Zähler für Anmeldungen löschen wir bei der nächsten Anmeldung oder beim wöchentlichen Aufräumen.",
+    "Deine Netzwerkadresse brauchen wir, um dir zu antworten und Anfragen zu begrenzen. Um die Seite und die Konten zu schützen (Art. 6 Abs. 1 lit. f DSGVO), zählen wir Importe von Steam, Listenabgleiche, neue Links und Meldungen je Netzwerk sowie Anmeldeversuche je Adresse. Wir zählen auch Meldungen je Link und neue Links je Konto. In den Zählern sind die Adressen unkenntlich, und sie gelten höchstens eine Stunde. Die für Importe verschwinden danach aus dem Speicher. Abgelaufene Zähler für Anmeldungen und Listen löschen wir bei der nächsten Anmeldung oder beim wöchentlichen Aufräumen.",
   ] },
 ]);
 
