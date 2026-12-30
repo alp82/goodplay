@@ -1,0 +1,357 @@
+.lp {
+  padding-block: 18px 98px;
+  min-height: 92svh;
+}
+.lp button,
+.lp input,
+.lp select,
+.lp dialog {
+  font: inherit;
+  color: inherit;
+  background: var(--raise);
+  border: 0;
+  border-radius: 12px;
+  padding: 8px 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+.lp button,
+.lp select {
+  cursor: pointer;
+  font-weight: 640;
+}
+.lp button:hover,
+.lp select:hover,
+.lp [aria-pressed="true"] {
+  background: var(--line);
+}
+.lp :disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.lp :focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+  z-index: 5;
+}
+.lp .primary,
+.lp .undo {
+  background: #ffacd0;
+  color: var(--night);
+}
+.lp .primary:hover {
+  background: #ffd3e7;
+}
+.lp .icon {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+}
+.lp dialog {
+  margin: auto;
+  padding: 22px;
+  width: min(90%, 420px);
+}
+.lp dialog button {
+  display: block;
+  width: 100%;
+  margin-block: 5px;
+  background: var(--line);
+}
+.lp dialog::backdrop {
+  background: #100a17c9;
+}
+.lp img,
+.lp .blank {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3/4;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.lp .blank {
+  background: var(--raise);
+  font-size: 12px;
+  overflow: hidden;
+}
+.lp .tools,
+.lp .steps,
+.lp .lp-pages,
+.lp .sources {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.lp .tools {
+  justify-content: start;
+  color: var(--ink-2);
+}
+.lp .tools select:first-child {
+  max-width: 250px;
+}
+.lp .tools span {
+  flex: 1;
+}
+.lp .tools :is(button, select),
+.lp .steps button {
+  border-radius: 24px;
+  min-height: 40px;
+}
+
+.lp .undo,
+.lp .exit {
+  position: fixed;
+  z-index: 20;
+  bottom: max(15px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  box-shadow: 0 6px 26px #09061188;
+  border-radius: 30px;
+}
+
+
+.lp .undo {
+  bottom: 76px;
+}
+.lp .print {
+  text-align: center;
+  min-width: 0;
+  container-type: inline-size;
+}
+.lp .print h1 {
+  font-size: clamp(26px, 4cqw, 46px);
+  margin: 18px auto;
+  overflow-wrap: anywhere;
+  max-width: 950px;
+}
+.lp .print footer {
+  padding: 18px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.lp .studio[data-picture] {
+  max-width: 1060px;
+  margin: auto;
+}
+
+.lp .lp-caption {
+  overflow-wrap: anywhere;
+}
+.lp .lp-caption strong {
+  font-size: clamp(18px, 3cqw, 30px);
+  line-height: 1.13;
+  font-weight: 790;
+  letter-spacing: -0.03em;
+}
+.lp .lp-caption small {
+  margin-left: 10px;
+  color: var(--ink-2);
+}
+.lp .lp-caption p {
+  color: var(--ink-2);
+  margin-top: 5px;
+  font-size: clamp(14px, 2cqw, 18px);
+}
+
+.lp .steps {
+  margin-top: 10px;
+  gap: 14px;
+}
+.lp .steps button {
+  font-size: 23px;
+  line-height: 1;
+}
+
+.lp .plain {
+  list-style: decimal inside;
+  text-align: left;
+  max-width: 700px;
+  margin: auto;
+}
+.lp .plain li {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.lp .plain em {
+  color: var(--ink-2);
+}
+.lp .split {
+  display: grid;
+  grid-template-columns: minmax(370px, 38%) 1fr;
+  gap: 22px;
+  margin-top: 12px;
+}
+.lp aside {
+  max-height: calc(100svh - 221px);
+  overflow: auto;
+  padding: 6px;
+  scroll-padding: 8px;
+}
+.lp aside input {
+  width: 100%;
+}
+.lp aside .title {
+  font-size: 21px;
+  font-weight: 750;
+}
+.lp .sources {
+  margin: 6px 0;
+}
+.lp .sources button {
+  flex: 1;
+  font-size: 13px;
+  padding: 7px;
+}
+.lp .hits button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+  margin: 3px 0;
+}
+.lp .hits b {
+  margin-left: auto;
+}
+.lp aside img,
+.lp aside .blank {
+  width: 38px;
+  border-radius: 4px;
+}
+.lp .groups {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 8px 0;
+}
+.lp .groups div {
+  display: flex;
+  background: var(--raise);
+  border-radius: 8px;
+  align-items: center;
+  padding: 0 5px;
+}
+.lp .groups input {
+  padding: 4px;
+}
+.lp .groups [type="color"] {
+  width: 32px;
+  height: 34px;
+  flex: none;
+  cursor: pointer;
+}
+.lp aside small {
+  color: var(--ink-2);
+}
+.lp .rows li {
+  display: grid;
+  grid-template-columns: 30px 38px minmax(0, 1fr) 16% 48px 30px;
+  align-items: center;
+  font-size: 13px;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  padding-block: 6px;
+}
+.lp .rows :is(button, input, select) {
+  padding: 4px;
+  border-radius: 6px;
+  min-height: 34px;
+}
+.lp .rows strong {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.lp .rows button {
+  font-size: 18px;
+}
+.lp .grip {
+  touch-action: none;
+  cursor: grab;
+}
+.lp .target {
+  background: var(--line);
+}
+@media (max-width: 850px) {
+  .lp {
+    padding-top: 8px;
+  }
+  .lp .split {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .lp aside {
+    max-height: 43svh;
+    padding: 4px 1px;
+    border-bottom: 2px solid var(--line);
+  }
+  .lp .tools {
+    justify-content: center;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .lp .tools :is(button, select) {
+    padding: 6px 9px;
+    min-height: 36px;
+  }
+  .lp .tools select:first-child {
+    max-width: 34%;
+  }
+  .lp .tools span {
+    flex: 0 0 100%;
+    height: 0;
+  }
+  .lp .print h1 {
+    margin: 18px auto;
+  }
+  .lp .rows li {
+    grid-template-columns: 28px 34px minmax(0, 1fr) 15% 41px 30px;
+  }
+  .lp aside img {
+    width: 34px;
+  }
+}
+
+.lp .rows input[type="number"] {
+  appearance: textfield;
+}
+.lp .rows input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.lp .print .lp-caption small {
+  white-space: nowrap;
+}
+.lp .lp-caption p {
+  overflow-wrap: anywhere;
+}
+.lp .groups input[type="color"] {
+  background: transparent;
+}
+.lp .studio[data-picture] .print {
+  padding: 10px 0;
+  background: var(--night);
+}
+
+.lp .plain,
+.lp .tools,
+.lp dialog {
+  overflow-wrap: anywhere;
+}
+.lp .tools select {
+  max-width: 100%;
+}
+.lp .tools button,
+.lp .tools select {
+  color-scheme: dark;
+}
+.lp .print .plain li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 50px;
+}

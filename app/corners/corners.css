@@ -672,3 +672,11 @@
     animation: none;
   }
 }
+
+.corners .list-add {
+  right: calc(50% - var(--wide) / 2);
+  bottom: calc(var(--high) + 2 * var(--apart));
+  background: var(--plate);
+  border-radius: 50%;
+}
+.corners-open[data-both] .list-add { bottom: calc(2 * var(--high) + 3 * var(--apart)); }
