@@ -64,12 +64,17 @@ function product({ name, url }: Link, sites: URL[], platforms: string[]): Shop |
 const shopTypes = new Set([10, 11, 12, 13, 15, 16, 17, 22, 23, 24]);
 const shopNames = new Set(["Steam", "Apple", "Android", "Microsoft", "Playstation Store US", "Epic Games Store", "GOG", "Itchio", "Amazon", "Xbox Marketplace", "Xbox Game Pass Ultimate Cloud", "Amazon ADG", "Amazon Luna", "Utomik", "Kartridge"]);
 
-type Inputs = Pick<GamePage, "websites" | "stores" | "wikidataLinks"> & {
+type Inputs = Pick<GamePage, "websites" | "stores" | "wikidataLinks" | "sources"> & {
   facts: Pick<GamePage["facts"], "platforms">;
   game: Pick<GamePage["game"], "slug" | "igdbUrl" | "upcoming">;
 };
 
-export function destinations({ game, facts, websites, stores, wikidataLinks }: Inputs, device: string | null = null) {
+/** Steam often sells a game twice. The score has its pages there in the order of their reviews. */
+const mostReviewed = (sources: GamePage["sources"], shops: Shop[]) => sources
+  .flatMap(({ source, urls }) => source === "steam" ? urls.map((url) => url.replace(/\/$/, "")) : [])
+  .find((url) => shops.some((shop) => shop.url === url));
+
+export function destinations({ game, facts, websites, stores, wikidataLinks, sources }: Inputs, device: string | null = null) {
   const platforms = facts.platforms.flatMap(({ slug }) => slug ? [slug] : []);
   const sites = websites.flatMap(({ url }) => {
     const site = URL.parse(url);
@@ -86,9 +91,10 @@ export function destinations({ game, facts, websites, stores, wikidataLinks }: I
     if (host === "www.nintendo.com" && platforms.includes("switch") && ["/us/store/products/", "/games/detail/"].some((prefix) => pathname === prefix + game.slug.replace(/--\d+$/, "") + "-switch/"))
       candidates.push({ name: "Nintendo eShop · US", url: origin + pathname, platforms: ["switch"] });
   }
+  const main = mostReviewed(sources, candidates);
   // With two distinct products under one shop name the edition is ambiguous.
   const shops = [...new Map(candidates.map((shop) => [shop.url, shop])).values()]
-    .filter((shop, _, all) => !all.some((other) => other !== shop && other.name === shop.name))
+    .filter((shop, _, all) => shop.url === main || !all.some((other) => other !== shop && other.name === shop.name))
     .sort((a, b) => a.name.localeCompare(b.name, LANGUAGE));
   // An explicit choice on the previous page still takes precedence.
   const phone = /Android/.test(device ?? "") ? "android" : /iPhone|iPad|iPod/.test(device ?? "") ? "ios" : null;
