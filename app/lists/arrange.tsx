@@ -51,7 +51,7 @@ export function Board({ games, book, patch, edit, picture, shared }: Props) {
           </button>
         </div>
       )}
-      {[0, 1, 2, 3, 4, 5, -1].map((n) => {
+      {[...book.groups.keys(), -1].map((n) => {
         const group = book.groups[n],
           items = games.filter((g) => g.tier === n);
         if (!group && !items.length) return null;
@@ -59,7 +59,12 @@ export function Board({ games, book, patch, edit, picture, shared }: Props) {
         const page = Math.min(pages[n] ?? 0, Math.max(0, Math.ceil(items.length / per) - 1));
         return (
           <div className="lane" data-drop={n} key={n} style={{ color: group?.colour }}>
-            <button disabled={shared} className="letter" data-long={(group?.name.length ?? 10) > 2 || undefined} onClick={() => assign(selected, n)}>
+            <button
+              disabled={shared || picture}
+              className="letter"
+              data-long={(group?.name.length ?? 10) > 2 || undefined}
+              onClick={() => assign(selected, n)}
+            >
               {group?.name ?? t.unsorted}
             </button>
             <div>
@@ -70,6 +75,7 @@ export function Board({ games, book, patch, edit, picture, shared }: Props) {
                   <button
                     key={g.id}
                     data-flight={g.id}
+                    disabled={picture}
                     className="jacket movable"
                     aria-pressed={g.id === selected}
                     title={g.name + " " + g.note}
@@ -130,6 +136,7 @@ export function Grid({ games, book, change, picture, shared }: Props) {
           ) : (
             <button
               key={g.id}
+              disabled={picture}
               className="jacket movable"
               data-drop={offset + i}
               data-flight={g.id}

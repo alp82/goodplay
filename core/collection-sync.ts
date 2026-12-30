@@ -1,4 +1,4 @@
-import { make, type Book, type Entry } from "./lists.ts";
+import { make, MAX_TIERS, identified, type Book, type Entry } from "./lists.ts";
 import { isRecord } from "./taste/verdicts.ts";
 
 export interface Saved {
@@ -34,6 +34,17 @@ export const isKey = (s: unknown): s is string => typeof s === "string" && /^[a-
 const text = (s: unknown, max: number): s is string => typeof s === "string" && s.length <= max && !s.includes(String.fromCharCode(0)) && s.isWellFormed();
 const number = (n: unknown, max: number, min = 0): n is number => typeof n === "number" && Number.isInteger(n) && n >= min && n <= max;
 
+function readGroups(values: unknown[]) {
+  const groups: Book["groups"] = [];
+  for (const g of values) {
+    if (!isRecord(g) || !text(g.name, 24) || !text(g.colour, 7) || !/^#[0-9a-f]{6}$/i.test(g.colour)) return null;
+    const id = g.id ?? String(groups.length);
+    if (!(isKey(id) || (typeof id === "string" && /^[0-5]$/.test(id))) || groups.some((v) => v.id === id)) return null;
+    groups.push({ id, name: g.name, colour: g.colour });
+  }
+  return groups;
+}
+
 // Copy only fields belonging to the editor. In particular no account or sharing
 // information from a saved draft may become part of a public document.
 export function readBook(raw: unknown): Book | null {
@@ -43,23 +54,21 @@ export function readBook(raw: unknown): Book | null {
     !text(raw.title, 100) ||
     !number(raw.design, 4) ||
     !Array.isArray(raw.groups) ||
-    raw.groups.length !== 6 ||
+    !raw.groups.length ||
+    raw.groups.length > MAX_TIERS ||
     !Array.isArray(raw.items)
   )
     return null;
-  const groups: Book["groups"] = [],
-    items: Entry[] = [],
+  const groups = readGroups(raw.groups);
+  if (!groups) return null;
+  const items: Entry[] = [],
     ids = new Set<number>();
-  for (const g of raw.groups) {
-    if (!isRecord(g) || !text(g.name, 24) || !text(g.colour, 7) || !/^#[0-9a-f]{6}$/i.test(g.colour)) return null;
-    groups.push({ name: g.name, colour: g.colour });
-  }
   for (const v of raw.items) {
-    if (!isRecord(v) || !number(v.id, 2147483647, 1) || ids.has(v.id) || !text(v.note, 180) || !number(v.tier, 5, -1)) return null;
+    if (!isRecord(v) || !number(v.id, 2147483647, 1) || ids.has(v.id) || !text(v.note, 180) || !number(v.tier, groups.length - 1, -1)) return null;
     ids.add(v.id);
     items.push({ id: v.id, note: v.note, tier: v.tier });
   }
-  return { key: raw.key, title: raw.title, items, groups, design: raw.design };
+  return { key: raw.key, title: raw.title, items, groups, design: raw.design === 4 ? 1 : raw.design };
 }
 export function question(raw: unknown): Exchange | null {
   if (!isRecord(raw) || !text(raw.account, 200) || !number(raw.now, Number.MAX_SAFE_INTEGER) || !isRecord(raw.known)) return null;
@@ -77,6 +86,37 @@ export function question(raw: unknown): Exchange | null {
   return { ...result, edit: { key: e.key, book, revision: e.revision, changed: e.changed } };
 }
 
+function mergeTiers(base: Book, mine: Book, theirs: Book, later: boolean, take: (old: string, local: string, remote: string) => string) {
+  // Merge by stable identity. Inserting S+ must not change who is in S,
+  // even when a second device has just assigned a game to that tier.
+  const tiers = (book: Book) => new Map(book.groups.map(identified).map((g) => [g.id, g]));
+  const initial = tiers(base),
+    left = tiers(mine),
+    right = tiers(theirs);
+  const preferred = later ? left : right,
+    other = later ? right : left;
+  const added = [...preferred.keys(), ...other.keys()].filter((id) => !initial.has(id));
+  const groups: Book["groups"] = [];
+  for (const id of new Set([...added, ...initial.keys()])) {
+    const old = initial.get(id),
+      a = left.get(id),
+      b = right.get(id);
+    if (!old) {
+      const group = preferred.get(id) ?? other.get(id);
+      if (group) groups.push(group);
+    } else if (a && b) groups.push({ id, name: take(old.name, a.name, b.name), colour: take(old.colour, a.colour, b.colour) });
+  }
+  if (!groups.length) groups.push([...preferred.values()][0]!);
+  groups.length = Math.min(groups.length, MAX_TIERS);
+  return groups;
+}
+
+const tier = (book: Book, entry: Entry) => book.groups[entry.tier]?.id ?? String(entry.tier);
+
+function pickAdded(a: Entry | undefined, b: Entry | undefined, later: boolean) {
+  return later ? (a ?? b) : (b ?? a);
+}
+
 // Three-way merge after a version mismatch. A removal beats a stale edit.
 // A concurrent note never cancels a reorder or a tier change.
 export function rebase(base: Book | null, mine: Book | null, theirs: Book | null, later = true): Book | null {
@@ -85,7 +125,10 @@ export function rebase(base: Book | null, mine: Book | null, theirs: Book | null
   if (!base) {
     if (!mine || !theirs) return mine ?? theirs;
     const common = new Set(theirs.items.map((g) => g.id));
-    const neutral = make("", mine.items.filter((g) => common.has(g.id)).map((g) => g.id));
+    const neutral = make(
+      "",
+      mine.items.filter((g) => common.has(g.id)).map((g) => g.id),
+    );
     base = { ...neutral, key: mine.key };
   }
   if (JSON.stringify(base) === JSON.stringify(theirs)) return mine;
@@ -102,19 +145,17 @@ export function rebase(base: Book | null, mine: Book | null, theirs: Book | null
       .join();
   const first = take(order(base), order(mine), order(theirs)) === order(mine) && order(mine) !== order(base) ? mine : theirs;
   const ids = new Set([...first.items, ...(first === mine ? theirs : mine).items].map((g) => g.id));
+  const groups = mergeTiers(base, mine, theirs, later, take);
+  const index = (id: string) => groups.findIndex((g) => g.id === id);
   const items: Entry[] = [];
   for (const id of ids) {
     const was = before.get(id),
       a = local.get(id),
       b = remote.get(id);
     if (!was) {
-      const added = later ? (a ?? b) : (b ?? a);
-      if (added) items.push(added);
-    } else if (a && b) items.push({ id, tier: take(was.tier, a.tier, b.tier), note: take(was.note, a.note, b.note) });
+      const added = pickAdded(a, b, later);
+      if (added) items.push({ ...added, tier: index(tier(added === a ? mine : theirs, added)) });
+    } else if (a && b) items.push({ id, tier: index(take(tier(base, was), tier(mine, a), tier(theirs, b))), note: take(was.note, a.note, b.note) });
   }
-  const groups = base.groups.map(({ name, colour }, i) => ({
-    name: take(name, mine.groups[i]!.name, theirs.groups[i]!.name),
-    colour: take(colour, mine.groups[i]!.colour, theirs.groups[i]!.colour),
-  }));
   return { key: mine.key, title: take(base.title, mine.title, theirs.title), design: take(base.design, mine.design, theirs.design), groups, items };
 }

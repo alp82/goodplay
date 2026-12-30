@@ -1,6 +1,6 @@
 import { data, Link } from "react-router";
 import { useState, useRef } from "react";
-import {post} from "../lists/ask";
+import { post } from "../lists/ask";
 import { publicList } from "../../core/accounts/index.ts";
 import { sql } from "../database.server";
 import { inOwnTitles } from "../titles.server";
@@ -26,7 +26,7 @@ function Report({ token }: { token: string }) {
   async function send() {
     set("busy");
     try {
-      const r = await post({token},"/report-list");
+      const r = await post({ token }, "/report-list");
       set(r.ok ? "sent" : "failed");
     } catch {
       set("failed");
@@ -63,7 +63,7 @@ export default function Shared({ loaderData: { book, cards }, params }: Route.Co
       <div className="studio visitor">
         <div className="tools">
           <button aria-pressed={plain} onClick={() => set(!plain)}>
-            {plain ? t.names[book.design] : t.plain}
+            {plain ? (t.names[book.design] ?? t.names[1]) : t.plain}
           </button>
           <span />
           <Link to="/lists" state={{ source: "copy", copy: book }}>

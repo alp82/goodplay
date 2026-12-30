@@ -9,7 +9,7 @@ journey("changing design preserves order, tiers and notes", ["lists"], async ({ 
   await page.locator(".rows input[placeholder]").first().fill("On Saturday");
   await page.locator(".rows select").first().selectOption("0");
   const choose = page.getByLabel("Design", { exact: true });
-  for (const [index, name] of ["rankboard", "tiles", "premiere", "dial", "binary"].entries()) {
+  for (const [index, name] of ["rankboard", "tiles", "premiere", "dial"].entries()) {
     await choose.selectOption(String(index));
     await expect(page.locator("." + name)).toBeVisible();
   }
@@ -200,4 +200,58 @@ journey("a lost first save reply cannot wipe edits on the phone", ["lists", "sig
   await expect(page.locator(".lp h1")).toHaveText("Weekend");
   await page.getByRole("button", { name: "Plain list" }).click();
   await expect(page.locator(".plain")).toContainText("On the phone");
+});
+
+journey("tiers, rank changes, previewing a drag and returning from a picture", ["lists"], async ({ page }) => {
+  await open(page, "/lists");
+  const search = page.locator(".lp input[type=search]");
+  for (const name of ["keep", "skerry"]) {
+    await search.fill(name);
+    await page.locator(".hits button").first().click();
+  }
+  await search.clear();
+  const view = page.getByLabel("Design", { exact: true });
+  await expect(view.locator("option")).toHaveText(["Tier board", "Top list", "Cover grid", "Horizon"]);
+  const rows = page.locator(".rows li");
+  const original = await rows.first().locator("strong").innerText();
+  await rows.first().locator("select").selectOption("0");
+  await expect(view).toHaveValue("0");
+  await page.locator(".groups summary").click();
+  await page.getByRole("button", { name: /Add tier/ }).click();
+  await expect(page.locator(".letter").first()).toHaveText("S+");
+  await expect(rows.first().locator("select")).toHaveValue("1");
+  await page.getByRole("button", { name: "Remove Tier S", exact: true }).click();
+  await expect(rows.first().locator("select")).toHaveValue("-1");
+  await page.locator(".lp .undo").click();
+  await expect(rows.first().locator("select")).toHaveValue("1");
+  await page.locator(".groups summary").click();
+  const field = rows.first().getByRole("spinbutton");
+  await field.fill("2");
+  await field.press("Enter");
+  await expect(view).toHaveValue("2");
+  await expect(page.locator(".ranks button")).toHaveText(["#2", "#1"]);
+  await page.locator(".stage .primary").click();
+  await expect(page.locator(".stage > b")).toHaveText("1");
+  await page.getByRole("button", { name: "Picture", exact: true }).click();
+  await expect(view).toBeVisible();
+  await expect(page.locator(".print footer")).toHaveText("goodplay.gg");
+  await page.locator(".tools").getByRole("button", { name: "Back", exact: true }).click();
+  await view.selectOption("1");
+  const grip = rows.last().locator(".grip");
+  await grip.scrollIntoViewIfNeeded();
+  await grip.hover();
+  await page.mouse.down();
+  const first = (await rows.first().boundingBox())!;
+  await page.mouse.move(first.x + 10, first.y + 24, { steps: 5 });
+  await expect(rows.first().locator("strong")).toHaveText(original);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(rows.last().locator("strong")).toHaveText(original);
+  await grip.hover();
+  await page.mouse.down();
+  await page.mouse.move(first.x + 10, first.y + 28, { steps: 5 });
+  await page.mouse.up();
+  await expect(rows.first().locator("strong")).toHaveText(original);
+  await rows.first().locator(".grip").press("ArrowDown");
+  await expect(rows.last().locator("strong")).toHaveText(original);
 });

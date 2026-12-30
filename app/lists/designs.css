@@ -147,74 +147,157 @@
 .lp .lp-pages {
   margin-top: 12px;
 }
+
+.lp .premiere {
+  --accent: #ffacd0;
+}
+.lp .premiere[data-first] {
+  --accent: #ffdb8f;
+}
 .lp .stage {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr min(28%, 31svh) 1fr;
   align-items: center;
-  justify-content: center;
-  gap: 4cqw;
+  gap: 5cqw;
   text-align: left;
-  margin: clamp(30px, 5svh, 66px) auto 30px;
-  perspective: 1300px;
+  margin: clamp(24px, 5svh, 64px) auto clamp(35px, 7svh, 75px);
+  max-width: 1100px;
 }
 .lp .stage > b {
-  font-size: min(24cqw, 36svh);
+  font-size: min(23cqw, 31svh);
   font-weight: 900;
   line-height: 1;
-  color: #ffacd0;
-  letter-spacing: -0.06em;
-  font-stretch: 80%;
-  text-shadow:
-    -2px 3px var(--night),
-    -4px 5px #ffacd080;
+  text-align: right;
+  color: var(--accent);
+  letter-spacing: -0.055em;
+  font-stretch: 94%;
+}
+.lp .stage > b[data-digits="2"] {
+  font-size: min(18cqw, 25svh);
 }
 .lp .stage > b[data-digits="3"] {
-  font-size: min(17cqw, 26svh);
+  font-size: min(13cqw, 18svh);
 }
-.lp .stage > div {
-  width: 26%;
+.lp .stage > b:is([data-digits="4"], [data-digits="5"]) {
+  font-size: min(8cqw, 11svh);
 }
 .lp .stage .lp-caption strong {
   display: block;
-  font-size: clamp(24px, 4cqw, 54px);
-  line-height: 1.02;
+  font-size: clamp(24px, 3.8cqw, 48px);
+  line-height: 1.04;
+  text-wrap: balance;
 }
 .lp .stage .lp-caption small {
-  margin: 0;
+  display: block;
+  margin: 10px 0;
 }
 .lp .stage .primary {
-  margin-top: 24px;
+  margin-top: 16px;
+}
+.lp .reveal-cover {
+  position: relative;
+}
+.lp .reveal-cover > span {
+  position: absolute;
+  inset: 0;
+  rotate: 6deg;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: 5%;
+  box-shadow: 0 12px 25px #09050f88;
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+  font-size: 4cqw;
+  font-weight: 800;
 }
 .lp .stage .tear {
-  width: min(28%, 38svh);
-  rotate: -4deg;
+  width: 100%;
+  rotate: -3deg;
   touch-action: pan-y;
-  box-shadow: 0 18px 45px #09050fcc;
+  background: none;
   cursor: grab;
+}
+.lp .tear > span {
+  display: block;
+  border-radius: inherit;
+  box-shadow: 0 18px 36px #09050faa;
+}
+.lp .premiere[data-first] .tear {
+  rotate: 0deg;
+  outline: 3px solid var(--accent);
+  outline-offset: 6px;
+}
+.lp .premiere button:disabled {
+  opacity: 1;
+  cursor: default;
 }
 .lp .ranks {
   display: flex;
-  gap: 6px;
-  margin: 10px auto;
+  gap: clamp(4px, 1cqw, 12px);
+  margin: 14px auto 18px;
   justify-content: center;
 }
 .lp .ranks button {
-  width: min(10.5cqw, 7.3svh);
+  position: relative;
+  width: min(11cqw, 8svh);
   padding: 0;
   aspect-ratio: 3/4;
-  border-radius: 6px;
-  font-size: clamp(11px, 2.7cqw, 16px);
+  border-radius: 7px;
+  font-size: clamp(10px, 2.65cqw, 17px);
   color: var(--ink-2);
+  border: 1px solid var(--line);
 }
 .lp .ranks button[aria-pressed="true"] {
-  outline: 2px solid #ffacd0;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
-  translate: 0 -6px;
+  translate: 0 -7px;
+}
+.lp .ranks button :not(span) + span,
+.lp .ranks button .blank + span {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  translate: -50% 0;
+  background: var(--night);
+  color: var(--ink);
+  border-radius: 20px;
+  padding: 1px 5px;
+  font-size: 0.85em;
 }
 .lp .print input[type="range"] {
   width: min(72%, 360px);
-  accent-color: #ffacd0;
+  accent-color: var(--accent);
   cursor: grab;
   padding: 0;
+}
+@container (max-width:620px) {
+  .lp .stage {
+    grid-template-columns: 40% 46%;
+    text-align: center;
+    row-gap: 26px;
+    margin: 32px 0 24px;
+  }
+  .lp .stage > b {
+    font-size: 34cqw;
+    text-align: center;
+  }
+  .lp .stage > b[data-digits="2"] {
+    font-size: 28cqw;
+  }
+  .lp .stage > b[data-digits="3"] {
+    font-size: 20cqw;
+  }
+  .lp .stage > b:is([data-digits="4"], [data-digits="5"]) {
+    font-size: 12cqw;
+  }
+  .lp .stage > div:last-child {
+    grid-column: 1/-1;
+    width: 100cqw;
+  }
+  .lp .stage .primary {
+    margin-top: 5px;
+  }
 }
 .lp .sky {
   position: relative;
@@ -246,71 +329,6 @@
   width: 24%;
   outline: none;
 }
-.lp .roundline {
-  color: #ffacd0;
-  font-weight: 730;
-}
-.lp .duel {
-  display: flex;
-  justify-content: center;
-  align-items: start;
-  gap: 8cqw;
-  margin: 24px auto;
-}
-.lp .duel button {
-  position: relative;
-  width: min(38cqw, 30svh);
-  padding: 0;
-  background: transparent;
-}
-.lp .challenger {
-  rotate: -6deg;
-  box-shadow: 0 14px 30px #100a18aa;
-  border-radius: 5%;
-  margin-bottom: 22px;
-}
-.lp .duel button + button .challenger {
-  rotate: 6deg;
-}
-.lp .duel button:hover .challenger {
-  rotate: 0deg;
-  scale: 1.04;
-}
-.lp .duel strong {
-  font-size: clamp(16px, 2.5cqw, 26px);
-  line-height: 1.1;
-  display: block;
-}
-.lp .versus {
-  position: absolute;
-  left: calc(100% + 4cqw);
-  top: 40%;
-  translate: -50% -50%;
-  font-size: 6cqw;
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: -0.09em;
-  color: #ffacd0;
-  z-index: 3;
-}
-.lp .waiting {
-  display: flex;
-  justify-content: center;
-  margin: 15px auto;
-}
-.lp .waiting span {
-  width: min(8cqw, 7svh);
-  rotate: -5deg;
-  border-radius: 7%;
-  box-shadow: -5px 0 10px #0e0a13a3;
-}
-.lp .waiting span + span {
-  margin-left: -1.3%;
-}
-.lp .waiting span[data-won] {
-  translate: 0 -8px;
-  outline: 2px solid #ffacd0;
-}
 @container (max-width:600px) {
   .lp .print h1 {
     margin: 12px auto 18px;
@@ -329,40 +347,9 @@
   .lp .rankboard {
     --size: clamp(38px, 11cqw, 48px);
   }
-  .lp .stage {
-    flex-wrap: wrap;
-    text-align: center;
-    gap: 6%;
-    margin: 36px 0 18px;
-  }
-  .lp .stage > b {
-    font-size: 34cqw;
-  }
-  .lp .stage > b[data-digits="3"] {
-    font-size: 24cqw;
-  }
-  .lp .stage .tear {
-    width: 46%;
-  }
-  .lp .stage > div {
-    width: 100%;
-    margin-top: 24px;
-  }
-  .lp .stage .primary {
-    margin-top: 12px;
-  }
-  .lp .duel {
-    margin: 45px auto 24px;
-    gap: 12cqw;
-  }
-  .lp .versus {
-    left: calc(100% + 6cqw);
-    font-size: 12cqw;
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .lp .print .jacket,
-  .lp .challenger {
+  .lp .print .jacket {
     transition:
       scale 0.18s var(--ease-out),
       rotate 0.25s var(--ease-out),
@@ -372,23 +359,26 @@
   .lp .print .tear:active {
     transition: none;
   }
-  .lp .stage .tear {
-    animation: unfold 0.44s var(--ease-out);
+  .lp .stage .tear > span {
+    animation: unfold 0.52s var(--ease-out);
   }
   .lp .stage > b,
-  .lp .challenger,
-  .lp .waiting span,
   .lp .tiles,
   .lp .lane {
     animation: land-list 0.36s var(--ease-out) backwards;
   }
-  .lp .duel button + button .challenger {
-    animation-delay: 60ms;
+  .lp .ranks button {
+    transition:
+      translate 0.35s var(--ease-out),
+      background 0.25s;
   }
   @keyframes unfold {
     from {
-      transform: rotateY(-86deg) translateZ(65px);
+      transform: perspective(900px) translateX(13%) rotateY(-72deg) rotate(9deg);
       opacity: 0.2;
+    }
+    65% {
+      transform: perspective(900px) translateX(-1%) rotateY(5deg) rotate(-2deg);
     }
   }
   @keyframes land-list {
@@ -412,33 +402,10 @@
 .lp .dial .satellite {
   width: 26%;
 }
-.lp .stage > b {
-  letter-spacing: -0.025em;
-  font-stretch: 94%;
-  font-size: min(21cqw, 30svh);
-  text-shadow: none;
-}
-.lp .stage .tear {
-  width: min(28%, 34svh);
-}
-.lp .duel button {
-  width: min(38cqw, 27svh);
-}
-.lp .duel strong {
-  max-width: 100%;
-  text-wrap: balance;
-  font-size: clamp(16px, 2.4cqw, 23px);
-}
 .lp .steps button.primary {
   font-size: 16px;
 }
 @container (max-width:600px) {
-  .lp .stage > b {
-    font-size: 31cqw;
-  }
-  .lp .stage .tear {
-    width: 46%;
-  }
   .lp .dial .sky {
     aspect-ratio: 1.25;
     margin: 30px auto 42px;
@@ -453,10 +420,6 @@
   opacity: 1;
   cursor: default;
   touch-action: auto;
-}
-.lp .stage > b[data-digits="4"],
-.lp .stage > b[data-digits="5"] {
-  font-size: 12cqw;
 }
 .lp .lp-pages {
   flex-wrap: wrap;
@@ -476,8 +439,7 @@
   flex-shrink: 0;
 }
 .lp .stage > div,
-.lp .tools,
-.lp .duel strong {
+.lp .tools {
   min-width: 0;
   overflow-wrap: anywhere;
 }

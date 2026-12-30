@@ -101,8 +101,7 @@
   min-height: 40px;
 }
 
-.lp .undo,
-.lp .exit {
+.lp .undo {
   position: fixed;
   z-index: 20;
   bottom: max(15px, env(safe-area-inset-bottom));
@@ -133,9 +132,20 @@
   font-weight: 700;
   color: var(--ink-2);
 }
-.lp .studio[data-picture] {
+.lp [data-picture] .tools {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  background: var(--night);
+  padding-block: 6px;
+}
+.lp [data-picture] .print {
   max-width: 1060px;
   margin: auto;
+}
+.lp .print footer {
+  font-size: 18px;
+  letter-spacing: -0.03em;
 }
 
 .lp .lp-caption {
@@ -181,21 +191,28 @@
 }
 .lp .split {
   display: grid;
-  grid-template-columns: minmax(370px, 38%) 1fr;
+  grid-template-columns: minmax(390px, 39%) 1fr;
   gap: 22px;
   margin-top: 12px;
 }
 .lp aside {
   max-height: calc(100svh - 221px);
   overflow: auto;
-  padding: 6px;
-  scroll-padding: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  scroll-padding: 12px;
+  scrollbar-width: thin;
+  --controls: 60px 48px 30px;
+  --gap: 7px;
+  --thumb: 43px;
 }
 .lp aside input {
   width: 100%;
 }
 .lp aside .title {
-  font-size: 21px;
+  font-size: 23px;
+  margin-bottom: 8px;
   font-weight: 750;
 }
 .lp .sources {
@@ -219,63 +236,155 @@
 }
 .lp aside img,
 .lp aside .blank {
-  width: 38px;
+  width: var(--thumb);
   border-radius: 4px;
 }
+
 .lp .groups {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  margin: 8px 0;
+  margin: 10px 0;
+  font-size: 14px;
+}
+.lp .groups summary {
+  font-weight: 690;
+  cursor: pointer;
+  padding: 7px;
+}
+.lp .groups summary span {
+  color: var(--ink-2);
+  margin-left: 5px;
 }
 .lp .groups div {
   display: flex;
-  background: var(--raise);
-  border-radius: 8px;
   align-items: center;
-  padding: 0 5px;
+  margin-top: 5px;
+  gap: 6px;
 }
-.lp .groups input {
-  padding: 4px;
+.lp .groups > button {
+  width: 100%;
+  margin-block: 4px;
 }
 .lp .groups [type="color"] {
-  width: 32px;
-  height: 34px;
   flex: none;
+  width: 44px;
+  height: 40px;
+  padding: 2px;
   cursor: pointer;
+}
+.lp .status {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 15px 3px 4px;
+  font-size: 14px;
 }
 .lp aside small {
   color: var(--ink-2);
 }
-.lp .rows li {
+.lp .rows {
+  position: relative;
+}
+.lp .rows li,
+.lp .columns {
   display: grid;
-  grid-template-columns: 30px 38px minmax(0, 1fr) 16% 48px 30px;
+  grid-template-columns: 26px var(--thumb) minmax(0, 1fr) var(--controls);
   align-items: center;
-  font-size: 13px;
-  gap: 4px;
-  border-bottom: 1px solid var(--line);
-  padding-block: 6px;
+  gap: var(--gap);
+}
+.lp .columns {
+  font-size: 12px;
+  color: var(--ink-2);
+  text-align: center;
+  padding-bottom: 4px;
+}
+.lp .columns span:first-child {
+  grid-column: 4;
+}
+.lp .rows li {
+  font-size: 14px;
+  padding-block: 8px;
+  border-top: 1px solid var(--line);
 }
 .lp .rows :is(button, input, select) {
   padding: 4px;
-  border-radius: 6px;
-  min-height: 34px;
+  border-radius: 8px;
+  min-height: 36px;
+  text-align: center;
 }
 .lp .rows strong {
   display: block;
   white-space: nowrap;
-  text-overflow: ellipsis;
   overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.55;
 }
-.lp .rows button {
-  font-size: 18px;
+.lp .rows div input {
+  text-align: left;
+  font-size: 13px;
+  color: var(--ink-2);
+  padding: 3px 0;
+  background: none;
+  min-height: 28px;
 }
-.lp .grip {
+.lp .rows div input:is(:focus, :hover) {
+  background: var(--raise);
+  color: var(--ink);
+}
+.lp aside input::placeholder {
+  color: var(--ink-2);
+  opacity: 0.85;
+}
+.lp .rows button,
+.lp .groups div button {
+  font-size: 20px;
+  background: none;
+  color: var(--ink-2);
+}
+.lp .rows button:hover,
+.lp .groups div button:hover {
+  background: var(--raise);
+  color: var(--ink);
+}
+.lp .rows select {
+  font-weight: 800;
+  text-overflow: ellipsis;
+  color-scheme: dark;
+}
+.lp .rows option {
+  background: var(--night);
+  color: var(--ink);
+}
+.lp .rows .grip {
   touch-action: none;
   cursor: grab;
+  height: 100%;
 }
-.lp .target {
-  background: var(--line);
+.lp .grip::before {
+  content: "";
+  display: block;
+  width: 4px;
+  height: 4px;
+  margin: auto;
+  translate: -3px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow:
+    6px 0,
+    0 -6px,
+    6px -6px,
+    0 6px,
+    6px 6px;
+}
+.lp .rows .target {
+  position: relative;
+  background: var(--raise);
+  box-shadow: 0 6px 20px #08030f70;
+  outline: 2px solid #ffacd0;
+  border-radius: 10px;
+  z-index: 5;
+}
+.lp .rows:has(.target) {
+  cursor: grabbing;
+  user-select: none;
 }
 @media (max-width: 850px) {
   .lp {
@@ -287,9 +396,14 @@
     gap: 0;
   }
   .lp aside {
-    max-height: 43svh;
-    padding: 4px 1px;
-    border-bottom: 2px solid var(--line);
+    max-height: 49svh;
+    padding: 6px 3px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    --gap: 4px;
+    --thumb: 34px;
+    --controls: 49px 40px 25px;
   }
   .lp .tools {
     justify-content: center;
@@ -311,10 +425,13 @@
     margin: 18px auto;
   }
   .lp .rows li {
-    grid-template-columns: 28px 34px minmax(0, 1fr) 15% 41px 30px;
+    font-size: 13px;
   }
-  .lp aside img {
-    width: 34px;
+  .lp .rows select {
+    padding-inline: 1px;
+  }
+  .lp .rows input[type="number"] {
+    padding-inline: 0;
   }
 }
 

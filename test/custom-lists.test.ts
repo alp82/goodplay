@@ -152,3 +152,33 @@ test("taking everything back withdraws the link, even when an older device comes
   await sql`delete from account_collections where account_id=${owner}`;
   expect((await exchange(sql, owner, { ...q, known: { [book.key]: stale.revision } }))!.gone[book.key]).toBe(stale.revision);
 });
+
+test("tier insertion and deletion keep assignments through a simultaneous note and rename", () => {
+  const base = make("Friday", [1, 2, 3]);
+  base.items.forEach((g, i) => (g.tier = i));
+  const mine = structuredClone(base);
+  mine.groups.splice(1, 1);
+  mine.groups.unshift({ id: crypto.randomUUID(), name: "S+", colour: "#ffe677" });
+  mine.items[0]!.tier = 1;
+  mine.items[1]!.tier = -1;
+  const other = structuredClone(base);
+  other.groups[0]!.name = "Best";
+  other.items[1]!.note = "Keep me";
+  other.items[2]!.tier = 0;
+  expect(readBook(mine)).toEqual(mine);
+  expect(readBook({ ...mine, groups: [...mine.groups, mine.groups[0]] })).toBeNull();
+  expect(readBook({ ...mine, groups: mine.groups.slice(0, 1) })).toBeNull();
+  for (const result of [rebase(base, mine, other), rebase(base, other, mine)]) {
+    expect(result!.groups.map((g) => g.name)).toEqual(["S+", "Best", "B", "C", "D", "F"]);
+    expect(result!.items.map((g) => g.tier)).toEqual([1, -1, 1]);
+    expect(result!.items[1]!.note).toBe("Keep me");
+  }
+});
+
+test("an older list opens in Cover grid and keeps its notes, assignments and labels", () => {
+  const base = make("Before", [4, 1]);
+  base.items[0]!.note = "Again";
+  base.items[1]!.tier = 1;
+  const legacy = { ...base, design: 4, groups: base.groups.map(({ name, colour }) => ({ name, colour })) };
+  expect(readBook(legacy)).toEqual(base);
+});

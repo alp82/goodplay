@@ -1,3 +1,4 @@
+import { identified, MAX_TIERS, type Tier } from "../../core/lists.ts";
 import { useEffect, useState, useRef } from "react";
 import { useLibrary } from "./library";
 import { useLocation, useNavigate } from "react-router";
@@ -58,7 +59,8 @@ function useBooks({ own, want }: Source) {
   return { book, books, active, write, select, setDraft, start, failure, shelf };
 }
 function useHistory({ book, books, write, select, setDraft }: ReturnType<typeof useBooks>, edit: (on: boolean) => void) {
-  type Removed = { key: string; item: Entry; at: number } | { book: Book; at: number };
+  type Removed =
+    { key: string; group: Tier; at: number; members: number[] } | { key: string; item: Entry; at: number; groupId?: string } | { book: Book; at: number };
   const [history, record] = useState<Removed[]>([]);
   function remember(v: Removed) {
     record([...history.slice(-49), v]);
@@ -75,9 +77,19 @@ function useHistory({ book, books, write, select, setDraft }: ReturnType<typeof 
     } else {
       write(
         books.map((b) => {
-          if (b.key !== last.key || b.items.some((g) => g.id === last.item.id)) return b;
+          if (b.key !== last.key) return b;
+          if ("group" in last) {
+            if (b.groups.length >= MAX_TIERS) return b;
+            const groups = b.groups.map(identified);
+            const at = Math.min(last.at, groups.length);
+            groups.splice(at, 0, identified(last.group, at));
+            const members = new Set(last.members);
+            const items = b.items.map((g) => ({ ...g, tier: g.tier === -1 && members.has(g.id) ? at : g.tier >= at ? g.tier + 1 : g.tier }));
+            return { ...b, groups, items };
+          }
+          if (b.items.some((g) => g.id === last.item.id)) return b;
           const items = b.items.slice();
-          items.splice(last.at, 0, last.item);
+          items.splice(last.at, 0, { ...last.item, tier: b.groups.map(identified).findIndex((g) => g.id === last.groupId) });
           return { ...b, items };
         }),
       );
@@ -110,6 +122,27 @@ function useFind() {
 
   return { input, search, term, query, answer, hits };
 }
+function useOrder(book: Book, cards: ReturnType<typeof useCards>["cards"], change: (p: Partial<Book>) => void) {
+  const [drag, preview] = useState<{ key: string; id: number; to: number } | null>(null);
+  const count = book.items.length;
+  function reordered(id: number, to: number) {
+    const from = book.items.findIndex((g) => g.id === id);
+    if (from < 0 || from === to || to < 0 || to >= count) return book.items;
+    const items = book.items.slice();
+    items.splice(to, 0, items.splice(from, 1)[0]!);
+    return items;
+  }
+  const [focus, reveal] = useState<{ key: string; to: number }>();
+  const visible = drag?.key === book.key ? reordered(drag.id, drag.to) : book.items;
+  const games = visible.map((item) => ({ ...(cards.get(item.id) ?? { name: "…", coverImageId: null, releaseYear: null }), ...item }));
+  function move(id: number, to: number, byPosition = false) {
+    const items = reordered(id, to);
+    if (byPosition) reveal({ key: book.key, to });
+    if (byPosition || items !== book.items) change({ items, ...(byPosition ? { design: 2 } : {}) });
+  }
+
+  return { games, count, move, drag, preview, revealPosition: focus?.key === book.key ? focus.to : undefined, reset: () => reveal(undefined) };
+}
 export function useStudio(source: Source) {
   const library = useBooks(source);
   const { book, books, active, write, select, start, failure, shelf } = library;
@@ -126,13 +159,14 @@ export function useStudio(source: Source) {
     write(books.includes(book) ? books.map((b) => (b === book ? next : b)) : [...books, next]);
   }
   function patch(id: number, p: Partial<Entry>) {
-    change({ items: book.items.map((g) => (g.id === id ? { ...g, ...p } : g)) });
+    change({ ...(p.tier !== undefined ? { design: 0 } : {}), items: book.items.map((g) => (g.id === id ? { ...g, ...p } : g)) });
   }
   function open(i: number, newBook?: Book) {
     const all = newBook ? [...books, newBook] : books.slice();
     const b = all[i]!;
     write(all);
     select(b.key);
+    show(false);
     search("");
     read(false);
 
@@ -144,34 +178,25 @@ export function useStudio(source: Source) {
     input.current?.focus();
     input.current?.select();
   }
-  const variant = book.design;
+  const variant = book.design === 4 ? 1 : book.design;
+  const order = useOrder(book, cards, change);
   function choose(n: number) {
+    order.reset();
     change({ design: n });
     read(false);
   }
-  const games = book.items.map((item) => ({ ...(cards.get(item.id) ?? { name: "…", coverImageId: null, releaseYear: null }), ...item }));
-  const count = games.length;
-  function move(from: number, to: number) {
-    if (from === to || to < 0 || to >= count) return;
-    const items = book.items.slice();
-    items.splice(to, 0, items.splice(from, 1)[0]!);
-    change({ items });
-  }
-
   return {
     ...source,
     ...find,
     open,
     add,
-    move,
+    ...order,
     book,
     books,
     active,
     variant,
-    count,
     change,
     patch,
-    games,
     ...history,
     editing,
     edit,
