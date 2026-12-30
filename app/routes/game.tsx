@@ -15,6 +15,7 @@ import { entryOf, SOURCES } from "../../core/sources.ts";
 import { RECENT_DAYS } from "../../core/steam/extras.ts";
 import { WayBack, WayRound } from "../back/way";
 import { Cover, coverArt } from "../components/cover";
+import { again } from "../components/again.ts";
 import { Awards } from "../components/awards";
 import { Critics } from "../components/critics";
 import { OwnFeel } from "../components/feel/own-feel";
@@ -53,7 +54,8 @@ import "../feel.css";
 
 const ownRegion = (region: ReturnType<typeof planet.regionOf>) => region && { name: region.name === null ? null : regionName(region.name) };
 
-const GameVideos = lazy(() => import("../components/game-videos"));
+/** Nobody misses them so much that the page may fail with them. */
+const GameVideos = lazy(() => again(() => import("../components/game-videos"))().catch(() => ({ default: () => null })));
 
 export async function loader({ params, url, request, context }: Route.LoaderArgs) {
   const side = readSide(url.searchParams);
@@ -102,6 +104,8 @@ export default function Game({ loaderData }: Route.ComponentProps) {
 const landed = new Set<number>();
 
 function Page({ videos, game, sources, critics, awards, ways, offered, reader, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, areas, why, region }: Route.ComponentProps["loaderData"]) {
+  // Always the same piece. When the page draws anew before the script of the videos is there, React would take them away and bring them back.
+  const film = useMemo(() => videos.length > 0 && <Suspense fallback={null}><GameVideos clips={videos} art={game.scene?.imageId} cover={game.coverImageId} /></Suspense>, [videos, game]);
   const editions = folded.filter((entry) => entry.kind === "edition");
   const addons = folded.filter((entry) => entry.kind === "addon");
   const [isNew] = useState(() => !landed.has(game.id));
@@ -165,7 +169,7 @@ function Page({ videos, game, sources, critics, awards, ways, offered, reader, f
         </header>
         {region && <Piece game={game} region={region} on="desk" />}
 
-        {videos.length > 0 && <Suspense fallback={null}><GameVideos clips={videos} art={game.scene?.imageId} cover={game.coverImageId} /></Suspense>}
+        {film}
         <div className="game-about" data-later="">
           {summary && (
             <section aria-labelledby="about-heading">
