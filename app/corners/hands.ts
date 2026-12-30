@@ -76,7 +76,7 @@ function signTouched(x: number, y: number, target: EventTarget | null): HTMLElem
   return nearest(closed, x, y, asFinger);
 }
 
-/** A sign may still come up or grow below a press that began beside it. It lets that through to the cover, or the click would belong to neither. It ends with the next move and not with the press, because the click comes after that. */
+/** A sign may still come up or grow below a press that began beside it. It lets that through to the cover, or the click would belong to neither. It ends with the next move or key and not with the press, because the click comes after that. */
 const goesThrough = (does: boolean) => document.documentElement.toggleAttribute("data-press-through", does);
 
 function down(event: PointerEvent): void {
@@ -212,7 +212,10 @@ export function hearHands(): () => void {
   // A sign that was pressed doesn't take the focus, or nobody would know whether somebody stands in it.
   addEventListener("mousedown", (event) => (eatsClick || pressed?.on) && event.preventDefault(), first);
   addEventListener("keydown", key, { signal });
-  addEventListener("keydown", () => (isByKeys = true), first);
+  addEventListener("keydown", () => {
+    isByKeys = true;
+    goesThrough(false);
+  }, first);
   addEventListener("pointerover", point, { signal });
   addEventListener("pointermove", (event) => {
     // A slow page can come up under a mouse that lies on a cover already. Nothing tells of that again, so the first move does.

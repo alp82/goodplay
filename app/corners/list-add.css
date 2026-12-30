@@ -1,7 +1,36 @@
+/* It stands above the first sign, and never in the middle: a press there means the game. */
 .corners .list-add {
-  right: calc(50% - var(--wide) / 2);
-  bottom: calc(var(--high) + 2 * var(--apart));
+  left: var(--apart);
+  bottom: calc(var(--apart) + var(--lines-below, 1) * var(--high) + 5px);
   background: var(--plate);
-  border-radius: 50%;
+  border-radius: calc(min(var(--s), var(--high)) / 2);
 }
-.corners-open[data-both] .list-add { bottom: calc(2 * var(--high) + 3 * var(--apart)); }
+.corners-open:not([data-both]) .corners-word[data-at="left"] {
+  left: calc(var(--apart) + var(--wide) + 5px);
+}
+/* A small cover has no room for the word beside it. */
+@container cover (max-width: 149px) {
+  .corners-open:not([data-both]) .corners-word[data-at="left"] {
+    left: var(--apart);
+    bottom: calc(var(--apart) + (var(--lines-below, 1) + 1) * var(--high) + 10px);
+  }
+}
+/* Where both rows stand there, it goes on with the shorter one. */
+.corners-open[data-both] .list-add {
+  left: calc(var(--apart) + 3 * var(--wide) + 6px);
+  bottom: calc(var(--apart) + var(--lines-below, 1) * var(--high) + 6px);
+}
+/* The four signs in two lines leave room beside them. */
+@container cover (max-width: 123px) {
+  .corners-open[data-both]:not([data-by="finger"], [data-five]) .list-add {
+    left: calc(var(--apart) + 2 * var(--wide) + 6px);
+    bottom: var(--apart);
+  }
+}
+/* Below a finger both rows are as wide as the window allows. */
+.corners-open[data-by="finger"] .list-add {
+  right: var(--apart);
+  left: auto;
+  bottom: calc(var(--apart) + 2 * var(--high) + 12px);
+  translate: var(--by, 0) var(--down, 0);
+}

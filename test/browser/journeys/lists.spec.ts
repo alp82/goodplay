@@ -66,6 +66,38 @@ journey("a cover starts a list with that game", ["charts", "lists"], async ({ pa
   await expect(page.locator(".lp .rows li")).toContainText(name);
 });
 
+journey("the plus leaves the middle of every cover to the game, and no word lies on it", ["charts", "lists"], async ({ page }) => {
+  for (const width of [1440, 1024]) {
+    await page.setViewportSize({ width, height: 962 });
+    await open(page, "/top-games");
+    const covers = page.locator("[data-game]:has(> .corners) > a.tile");
+    const sizes = await covers.evaluateAll((all) => all.map((tile) => Math.round(tile.parentElement!.querySelector(".corners")!.clientWidth)));
+    for (const size of [...new Set(sizes)].slice(0, 4)) {
+      const cover = covers.nth(sizes.indexOf(size)).locator("..").locator("> .corners");
+      await cover.scrollIntoViewIfNeeded();
+      const { x, y, width: wide, height } = (await cover.boundingBox())!;
+      await page.mouse.move(x + wide / 2, y + height / 2, { steps: 3 });
+      const add = cover.locator(".list-add");
+      await expect(add).toBeVisible();
+      await still(page);
+      expect(await page.evaluate(([left, top]) => document.elementFromPoint(left!, top!)?.closest(".own-sign")?.className ?? null, [x + wide / 2, y + height / 2]), `${size} wide`).toBeNull();
+      const plus = (await add.boundingBox())!;
+      for (const at of ["left", "right"]) {
+        const sign = (await cover.locator(`.corners-row[data-at=${at}] .own-sign:not([data-shut])`).first().boundingBox())!;
+        await page.mouse.move(sign.x + sign.width / 2, sign.y + sign.height / 2, { steps: 3 });
+        await still(page);
+        for (const part of await cover.locator(".corners-word, .corners-row:not([data-at=right]), .corners-row[data-open]").all()) {
+          const box = (await part.boundingBox())!;
+          const isApart = box.x >= plus.x + plus.width || box.x + box.width <= plus.x || box.y >= plus.y + plus.height || box.y + box.height <= plus.y;
+          expect(isApart, `${size} wide, the ${at} corner: ${await part.getAttribute("class")}`).toBe(true);
+        }
+      }
+      await page.mouse.move(2, 2);
+      await expect(add).toHaveCount(0);
+    }
+  }
+});
+
 test.describe("adding from Your games", () => {
   test.use({ said: { loved: [1, 10, 12] } });
 

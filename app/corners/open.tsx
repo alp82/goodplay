@@ -58,7 +58,7 @@ function useRoom(isFinger: boolean) {
       open.querySelector<HTMLElement>(".own-sign")?.focus({ preventScroll: true });
     }
     // They still come out of their corner, so a rectangle would say how small they are at the start of that.
-    const rows = [...open.querySelectorAll<HTMLElement>(".corners-row")];
+    const rows = [...open.querySelectorAll<HTMLElement>(".corners-row, .list-add")];
     const { left = 0, bottom = 0 } = open.parentElement?.getBoundingClientRect() ?? {};
     const menu = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
     open.style.setProperty("--by", `${Math.max(EDGE - left - Math.min(...rows.map((row) => row.offsetLeft)), 0)}px`);
