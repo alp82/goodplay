@@ -315,6 +315,7 @@ On its own page, right below its name and in front of its wide picture: up to fo
 
 [Atlas](../app/atlas/inside.tsx) belongs to one game. Its cover stands on its scene, surrounded by the signs of its areas. On a phone the cover sits above two columns of signs. “Tonight” has its own place below them for such things as how long a sitting takes and when one can save. No other game comes into this view.
 
+- **The map stands in the middle below the game’s name.** The cover, signs and “Tonight” grow together while there is room on both sides. Inside an area the columns stand together in the middle between the title and the signs below. When they need more room, reading starts at the top.
 - **Leave out empty places.** With only a few traits the signs and words grow. Without a safe word there is no way in. When there are details but none is strong enough for the short description, only the way in stands there.
 - **The sign leads into its area.** Groups follow the dotted path, in reading order. Small details follow the main ones in lighter type. A word opens a note about how common it is among games with a known answer. A heart and a cross mean the same as in the short description. The fit above leads to those very words.
 - **Each area remembers where somebody stopped.** The signs below, a sideways swipe and the arrow keys change areas. Escape closes the detail, then the area, then Atlas. Closing it or going back returns to the same word and place on the game page. A shared link ending in `#atlas` opens the map.

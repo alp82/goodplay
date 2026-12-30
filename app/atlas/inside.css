@@ -148,23 +148,28 @@ dialog.gp-deep {
 .gp-map {
   position: relative;
   flex: none;
-  margin: auto auto calc(var(--foot) / 2);
-  width: min(1240px, 96vw);
+  margin: auto;
+  width: min(1840px, 96vw);
   height: var(--height);
   min-height: 500px;
-  max-height: 940px;
+  max-height: min(1480px, 100vw);
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6%;
 }
-.gp-anchor,
+/* The cover and Tonight share the middle. The paths and their buttons
+   use the same coordinates on either side, however large the map grows. */
 .gp-trails,
-.gp-map .gp-island,
-.gp-tonight {
+.gp-map .gp-island {
   position: absolute;
 }
 .gp-anchor {
-  top: 48%;
-  left: 50%;
-  translate: -50% -50%;
-  width: min(24%, 37vh);
+  position: relative;
+  flex: none;
+  width: min(28%, 42cqh);
   perspective: 900px;
 }
 .gp-anchor h2 {
@@ -230,8 +235,7 @@ dialog.gp-deep {
   display: flex;
   align-items: center;
   flex-direction: column;
-  translate: -50% -50%;
-  width: 26%;
+  width: 24%;
   animation: gp-rise 0.37s var(--ease-out) both;
   animation-delay: calc(24ms * var(--i));
   transition: scale 0.2s;
@@ -241,8 +245,11 @@ dialog.gp-deep {
 .gp-tonight:hover {
   scale: 1.09;
 }
+.gp-island {
+  translate: -50% -50%;
+}
 .gp-island canvas {
-  height: clamp(62px, 11vh, 116px);
+  height: 13cqh;
   width: 80%;
   transition: translate 0.24s;
 }
@@ -251,7 +258,7 @@ dialog.gp-deep {
 }
 .gp-island b,
 .gp-tonight b {
-  font-size: clamp(23px, 2.4vw, 36px);
+  font-size: max(23px, min(2.65cqw, 5.5cqh));
   letter-spacing: -0.055em;
   line-height: 1;
   color: color-mix(in srgb, var(--tone) 81%, white);
@@ -264,21 +271,21 @@ dialog.gp-deep {
 .gp-tonight span {
   margin-top: 7px;
   line-height: 1.2;
-  font-size: clamp(15px, 1.35vw, 21px);
+  font-size: max(15px, min(1.45cqw, 3.2cqh));
   font-weight: 550;
   text-wrap: balance;
 }
 .gp-tonight {
-  left: 50%;
-  top: 89%;
-  width: 32%;
+  position: relative;
+  flex: none;
+  width: 30%;
 }
 .gp-tonight canvas {
-  height: clamp(40px, 7vh, 72px);
-  width: 100px;
+  height: 8cqh;
+  width: 12cqh;
 }
 .gp-tonight b {
-  font-size: 24px;
+  font-size: max(22px, min(1.9cqw, 4.2cqh));
 }
 .gp-tonight span {
   font-variant-numeric: tabular-nums;
@@ -328,9 +335,11 @@ dialog.gp-deep {
   }
   .gp-map {
     display: grid;
+    gap: 0;
     grid-template-columns: 1fr 1fr;
     align-content: space-evenly;
     justify-items: center;
+    align-items: stretch;
     min-height: 510px;
     max-height: 850px;
   }
@@ -407,7 +416,8 @@ dialog.gp-deep {
   .gp-map .gp-island:nth-last-child(2):nth-child(odd) {
     grid-column: 1/3;
   }
-  .gp-map .gp-island:focus-visible {
+  .gp-map .gp-island:is(:focus-visible, :hover),
+  .gp-map .gp-tonight:hover {
     scale: 1;
     outline-offset: 0;
   }
@@ -510,6 +520,8 @@ dialog.gp-deep {
   position: relative;
   min-height: 0;
   flex: 1;
+  display: flex;
+  flex-direction: column;
   overflow: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
@@ -529,10 +541,10 @@ dialog.gp-deep {
   display: flex;
   gap: clamp(28px, 4vw, 80px);
   box-sizing: border-box;
-  width: min(94vw, 1480px);
+  width: min(94vw, 1720px);
   align-items: flex-start;
   justify-content: center;
-  min-height: 100%;
+  flex: none;
   margin: auto;
   padding: 26px 0 34px;
   translate: var(--pull, 0) 0;
@@ -547,9 +559,8 @@ dialog.gp-deep {
 .gp-column {
   flex: 1 1 0;
   min-width: 0;
-  margin-block: 0;
   --sign: clamp(63px, 5.2vw, 90px);
-  --gap: clamp(22px, 3.8vh, 40px);
+  --gap: clamp(22px, 3.8vh, 60px);
 }
 .gp-chapter {
   display: grid;
@@ -604,7 +615,7 @@ dialog.gp-deep {
 .gp-chapter h3 {
   overflow-wrap: anywhere;
   margin: 0 0 6px;
-  font-size: clamp(21px, 1.72vw, 32px);
+  font-size: clamp(21px, 1.72vw, 36px);
   line-height: 1.05;
   font-weight: 760;
   letter-spacing: -0.045em;
@@ -942,10 +953,6 @@ dialog.gp-deep {
   margin: 0;
 }
 /* A small area gets one column and larger signs. */
-.gp-spread[data-brief] .gp-column,
-.gp-spread[data-columns="1"] .gp-column {
-  margin-block: auto;
-}
 .gp-spread[data-brief] {
   max-width: min(100%, 760px);
   --big: clamp(100px, 10.5vw, 166px);
@@ -1005,10 +1012,10 @@ dialog.gp-deep {
     gap: clamp(12px, 0.95vw, 18px);
   }
   .gp-chapter p {
-    font-size: clamp(16px, 1.33vw, 24px);
+    font-size: clamp(16px, 1.33vw, 27px);
   }
   .gp-chapter .gp-minor {
-    font-size: clamp(15px, 1.15vw, 20px);
+    font-size: clamp(15px, 1.15vw, 23px);
   }
   .gp-chapter button.gp-word {
     padding-block: 2px;
@@ -1049,7 +1056,7 @@ dialog.gp-deep {
     left: 75% !important;
   }
   .gp-map[data-count="1"] .gp-anchor {
-    left: 34%;
+    left: -16%;
   }
   .gp-map[data-count="1"] .gp-trails {
     display: none;

@@ -191,6 +191,40 @@ journey("a word opens its own detail in Atlas and Escape retraces the steps", ["
   expect(asked).toEqual(["/feel/atlas/1"]);
 });
 
+for (const [width, height] of [[1978, 2037], [2560, 1440]] as const) {
+  journey(`Atlas centers the map and its open area at ${width} by ${height}`, ["game"], async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, "/game/1-ashfall-keep#atlas");
+    const dialog = page.getByRole("dialog");
+    const action = dialog.getByRole("button", { name: /^Action/ });
+    await expect(action).toBeVisible();
+
+    // Measure the cover and the buttons, including Tonight. The map itself can have empty space.
+    const map = await dialog.evaluate((el) => {
+      const header = el.querySelector("header")!.getBoundingClientRect();
+      const bounds = [...el.querySelectorAll(".gp-anchor, [data-visit]")].map((node) => node.getBoundingClientRect());
+      const top = Math.min(...bounds.map((box) => box.top)) - header.bottom;
+      const bottom = el.getBoundingClientRect().bottom - Math.max(...bounds.map((box) => box.bottom));
+      return { top, bottom, cover: bounds[0]!.width };
+    });
+    expect(Math.min(map.top, map.bottom), "No part of the map is cut off").toBeGreaterThan(0);
+    // A translated label may add a line on one side.
+    expect(Math.abs(map.top - map.bottom), "There is as much room above the map as below it").toBeLessThan(45);
+    expect(map.cover, "The cover grows with the shorter side").toBeGreaterThan(Math.min(width, height) / 5);
+
+    await action.press("Enter");
+    const area = dialog.getByRole("region", { name: "Action" });
+    const space = await area.evaluate((el) => {
+      const view = el.getBoundingClientRect();
+      const columns = [...el.querySelectorAll(".gp-column")].map((node) => node.getBoundingClientRect());
+      return { top: Math.min(...columns.map((box) => box.top)) - view.top, bottom: view.bottom - Math.max(...columns.map((box) => box.bottom)) };
+    });
+    expect(Math.min(space.top, space.bottom)).toBeGreaterThan(0);
+    expect(Math.abs(space.top - space.bottom), "The columns stand together in the middle").toBeLessThan(10);
+  });
+}
+
 journey("Atlas keeps a place in each area and one step in the history of the game", ["game"], async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const game = "/game/1-ashfall-keep?side=critics";
