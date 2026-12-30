@@ -1,3 +1,4 @@
+import { fullLink } from "./sync";
 import { identified, MAX_TIERS, type Tier } from "../../core/lists.ts";
 import { useEffect, useState, useRef } from "react";
 import { useLibrary } from "./library";
@@ -58,7 +59,7 @@ function useBooks({ own, want }: Source) {
   }, [location, nav]);
   return { book, books, active, write, select, setDraft, start, failure, shelf };
 }
-function useHistory({ book, books, write, select, setDraft }: ReturnType<typeof useBooks>, edit: (on: boolean) => void) {
+function useHistory({ book, books, write, select, setDraft, shelf }: ReturnType<typeof useBooks>, edit: (on: boolean) => void) {
   type Removed =
     { key: string; group: Tier; at: number; members: number[] } | { key: string; item: Entry; at: number; groupId?: string } | { book: Book; at: number };
   const [history, record] = useState<Removed[]>([]);
@@ -68,6 +69,10 @@ function useHistory({ book, books, write, select, setDraft }: ReturnType<typeof 
   function undo() {
     const last = history.at(-1);
     if (!last) return;
+    if ("item" in last && fullLink(shelf.rows.find((r) => r.key === last.key))) {
+      select(last.key);
+      return;
+    }
     record(history.slice(0, -1));
     if ("book" in last) {
       const next = books.slice();
@@ -173,7 +178,9 @@ export function useStudio(source: Source) {
     edit(!!newBook && !newBook.items.length);
     window.scrollTo(0, 0);
   }
+  const full = fullLink(shelf.rows.find((r) => r.key === book.key));
   function add(id: number) {
+    if (full) return;
     if (!book.items.some((g) => g.id === id)) change({ items: [...book.items, { id, note: "", tier: -1 }] });
     input.current?.focus();
     input.current?.select();
@@ -189,6 +196,7 @@ export function useStudio(source: Source) {
     ...source,
     ...find,
     open,
+    full,
     add,
     ...order,
     book,

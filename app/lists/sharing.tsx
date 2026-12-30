@@ -50,6 +50,7 @@ export function Sharing({ state }: { state: StudioState }) {
         ) : (
           <>
             <p>{s.warning}</p>
+            {state.full && <p>{t.full}</p>}
             {token && (
               <>
                 <input aria-label={s.live} value={url} readOnly onFocus={(e) => e.target.select()} />

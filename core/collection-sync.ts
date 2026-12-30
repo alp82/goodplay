@@ -21,7 +21,7 @@ export interface Exchange {
   known: Record<string, number>;
   edit?: Edit;
 }
-export type Refusal = "missing" | "space" | "count" | "size" | "invalid";
+export type Refusal = "linked" | "missing" | "space" | "count" | "size" | "invalid";
 export interface Result {
   more?: boolean;
   refused?: Refusal;

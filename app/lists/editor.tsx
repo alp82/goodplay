@@ -45,7 +45,7 @@ export function Editor({ state }: { state: StudioState }) {
       {query.trim().length >= 2 && (
         <div className="hits">
           {hits.map((g) => (
-            <button key={g.id} disabled={games.some((x) => x.id === g.id)} onClick={() => add(g.id)}>
+            <button key={g.id} disabled={state.full || games.some((x) => x.id === g.id)} onClick={() => add(g.id)}>
               <Art g={g} />
               {g.name} · {g.releaseYear} <b>+</b>
             </button>

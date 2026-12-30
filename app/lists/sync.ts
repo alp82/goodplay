@@ -1,6 +1,6 @@
 import { post } from "./ask";
 import { rebase, type Edit, type Saved, type Result, type Refusal } from "../../core/collection-sync.ts";
-import type { Book } from "../../core/lists.ts";
+import { SHARED_GAMES, type Book } from "../../core/lists.ts";
 import { catalogKey } from "../taste/catalog.ts";
 import { ownList } from "../taste/store.ts";
 import type { Link } from "../taste/storage.ts";
@@ -19,7 +19,15 @@ const notify = () => window.dispatchEvent(new Event(eventName));
 export function read(owner: string | null): Shelf {
   const data = JSON.parse(localStorage.getItem(storageKey) ?? "null") as Shelf | null;
   if (!data || (data.owner !== null && data.owner !== owner)) return { owner, rows: [] };
-  return { owner, rows: data.rows };
+  return { owner, rows: data.rows.map(protect) };
+}
+export const fullLink = (row?: Saved) => !!row?.link && (row.book?.items.length ?? 0) >= SHARED_GAMES;
+
+// Concurrent additions can be legal on each device but too many together.
+// Keep both edits in the draft and leave the published revision untouched.
+function protect(row: Local): Local {
+  if (row.pending && row.link && row.book && row.book.items.length > SHARED_GAMES) return { ...row, refused: "linked" };
+  return row;
 }
 export const visible = (s: Shelf) => s.rows.flatMap((row) => (row.book ? [row.book] : []));
 export function store(data: Shelf) {
@@ -48,8 +56,9 @@ export function revise(data: Shelf, before: Book[], after: Book[]) {
       all.delete(key);
       continue;
     }
+    if (old && fresh && fullLink(row) && old.items.length >= SHARED_GAMES && fresh.items.length > old.items.length) continue;
     const book = old ? rebase(old, fresh, row.book) : fresh;
-    all.set(key, dirty(row, book));
+    all.set(key, protect(dirty(row, book)));
   }
   return { ...data, rows: [...all.values()] };
 }
@@ -74,7 +83,7 @@ function receive(data: Shelf, sent: Local | undefined, result: Result) {
     }
     const base = accepted ? sent.book : mine.base === "creating" ? local.book : mine.base;
     const book = !local.book || !saved.book ? null : rebase(base, local.book, saved.book, mine.at + result.now - Date.now() >= saved.changed);
-    rows.set(saved.key, JSON.stringify(book) === JSON.stringify(saved.book) ? saved : { ...saved, book, pending: { ...mine, base: saved.book } });
+    rows.set(saved.key, JSON.stringify(book) === JSON.stringify(saved.book) ? saved : protect({ ...saved, book, pending: { ...mine, base: saved.book } }));
   }
   return { ...data, rows: [...rows.values()] };
 }

@@ -1,3 +1,4 @@
+import { make } from "../../../core/lists.ts";
 import { anyMailbox, holdBack, signIn, expect, journey, open, still, test } from "../support/test.ts";
 
 journey("changing design preserves order, tiers and notes", ["lists"], async ({ page }) => {
@@ -257,4 +258,60 @@ journey("tiers, rank changes, previewing a drag and returning from a picture", [
   await expect(rows.first().locator("strong")).toHaveText(original);
   await rows.first().locator(".grip").press("ArrowDown");
   await expect(rows.last().locator("strong")).toHaveText(original);
+});
+
+journey("an active link prevents another addition and holds Undo until there is room", ["lists", "sign-in"], async ({ page }) => {
+  await open(page, "/sign-in");
+  await signIn(page, anyMailbox());
+
+  const book = make(
+    "Full",
+    Array.from({ length: 1000 }, (_, i) => 100000 + i),
+  );
+  const other = { ...make("Private", []), items: [...book.items, { id: 200000, tier: -1, note: "" }] };
+  let revision = 1;
+  let largest = 0;
+  await page.route("**/account/collections", async (route) => {
+    const { edit, known } = route.request().postDataJSON();
+    if (edit) {
+      largest = Math.max(largest, edit.book.items.length);
+      book.items = edit.book.items;
+      revision++;
+    }
+    const rows = [book, other]
+      .map((b) => ({
+        book: b,
+        revision: b === book ? revision : 1,
+        link: b === book ? "a".repeat(48) : null,
+        key: b.key,
+        blocked: false,
+        changed: Date.now(),
+      }))
+      .filter((r) => r.revision !== known[r.key]);
+    await route.fulfill({ json: { rows, accepted: true, gone: {}, now: Date.now() } });
+  });
+  await open(page, "/lists");
+  const warning = "Turn the link off before adding more";
+  await expect(page.locator(".studio > output")).toContainText(warning);
+  await page.getByRole("button", { name: "Link active" }).click();
+  await expect(page.getByRole("dialog")).toContainText(warning);
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  if (!(await page.locator(".lp aside").isVisible())) await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const search = page.locator(".lp input[type=search]");
+  await search.fill("keep");
+  await expect(page.locator(".hits button").first()).toBeDisabled();
+  await search.press("Enter");
+  await search.clear();
+  await page.locator(".rows li").first().locator("button").last().click();
+  await search.fill("keep");
+  await page.locator(".hits button").first().click();
+  await page.locator(".lp .undo").click();
+  await expect(page.locator(".lp .undo")).toBeVisible();
+  await expect(page.locator(".lp .status strong")).toHaveText("1000 games");
+  await expect(page.locator(".lp .status small")).toHaveText("Saved in your account");
+  expect(largest).toBe(1000);
+  await page.getByLabel("My lists", { exact: true }).selectOption("1");
+  await expect(page.locator(".studio > output")).toHaveCount(0);
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Lists of up to 1,000 games can be shared.");
 });

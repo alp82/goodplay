@@ -249,3 +249,20 @@ test("two devices adding the same new game combine the tier and note independent
   const b = { ...base, items: [...base.items, { id: 2, tier: -1, note: "Late" }] };
   for (const later of [true, false]) expect(rebase(base, a, b, later)!.items[1]).toEqual({ id: 2, tier: 2, note: "Late" });
 });
+
+test("two tabs on the same origin hold their combined oversized edit and can trim it", async () => {
+  const base = long(999);
+  await save(base);
+  await publish(sql, account, base.key, 1);
+  await flush();
+  const link = read(account).rows[0]!.link!;
+  const add = (id: number) => ({ ...base, items: [...base.items, { id, tier: -1, note: "" }] });
+  edit(add(1000));
+  store(revise(read(account), [base], [add(1001)]));
+  expect(visible(read(account))[0]!.items).toHaveLength(1001);
+  expect(await flush()).toBe(false);
+  expect((await publicList(sql, link))?.book.items).toHaveLength(999);
+  edit(add(1001));
+  expect(await flush()).toBe(true);
+  expect((await publicList(sql, link))?.book.items).toHaveLength(1000);
+});

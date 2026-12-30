@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { retry } from "../lists/sync";
 import { refusal } from "../texts/list-refusal";
-import { SHARED_GAMES } from "../../core/lists.ts";
 import { Sharing } from "../lists/sharing";
 import { PageHead } from "../components/page-head";
 import { useTaste, ownerOf, useIsHere } from "../taste/store";
@@ -132,10 +131,10 @@ function Studio(props: Source) {
       <Controls state={state} /> {failure && <p role="alert">{t.failed}</p>}
       {owner && row?.refused && !picture && (
         <p role="alert">
-          {refusal.here}. {refusal[row.refused]} <button onClick={() => void retry(owner, book.key)}>{t.retry}</button>
+          {refusal.here}. {refusal[row.refused]} {row.refused !== "linked" && <button onClick={() => void retry(owner, book.key)}>{t.retry}</button>}
         </p>
       )}
-      {!picture && book.items.length > SHARED_GAMES && <output>{t.tooMany}</output>}
+      {!picture && state.full && row?.refused !== "linked" && <output>{t.full}</output>}
       {error && (
         <button onClick={() => problem(false)}>
           {t.error} · {t.retry}

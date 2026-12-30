@@ -1,10 +1,10 @@
-import { SHARED_GAMES } from "../../core/lists.ts";
 import { both } from "../../core/language.ts";
 export const labels = both(
   {
     site: "goodplay.gg",
     lists: "My lists",
-    tooMany: `Saving more than ${SHARED_GAMES} games turns the link off.`,
+    tooMany: "Lists of up to 1,000 games can be shared.",
+    full: "1,000 games. Turn the link off before adding more.",
     new: "New list",
     manage: "Manage lists",
     title: "List title",
@@ -57,7 +57,8 @@ export const labels = both(
   {
     site: "goodplay.gg",
     lists: "Meine Listen",
-    tooMany: `Speicherst du mehr als ${SHARED_GAMES} Spiele, wird der Link abgeschaltet.`,
+    tooMany: "Du kannst Listen mit bis zu 1.000 Spielen teilen.",
+    full: "1.000 Spiele. Schalte den Link ab, bevor du weitere hinzufügst.",
     new: "Neue Liste",
     manage: "Listen verwalten",
     title: "Listenname",
