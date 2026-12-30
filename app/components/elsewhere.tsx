@@ -1,5 +1,5 @@
 import "./shops.css";
-import { Fragment, useState } from "react";
+import { Fragment, useState, useSyncExternalStore } from "react";
 import { useLocation } from "react-router";
 import { fromOf } from "../back/from.ts";
 import { useComputer } from "../computer/store.ts";
@@ -12,7 +12,9 @@ type Places = ReturnType<typeof destinations>;
 export function Shops({ shops, message }: Pick<Places, "shops" | "message">) {
   const [open, toggle] = useState(false);
   const { state } = useLocation();
-  const chosen = new URLSearchParams(fromOf(state)?.path.split("?")[1]).getAll("platform");
+  // A reload restores the previous page only in the browser, after the server markup.
+  const path = useSyncExternalStore(() => () => {}, () => fromOf(state)?.path, () => undefined);
+  const chosen = new URLSearchParams(path?.split("?")[1]).getAll("platform");
   const computer = useComputer();
   if (!chosen.length && computer) chosen.push("win");
   const matches = (shop: Places["shops"][number]) => Number(shop.platforms.some((slug) => chosen.includes(slug)));
