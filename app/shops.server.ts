@@ -69,7 +69,7 @@ type Inputs = Pick<GamePage, "websites" | "stores" | "wikidataLinks"> & {
   game: Pick<GamePage["game"], "slug" | "igdbUrl" | "upcoming">;
 };
 
-export function destinations({ game, facts, websites, stores, wikidataLinks }: Inputs) {
+export function destinations({ game, facts, websites, stores, wikidataLinks }: Inputs, device: string | null = null) {
   const platforms = facts.platforms.flatMap(({ slug }) => slug ? [slug] : []);
   const sites = websites.flatMap(({ url }) => {
     const site = URL.parse(url);
@@ -90,6 +90,9 @@ export function destinations({ game, facts, websites, stores, wikidataLinks }: I
   const shops = [...new Map(candidates.map((shop) => [shop.url, shop])).values()]
     .filter((shop, _, all) => !all.some((other) => other !== shop && other.name === shop.name))
     .sort((a, b) => a.name.localeCompare(b.name, LANGUAGE));
+  // An explicit choice on the previous page still takes precedence.
+  const phone = /Android/.test(device ?? "") ? "android" : /iPhone|iPad|iPod/.test(device ?? "") ? "ios" : null;
+  if (phone) shops.sort((a, b) => Number(b.platforms.includes(phone)) - Number(a.platforms.includes(phone)));
   const links = [
     ...(game.igdbUrl ? [{ name: igdbSource, url: game.igdbUrl }] : []),
     ...stores.filter(({ name }) => !shopNames.has(name)),

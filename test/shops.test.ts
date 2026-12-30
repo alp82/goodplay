@@ -24,7 +24,7 @@ test("omit ambiguous products, uncorroborated ids, wrong hosts and unverified St
   const stores = [steam, { ...steam, url: steam.url + "1" }, xbox, { ...steam, url: "https://store.steampowered.com.example/app/1" }];
   const result = destinations({ ...page, websites, stores });
   expect(result.shops).toEqual([]);
-  expect(result.message).toMatch(/don’t know/);
+  expect(result.message).toMatch(/No known shop/);
   expect(destinations({ ...page, websites }).shops).toEqual([]);
 });
 
@@ -45,4 +45,16 @@ test("matching mobile paths alone cannot identify the app", () => {
   expect(destinations({ ...page, websites, stores: [other] }).shops).toEqual([]);
   const stores = [{ name: "Android", url: url + "&referrer=other" }];
   expect(destinations({ ...page, websites, stores }).shops.map((shop) => shop.url)).toEqual([url]);
+});
+
+test("the mobile store leads on a matching phone, alphabetical order otherwise", () => {
+  const apple = { name: "Apple", url: "https://apps.apple.com/us/app/monument-valley/id728293409" };
+  const android = { name: "Android", url: "https://play.google.com/store/apps/details?id=com.ustwo.monumentvalley" };
+  const stores = [android, apple];
+  const websites = stores.map(({ url, name }, index) => ({ url, type: name, type_id: index === 0 ? 12 : 10 }));
+  const facts = { platforms: [{ name: "iOS", slug: "ios" }, { name: "Android", slug: "android" }] };
+  const data = { ...page, facts, stores, websites };
+  expect(destinations(data, "Android").shops[0]?.name).toBe("Google Play");
+  expect(destinations(data, "iPhone").shops[0]?.name).toContain("App Store");
+  expect(destinations(data).shops[0]?.name).toContain("App Store");
 });

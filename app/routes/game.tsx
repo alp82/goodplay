@@ -72,11 +72,11 @@ export async function loader({ params, url, request, context }: Route.LoaderArgs
   const [areas, why, inGerman] = await Promise.all([ownAreas(sql, game.id), alike(sql, game.id, similar.map((other) => other.id)), LANGUAGE === "de" ? germanTextOf(sql, game.id) : null]);
   const { websites, stores, wikidataLinks, ...page } = shown;
   const platforms = listed(shown.facts.platforms.map(({ name }) => shortPlatform(name)));
-  return { ...page, ...destinations(shown), platforms, game: LANGUAGE === "de" ? { ...game, inGerman } : game, areas, why, region: ownRegion(planet.regionOf(game.id)), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
+  return { ...page, ...destinations(shown, request.headers.get("user-agent")), platforms, game: LANGUAGE === "de" ? { ...game, inGerman } : game, areas, similar: similar.map((other) => ({ ...other, reason: why[other.id] ? whyAlike(why[other.id]!) : shortReason(other.reason) })), region: ownRegion(planet.regionOf(game.id)), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
 }
 
 /** The page names the reader's own language and age rating, so nobody else may be sent the same copy. */
-export const headers = () => ({ vary: "Accept-Language" });
+export const headers = () => ({ vary: "Accept-Language, User-Agent" });
 
 /** Another side changes how big the covers hang, and the browser knows that by itself. */
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
@@ -96,7 +96,7 @@ export default function Game({ loaderData }: Route.ComponentProps) {
 /** Games whose score has landed since the page was loaded. Coming back to one is no news. */
 const landed = new Set<number>();
 
-function Page({ game, sources, critics, awards, ways, offered, reader, facts, releases, platforms, shops, message, elsewhere, folded, versions, mods, similar, areas, why, region }: Route.ComponentProps["loaderData"]) {
+function Page({ game, sources, critics, awards, ways, offered, reader, facts, releases, platforms, shops, message, elsewhere, folded, versions, mods, similar, areas, region }: Route.ComponentProps["loaderData"]) {
   const ofKind = (kind: string) => folded.filter((entry) => entry.kind === kind);
   const [isNew] = useState(() => !landed.has(game.id));
   useEffect(() => void landed.add(game.id), [game.id]);
@@ -184,7 +184,7 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
           {similar.length > 0 ? (
             <>
               <SideSwitch />
-              <Wall games={hung} forBoth={forBoth} noteLines={3} note={(other) => (why[other.id] ? whyAlike(why[other.id]!) : shortReason(other.reason))} />
+              <Wall games={hung} forBoth={forBoth} noteLines={3} note={(other) => other.reason} />
             </>
           ) : (
             <p>{say.nothingSimilar}</p>

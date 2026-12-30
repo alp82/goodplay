@@ -10,3 +10,32 @@
   color: var(--ink);
   text-underline-offset: 4px;
 }
+.game-words .elsewhere button {
+  display: none;
+}
+@media (max-width: 760px) {
+  .game-words .elsewhere {
+    margin-top: 6px;
+    gap: 0 8px;
+    font-size: .875rem;
+  }
+  .game-words .elsewhere a, .game-words .elsewhere button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .game-words .elsewhere button {
+    padding: 0 12px;
+    border-radius: 22px;
+    background: #ffffff1f;
+    color: var(--ink);
+    font-weight: 680;
+    cursor: pointer;
+  }
+  .game-words .elsewhere > span:has(+ a) { display: none; }
+  .game-words .elsewhere button[aria-expanded="false"] ~ a { display: none; }
+  .game-words .elsewhere button[aria-expanded="true"] + a { flex-basis: 100%; }
+}
