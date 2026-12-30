@@ -22,7 +22,7 @@ export function Tiers({ state }: { state: StudioState }) {
     if (groups[to] && groups[to]?.id !== id) apply(reorder(id, to));
   }
   const visible = drag ? reorder(drag.id, drag.to) : groups;
-  const { rows, begin, handlers, active } = useDrag(book.key, visible.map((g) => g.id).join(), drag, preview, move);
+  const { rows, begin, handlers, active } = useDrag({ key: book.key, order: visible.map((g) => g.id).join(), drag, preview, move });
   function add() {
     if (groups.length >= MAX_TIERS) return;
     const defaults = ["S+", "F−", "SS", "SSS"];

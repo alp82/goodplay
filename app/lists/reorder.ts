@@ -45,15 +45,16 @@ export interface Drag<T> {
   id: T;
   to: number;
 }
-export function useDrag<T>(
-  key: string,
-  order: string,
-  drag: Drag<T> | null,
-  preview: React.Dispatch<React.SetStateAction<Drag<T> | null>>,
-  move: (id: T, to: number) => void,
-  paginate?: React.Dispatch<React.SetStateAction<number>>,
-  count = 0,
-) {
+interface DragOptions<T> {
+  key: string;
+  order: string;
+  drag: Drag<T> | null;
+  preview: React.Dispatch<React.SetStateAction<Drag<T> | null>>;
+  move: (id: T, to: number) => void;
+  paginate?: React.Dispatch<React.SetStateAction<number>>;
+  count?: number;
+}
+export function useDrag<T>({ key, order, drag, preview, move, paginate, count = 0 }: DragOptions<T>) {
   const rows = useRows(order);
   const pointer = useRef({ id: 0, y: 0, anchor: 0 });
   const dragging = drag?.key === key;

@@ -69,7 +69,15 @@ function Rows({ state }: { state: StudioState }) {
   const [offset, setOffset] = useState(0);
   const start = Math.min(offset, Math.max(0, Math.floor((count - 1) / 50) * 50));
   const chunk = games.slice(start, start + 50);
-  const { active, rows, begin, handlers } = useDrag(book.key, chunk.map((g) => g.id).join(), state.drag, state.preview, move, setOffset, count);
+  const { active, rows, begin, handlers } = useDrag({
+    key: book.key,
+    order: chunk.map((g) => g.id).join(),
+    drag: state.drag,
+    preview: state.preview,
+    move,
+    paginate: setOffset,
+    count,
+  });
   return (
     <>
       {count > 50 && (
