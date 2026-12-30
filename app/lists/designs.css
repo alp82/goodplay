@@ -233,37 +233,53 @@
   cursor: default;
 }
 .lp .ranks {
-  display: flex;
-  gap: clamp(4px, 1cqw, 12px);
-  margin: 14px auto 18px;
-  justify-content: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 auto;
+  user-select: none;
+  overscroll-behavior-x: contain;
+}
+.lp .ranks > div {
+  position: relative;
 }
 .lp .ranks button {
-  position: relative;
-  width: min(11cqw, 8svh);
+  position: absolute;
+  top: 15px;
   padding: 0;
   aspect-ratio: 3/4;
-  border-radius: 7px;
-  font-size: clamp(10px, 2.65cqw, 17px);
-  color: var(--ink-2);
-  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: clamp(11px, 1.9cqw, 14px);
+  color: var(--ink);
+  box-shadow: 0 5px 10px #0e081b88;
+}
+.lp .ranks[data-sortable] button {
+  touch-action: none;
+  cursor: grab;
 }
 .lp .ranks button[aria-pressed="true"] {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   translate: 0 -7px;
 }
-.lp .ranks button :not(span) + span,
-.lp .ranks button .blank + span {
+.lp .ranks button[data-held] {
+  z-index: 4;
+  scale: 1.08;
+  rotate: -3deg;
+  cursor: grabbing;
+  transition: none;
+}
+.lp .ranks button > span:last-child {
   position: absolute;
   left: 50%;
-  bottom: -6px;
+  bottom: -7px;
   translate: -50% 0;
   background: var(--night);
-  color: var(--ink);
   border-radius: 20px;
   padding: 1px 5px;
-  font-size: 0.85em;
+}
+.lp .ranks button[aria-pressed="true"] > span:last-child {
+  background: var(--accent);
+  color: var(--night);
 }
 .lp .print input[type="range"] {
   width: min(72%, 360px);
@@ -367,8 +383,9 @@
   .lp .lane {
     animation: land-list 0.36s var(--ease-out) backwards;
   }
-  .lp .ranks button {
+  .lp .ranks:has([data-held]) button:not([data-held]) {
     transition:
+      left 0.19s var(--ease-out),
       translate 0.35s var(--ease-out),
       background 0.25s;
   }

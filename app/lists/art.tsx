@@ -26,7 +26,9 @@ export interface Props {
   picture: boolean;
   edit: (on: boolean) => void;
   shared?: boolean;
-  revealPosition?: number;
+  selected?: number | undefined;
+  dragging?: number | undefined;
+  move?: (id: number, to: number, strip?: boolean) => void;
 }
 export function Caption({ g }: { g: Game }) {
   return (

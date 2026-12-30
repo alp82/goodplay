@@ -182,3 +182,32 @@ test("an older list opens in Cover grid and keeps its notes, assignments and lab
   const legacy = { ...base, design: 4, groups: base.groups.map(({ name, colour }) => ({ name, colour })) };
   expect(readBook(legacy)).toEqual(base);
 });
+
+test("reordering tiers survives a rename, another device adding below F and assigning a game", () => {
+  const base = make("Friday", [1, 2]);
+  base.items[0]!.tier = 1;
+  const mine = structuredClone(base);
+  mine.groups.unshift(mine.groups.splice(1, 1)[0]!);
+  mine.items[0]!.tier = 0;
+  const phone = structuredClone(base);
+  phone.groups[1]!.name = "Best";
+  phone.groups.push({ name: "F−", colour: "#ccbbff", id: crypto.randomUUID() });
+  phone.items[1]!.tier = 6;
+  for (const merged of [rebase(base, mine, phone, false), rebase(base, phone, mine, true)]) {
+    expect(merged!.groups.map((g) => g.name)).toEqual(["Best", "S", "B", "C", "D", "F", "F−"]);
+    expect(merged!.items.map((g) => g.tier)).toEqual([0, 6]);
+  }
+});
+test("tier additions stop at ten, including two devices adding at once", () => {
+  const base = make("Friday", [1]);
+  base.items[0]!.tier = 5;
+  const extra = () => ({ id: crypto.randomUUID(), name: "Extra", colour: "#ccbbaa" });
+  base.groups.push(extra(), extra(), extra());
+  const mine = { ...base, groups: [...base.groups, extra()] };
+  const phone = { ...base, groups: [...base.groups, extra()] };
+  expect(readBook(mine)).toEqual(mine);
+  expect(readBook({ ...mine, groups: [...mine.groups, extra()] })).toBeNull();
+  const result = rebase(base, mine, phone, true)!;
+  expect(result.groups).toEqual(mine.groups);
+  expect(result.items[0]!.tier).toBe(5);
+});

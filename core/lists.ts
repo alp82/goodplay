@@ -1,6 +1,6 @@
 export const SHARED_GAMES = 1000;
 
-export const MAX_TIERS = 24;
+export const MAX_TIERS = 10;
 export interface Tier {
   id?: string;
   name: string;

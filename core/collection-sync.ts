@@ -88,6 +88,23 @@ export function question(raw: unknown): Exchange | null {
   return { ...result, edit: { ...(e.stamp ? { stamp: e.stamp } : {}), key: e.key, book, revision: e.revision, changed: e.changed } };
 }
 
+// Compare only surviving tiers so an addition does not count as a reorder.
+// Keep new tiers beside their neighbours, including additions below F.
+function tierOrder(original: string[], preferred: string[], other: string[]) {
+  const shared = original.filter((id) => preferred.includes(id) && other.includes(id));
+  const kept = (ids: string[]) => ids.filter((id) => shared.includes(id));
+  const first = kept(preferred).join() === shared.join() ? other : preferred;
+  const order = kept(first);
+  for (const ids of [preferred, other]) {
+    let at = 0;
+    for (const id of ids) {
+      if (order.includes(id)) at = order.indexOf(id) + 1;
+      else if (!original.includes(id) && order.length < MAX_TIERS) order.splice(at++, 0, id);
+    }
+  }
+  return order;
+}
+
 function mergeTiers(base: Book, mine: Book, theirs: Book, later: boolean, take: (old: string, local: string, remote: string) => string) {
   // Merge by stable identity. Inserting S+ must not change who is in S,
   // even when a second device has just assigned a game to that tier.
@@ -97,9 +114,9 @@ function mergeTiers(base: Book, mine: Book, theirs: Book, later: boolean, take: 
     right = tiers(theirs);
   const preferred = later ? left : right,
     other = later ? right : left;
-  const added = [...preferred.keys(), ...other.keys()].filter((id) => !initial.has(id));
+  const order = tierOrder([...initial.keys()], [...preferred.keys()], [...other.keys()]);
   const groups: Book["groups"] = [];
-  for (const id of new Set([...added, ...initial.keys()])) {
+  for (const id of order) {
     const old = initial.get(id),
       a = left.get(id),
       b = right.get(id);
@@ -109,7 +126,6 @@ function mergeTiers(base: Book, mine: Book, theirs: Book, later: boolean, take: 
     } else if (a && b) groups.push({ id, name: take(old.name, a.name, b.name), colour: take(old.colour, a.colour, b.colour) });
   }
   if (!groups.length) groups.push([...preferred.values()][0]!);
-  groups.length = Math.min(groups.length, MAX_TIERS);
   return groups;
 }
 

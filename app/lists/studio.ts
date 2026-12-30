@@ -73,6 +73,7 @@ function useHistory({ book, books, write, select, setDraft, shelf }: ReturnType<
       select(last.key);
       return;
     }
+    if ("group" in last && books.some((b) => b.key === last.key && b.groups.length >= MAX_TIERS)) return;
     record(history.slice(0, -1));
     if ("book" in last) {
       const next = books.slice();
@@ -137,16 +138,26 @@ function useOrder(book: Book, cards: ReturnType<typeof useCards>["cards"], chang
     items.splice(to, 0, items.splice(from, 1)[0]!);
     return items;
   }
-  const [focus, reveal] = useState<{ key: string; to: number }>();
+  const [selected, focus] = useState<{ key: string; to: number }>();
   const visible = drag?.key === book.key ? reordered(drag.id, drag.to) : book.items;
   const games = visible.map((item) => ({ ...(cards.get(item.id) ?? { name: "…", coverImageId: null, releaseYear: null }), ...item }));
-  function move(id: number, to: number, byPosition = false) {
+  function move(id: number, to: number, strip = false) {
     const items = reordered(id, to);
-    if (byPosition) reveal({ key: book.key, to });
-    if (byPosition || items !== book.items) change({ items, ...(byPosition ? { design: 2 } : {}) });
+    if (items === book.items) return;
+    if (!strip && book.design === 2) focus({ key: book.key, to });
+    change({ items });
   }
 
-  return { games, count, move, drag, preview, revealPosition: focus?.key === book.key ? focus.to : undefined, reset: () => reveal(undefined) };
+  return {
+    games,
+    count,
+    move,
+    drag,
+    preview,
+    selected: selected?.key === book.key ? selected.to : undefined,
+    dragging: drag?.key === book.key ? drag.to : undefined,
+    reset: () => focus(undefined),
+  };
 }
 export function useStudio(source: Source) {
   const library = useBooks(source);

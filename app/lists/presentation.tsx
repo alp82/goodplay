@@ -32,7 +32,7 @@ export function Presentation(props: Props & { plain: boolean }) {
           ))}
         </ol>
       ) : (
-        <View key={book.key + "-" + book.design + "-" + games.length + "-" + props.revealPosition} {...props} />
+        <View key={book.key + "-" + book.design + "-" + games.length + "-" + props.selected} {...props} />
       )}
       {picture && <footer>{t.site}</footer>}
     </div>

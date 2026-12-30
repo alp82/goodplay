@@ -203,7 +203,7 @@
   border-radius: 20px;
   scroll-padding: 12px;
   scrollbar-width: thin;
-  --controls: 60px 48px 30px;
+  --controls: 72px 30px;
   --gap: 7px;
   --thumb: 43px;
 }
@@ -253,10 +253,10 @@
   color: var(--ink-2);
   margin-left: 5px;
 }
-.lp .groups div {
+.lp .groups li {
   display: flex;
   align-items: center;
-  margin-top: 5px;
+  padding-block: 3px;
   gap: 6px;
 }
 .lp .groups > button {
@@ -280,6 +280,7 @@
 .lp aside small {
   color: var(--ink-2);
 }
+.lp .groups ol,
 .lp .rows {
   position: relative;
 }
@@ -334,13 +335,13 @@
   opacity: 0.85;
 }
 .lp .rows button,
-.lp .groups div button {
+.lp .groups li button {
   font-size: 20px;
   background: none;
   color: var(--ink-2);
 }
 .lp .rows button:hover,
-.lp .groups div button:hover {
+.lp .groups li button:hover {
   background: var(--raise);
   color: var(--ink);
 }
@@ -353,7 +354,12 @@
   background: var(--night);
   color: var(--ink);
 }
-.lp .rows .grip {
+.lp .groups .grip {
+  width: 32px;
+  padding: 4px;
+  min-height: 40px;
+}
+.lp .grip {
   touch-action: none;
   cursor: grab;
   height: 100%;
@@ -374,7 +380,7 @@
     0 6px,
     6px 6px;
 }
-.lp .rows .target {
+.lp aside .target {
   position: relative;
   background: var(--raise);
   box-shadow: 0 6px 20px #08030f70;
@@ -382,7 +388,7 @@
   border-radius: 10px;
   z-index: 5;
 }
-.lp .rows:has(.target) {
+.lp aside ol:has(.target) {
   cursor: grabbing;
   user-select: none;
 }
@@ -403,7 +409,7 @@
     border-radius: 0;
     --gap: 4px;
     --thumb: 34px;
-    --controls: 49px 40px 25px;
+    --controls: 58px 25px;
   }
   .lp .tools {
     justify-content: center;
@@ -430,16 +436,6 @@
   .lp .rows select {
     padding-inline: 1px;
   }
-  .lp .rows input[type="number"] {
-    padding-inline: 0;
-  }
-}
-
-.lp .rows input[type="number"] {
-  appearance: textfield;
-}
-.lp .rows input::-webkit-inner-spin-button {
-  appearance: none;
 }
 .lp .print .lp-caption small {
   white-space: nowrap;

@@ -1,17 +1,20 @@
+import { Strip } from "./strip";
 import { useRef, useState, type PointerEvent } from "react";
 import { labels as t } from "../texts/custom-lists";
 import { Art, Caption, type Props } from "./art";
 
-export function TopList({ games, picture, revealPosition }: Props) {
+export function TopList({ games, picture, selected, dragging, move }: Props) {
   const last = games.length - 1;
-  const [at, set] = useState(Math.min(last, revealPosition ?? last));
+  const [current, set] = useState(Math.min(last, selected ?? last));
+  const [drag, preview] = useState<{ id: number; to: number } | null>(null);
+  const at = Math.min(last, drag?.to ?? dragging ?? current);
   function step(e: React.KeyboardEvent) {
     if (e.key === "ArrowLeft") set(Math.min(last, at + 1));
     if (e.key === "ArrowRight") set(Math.max(0, at - 1));
   }
-  const g = games[at]!;
+  const g = (drag && games.find((v) => v.id === drag.id)) || games[at]!;
   const advance = () => set(at ? at - 1 : last);
-  const start = Math.max(0, Math.min(last - at - 3, games.length - 8));
+
   const swiped = useRef(false);
   function down(e: PointerEvent<HTMLButtonElement>) {
     if (!e.isPrimary || e.button !== 0) return;
@@ -38,7 +41,7 @@ export function TopList({ games, picture, revealPosition }: Props) {
   return (
     <div className="premiere" data-first={!at || undefined}>
       <div className="stage">
-        <b key={at} data-digits={String(at + 1).length}>
+        <b aria-live="polite" key={drag || dragging !== undefined ? "moving" : at} data-digits={String(at + 1).length}>
           {at + 1}
         </b>
         <div className="reveal-cover">
@@ -61,41 +64,20 @@ export function TopList({ games, picture, revealPosition }: Props) {
           <Caption g={g} />
           {!picture && last > 0 && (
             <button onKeyDown={step} className="primary" onClick={advance}>
-              {at ? t.next + " #" + at : t.again} <span>›</span>
+              {at ? t.forward + " #" + at : t.again} <span>›</span>
             </button>
           )}
         </div>
       </div>
       {last > 0 && (
-        <div className="ranks">
-          {Array.from({ length: Math.min(games.length, 8) }, (_, i) => {
-            const index = last - start - i,
-              game = games[index]!;
-            return (
-              <button
-                onKeyDown={step}
-                key={game.id}
-                disabled={picture}
-                aria-label={t.place + " " + (index + 1)}
-                aria-pressed={index === at}
-                onClick={() => set(index)}
-              >
-                {index >= at && <Art g={game} />}
-                <span>#{index + 1}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {!picture && last >= 8 && (
-        <input
-          type="range"
-          min={0}
-          max={last}
-          value={last - at}
-          aria-label={t.position}
-          aria-valuetext={"#" + (at + 1)}
-          onChange={(e) => set(last - Number(e.target.value))}
+        <Strip
+          games={games}
+          picture={picture}
+          {...(move && !picture ? { move } : {})}
+          at={dragging ?? current}
+          select={set}
+          drag={drag}
+          preview={preview}
         />
       )}
     </div>
