@@ -1,0 +1,232 @@
+import { fullLink } from "./sync";
+import { identified, MAX_TIERS, type Tier } from "../../core/lists.ts";
+import { useEffect, useState, useRef } from "react";
+import { useLibrary } from "./library";
+import { useLocation, useNavigate } from "react-router";
+import { EMPTY_FORM } from "../../core/taste/verdicts.ts";
+import { askOnce, useAnswer } from "../taste/ask";
+import { labels as t } from "../texts/custom-lists";
+import { make, type Game, type Book, type Entry } from "./model";
+
+export type Source = { own: number[]; want: number[] };
+export type StudioState = ReturnType<typeof useStudio>;
+function useCards(book: Book) {
+  const [cards, setCards] = useState(new Map<number, Pick<Game, "id" | "name" | "coverImageId" | "releaseYear">>());
+  const [error, problem] = useState(false);
+  const ids = book.items.map((i) => i.id).filter((id) => !cards.has(id));
+  const missing = ids.slice(0, 500).join(",");
+  useEffect(() => {
+    if (!missing || error) return;
+    const stop = new AbortController();
+    const games = missing.split(",").map(Number);
+    askOnce("cards", EMPTY_FORM, { games }, stop.signal).then(
+      (result) => {
+        if (stop.signal.aborted) return;
+        setCards((old) => {
+          const next = new Map(old);
+          for (const id of games) next.set(id, { id, name: "#" + id, coverImageId: null, releaseYear: null });
+          for (const g of result) next.set(g.id, g);
+          return next;
+        });
+      },
+      () => {
+        if (!stop.signal.aborted) problem(true);
+      },
+    );
+    return () => stop.abort();
+  }, [missing, error]);
+  return { cards, error, problem };
+}
+function useBooks({ own, want }: Source) {
+  const nav = useNavigate(),
+    location = useLocation();
+  const [start] = useState(() => location.state as { source?: string; copy?: Book } | null);
+  const { books, write, failure, shelf } = useLibrary();
+  const [draft, setDraft] = useState(() => make("", []));
+  const [active, select] = useState(() => (start?.source ? draft.key : (books[0]?.key ?? draft.key)));
+  const book = books.find((b) => b.key === active) ?? books[0] ?? draft;
+  const created = useRef(false);
+  useEffect(() => {
+    if (start?.source && !created.current) {
+      const mine = start.source === "own";
+      const seeded = { ...(start.copy ?? make(mine ? t.own : t.want, mine ? own : want)), key: draft.key };
+      write([...books, seeded]);
+      created.current = true;
+    }
+  }, [start, own, want, draft, books, write]);
+  useEffect(() => {
+    if (location.state) nav(location.pathname + location.search, { replace: true, state: null });
+  }, [location, nav]);
+  return { book, books, active, write, select, setDraft, start, failure, shelf };
+}
+function useHistory({ book, books, write, select, setDraft, shelf }: ReturnType<typeof useBooks>, edit: (on: boolean) => void) {
+  type Removed =
+    { key: string; group: Tier; at: number; members: number[] } | { key: string; item: Entry; at: number; groupId?: string } | { book: Book; at: number };
+  const [history, record] = useState<Removed[]>([]);
+  function remember(v: Removed) {
+    record([...history.slice(-49), v]);
+  }
+  function undo() {
+    const last = history.at(-1);
+    if (!last) return;
+    if ("item" in last && fullLink(shelf.rows.find((r) => r.key === last.key))) {
+      select(last.key);
+      return;
+    }
+    if ("group" in last && books.some((b) => b.key === last.key && b.groups.length >= MAX_TIERS)) return;
+    record(history.slice(0, -1));
+    if ("book" in last) {
+      const next = books.slice();
+      next.splice(last.at, 0, last.book);
+      write(next);
+      select(last.book.key);
+    } else {
+      write(
+        books.map((b) => {
+          if (b.key !== last.key) return b;
+          if ("group" in last) {
+            if (b.groups.length >= MAX_TIERS) return b;
+            const groups = b.groups.map(identified);
+            const at = Math.min(last.at, groups.length);
+            groups.splice(at, 0, identified(last.group, at));
+            const members = new Set(last.members);
+            const items = b.items.map((g) => ({ ...g, tier: g.tier === -1 && members.has(g.id) ? at : g.tier >= at ? g.tier + 1 : g.tier }));
+            return { ...b, groups, items };
+          }
+          if (b.items.some((g) => g.id === last.item.id)) return b;
+          const items = b.items.slice();
+          items.splice(last.at, 0, { ...last.item, tier: b.groups.map(identified).findIndex((g) => g.id === last.groupId) });
+          return { ...b, items };
+        }),
+      );
+      select(last.key);
+    }
+  }
+  function discard() {
+    const at = books.indexOf(book);
+    if (at < 0) return;
+    remember({ book, at });
+    const rest = books.filter((b) => b !== book);
+    write(rest);
+    select(rest[0]?.key ?? "");
+    setDraft(make("", []));
+    edit(!rest.length);
+  }
+
+  return { undo: history.length ? undo : null, remember, discard };
+}
+function useFind() {
+  const [query, search] = useState("");
+  const [term, ask] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => ask(query.trim()), 140);
+    return () => clearTimeout(timer);
+  }, [query]);
+  const answer = useAnswer("named", term.length >= 2 ? EMPTY_FORM : null, { text: term });
+  const hits = answer.data?.text === query.trim() ? answer.data.games : [];
+
+  return { input, search, term, query, answer, hits };
+}
+function useOrder(book: Book, cards: ReturnType<typeof useCards>["cards"], change: (p: Partial<Book>) => void) {
+  const [drag, preview] = useState<{ key: string; id: number; to: number } | null>(null);
+  const count = book.items.length;
+  function reordered(id: number, to: number) {
+    const from = book.items.findIndex((g) => g.id === id);
+    if (from < 0 || from === to || to < 0 || to >= count) return book.items;
+    const items = book.items.slice();
+    items.splice(to, 0, items.splice(from, 1)[0]!);
+    return items;
+  }
+  const [selected, focus] = useState<{ key: string; to: number }>();
+  const visible = drag?.key === book.key ? reordered(drag.id, drag.to) : book.items;
+  const games = visible.map((item) => ({ ...(cards.get(item.id) ?? { name: "…", coverImageId: null, releaseYear: null }), ...item }));
+  function move(id: number, to: number, strip = false) {
+    const items = reordered(id, to);
+    if (items === book.items) return;
+    if (!strip && book.design === 2) focus({ key: book.key, to });
+    change({ items });
+  }
+
+  return {
+    games,
+    count,
+    move,
+    drag,
+    preview,
+    selected: selected?.key === book.key ? selected.to : undefined,
+    dragging: drag?.key === book.key ? drag.to : undefined,
+    reset: () => focus(undefined),
+  };
+}
+export function useStudio(source: Source) {
+  const library = useBooks(source);
+  const { book, books, active, write, select, start, failure, shelf } = library;
+  const [editing, edit] = useState(!!start?.source || !books.length);
+  const [plain, read] = useState(false),
+    [picture, show] = useState(false);
+  const history = useHistory(library, edit);
+  const find = useFind();
+  const { input, search } = find;
+  const { cards, error, problem } = useCards(book);
+  function change(update: Partial<Book>) {
+    const next = { ...book, ...update };
+    select(next.key);
+    write(books.includes(book) ? books.map((b) => (b === book ? next : b)) : [...books, next]);
+  }
+  function patch(id: number, p: Partial<Entry>) {
+    change({ ...(p.tier !== undefined ? { design: 0 } : {}), items: book.items.map((g) => (g.id === id ? { ...g, ...p } : g)) });
+  }
+  function open(i: number, newBook?: Book) {
+    const all = newBook ? [...books, newBook] : books.slice();
+    const b = all[i]!;
+    write(all);
+    select(b.key);
+    show(false);
+    search("");
+    read(false);
+
+    edit(!!newBook && !newBook.items.length);
+    window.scrollTo(0, 0);
+  }
+  const full = fullLink(shelf.rows.find((r) => r.key === book.key));
+  function add(id: number) {
+    if (full) return;
+    if (!book.items.some((g) => g.id === id)) change({ items: [...book.items, { id, note: "", tier: -1 }] });
+    input.current?.focus();
+    input.current?.select();
+  }
+  const variant = book.design === 4 ? 1 : book.design;
+  const order = useOrder(book, cards, change);
+  function choose(n: number) {
+    order.reset();
+    change({ design: n });
+    read(false);
+  }
+  return {
+    ...source,
+    ...find,
+    open,
+    full,
+    add,
+    ...order,
+    book,
+    books,
+    active,
+    variant,
+    change,
+    patch,
+    ...history,
+    editing,
+    edit,
+    plain,
+    read,
+    picture,
+    show,
+    choose,
+    error,
+    problem,
+    failure,
+    shelf,
+  };
+}

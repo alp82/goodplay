@@ -168,7 +168,8 @@ function point(event: PointerEvent): void {
   const { clientX: x, clientY: y } = event;
   const held = heldNow();
   const isStill = !at || at === `${x} ${y}`;
-  if (held?.by === "keys" && isStill) return;
+  // The keyboard has two rows. Switching to one under the plus would move it away from the click.
+  if (held?.by === "keys" && (isStill || signUnder(x, y)?.matches(".list-add"))) return;
   if (held?.by === "mouse" && signUnder(x, y)) return;
   const box = boxOf(event.target);
   clearTimeout(wait);

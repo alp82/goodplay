@@ -1,0 +1,462 @@
+.lp .print h1 {
+  font-size: clamp(24px, 4cqw, 42px);
+  margin: 18px auto 24px;
+}
+.lp .tools :is(select, button):not(.primary, [aria-pressed="true"]) {
+  background: transparent;
+}
+.lp .tools :is(select, button):not(.primary):hover {
+  background: var(--line);
+}
+.lp .tools select option {
+  background: var(--night);
+}
+.lp .print .primary {
+  border-radius: 24px;
+  padding: 10px 24px;
+  font-weight: 750;
+}
+.lp .steps {
+  gap: 12px;
+  margin: 15px auto 0;
+}
+.lp .steps button {
+  font-size: 15px;
+  min-height: 42px;
+}
+.lp .steps button[aria-label] {
+  font-size: 24px;
+}
+.lp .jacket {
+  padding: 0;
+  display: block;
+  position: relative;
+  aspect-ratio: 3/4;
+  border-radius: 4%;
+  background: var(--raise);
+  box-shadow: 0 6px 12px #100b1755;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.lp .jacket img {
+  pointer-events: none;
+}
+.lp .jacket:hover {
+  z-index: 5;
+  scale: 1.04;
+}
+.lp .movable {
+  cursor: grab;
+  touch-action: none;
+}
+.lp .jacket[data-moving] {
+  pointer-events: none;
+  z-index: 15;
+  scale: 1.08;
+  rotate: -4deg;
+  box-shadow: 0 12px 25px #0e081bc9;
+}
+.lp .print .movable[aria-pressed="true"],
+.lp .movable[data-over] {
+  outline: 3px solid #ffacd0;
+  outline-offset: 1px;
+  z-index: 4;
+}
+.lp .rankboard {
+  max-width: 740px;
+  margin: auto;
+  --size: clamp(44px, min(14cqw, 6.9svh), 85px);
+}
+.lp .lane {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  background: color-mix(in srgb, currentColor 5%, var(--night));
+  margin-bottom: 5px;
+  border-radius: 10px;
+}
+.lp .lane[data-over] {
+  outline: 2px solid currentColor;
+  background: color-mix(in srgb, currentColor 16%, var(--night));
+}
+.lp .letter {
+  width: clamp(58px, 15cqw, 100px);
+  flex: none;
+  font-size: clamp(24px, 5cqw, 44px);
+  font-stretch: 116%;
+  font-weight: 860;
+  background: color-mix(in srgb, currentColor 15%, var(--night));
+  border-left: 4px solid;
+  padding: 2px;
+  overflow-wrap: anywhere;
+}
+.lp .letter[data-long] {
+  font-size: clamp(12px, 2cqw, 17px);
+}
+.lp .lane > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 0;
+  min-height: calc(var(--size) * 4 / 3 + 8px);
+  flex: 1;
+}
+.lp .lane .steps {
+  width: 100%;
+  margin: 0;
+  color: var(--ink);
+}
+.lp .lane .jacket {
+  width: var(--size);
+}
+.lp .lane small {
+  margin: auto 14px auto 0;
+  font-weight: 720;
+}
+.lp .floatpick,
+.lp .cancelpick {
+  position: fixed;
+  bottom: 80px;
+  z-index: 24;
+  left: 50%;
+  translate: -50%;
+  box-shadow: 0 8px 26px #100b16aa;
+  background: var(--raise);
+  padding: 8px;
+  max-width: 95vw;
+  min-width: min(360px, 92vw);
+  border-radius: 20px;
+}
+.lp .floatpick strong {
+  display: block;
+}
+.lp .floatpick button {
+  padding: 9px;
+  font-size: 14px;
+}
+.lp .tiles {
+  display: grid;
+  grid-auto-flow: dense;
+  gap: 6px;
+  margin: 0 auto 15px;
+}
+.lp .tiles:has(> :nth-child(5):last-child) button:nth-child(n + 4):not([data-moving]) {
+  translate: calc(50% + 3px);
+}
+.lp .lp-pages {
+  margin-top: 12px;
+}
+
+.lp .premiere {
+  --accent: #ffacd0;
+}
+.lp .premiere[data-first] {
+  --accent: #ffdb8f;
+}
+.lp .stage {
+  display: grid;
+  grid-template-columns: 1fr min(28%, 31svh) 1fr;
+  align-items: center;
+  gap: 5cqw;
+  text-align: left;
+  margin: clamp(24px, 5svh, 64px) auto clamp(35px, 7svh, 75px);
+  max-width: 1100px;
+}
+.lp .stage > b {
+  font-size: min(23cqw, 31svh);
+  font-weight: 900;
+  line-height: 1;
+  text-align: right;
+  color: var(--accent);
+  letter-spacing: -0.055em;
+  font-stretch: 94%;
+}
+.lp .stage > b[data-digits="2"] {
+  font-size: min(18cqw, 25svh);
+}
+.lp .stage > b[data-digits="3"] {
+  font-size: min(13cqw, 18svh);
+}
+.lp .stage > b:is([data-digits="4"], [data-digits="5"]) {
+  font-size: min(8cqw, 11svh);
+}
+.lp .stage .lp-caption strong {
+  display: block;
+  font-size: clamp(24px, 3.8cqw, 48px);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.lp .stage .lp-caption small {
+  display: block;
+  margin: 10px 0;
+}
+.lp .stage .primary {
+  margin-top: 16px;
+}
+.lp .reveal-cover {
+  position: relative;
+}
+.lp .reveal-cover > span {
+  position: absolute;
+  inset: 0;
+  rotate: 6deg;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: 5%;
+  box-shadow: 0 12px 25px #09050f88;
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+  font-size: 4cqw;
+  font-weight: 800;
+}
+.lp .stage .tear {
+  width: 100%;
+  rotate: -3deg;
+  touch-action: pan-y;
+  background: none;
+  cursor: grab;
+}
+.lp .tear > span {
+  display: block;
+  border-radius: inherit;
+  box-shadow: 0 18px 36px #09050faa;
+}
+.lp .premiere[data-first] .tear {
+  rotate: 0deg;
+  outline: 3px solid var(--accent);
+  outline-offset: 6px;
+}
+.lp .premiere button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.lp .ranks {
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 auto;
+  user-select: none;
+  overscroll-behavior-x: contain;
+}
+.lp .ranks > div {
+  position: relative;
+}
+.lp .ranks button {
+  position: absolute;
+  top: 15px;
+  padding: 0;
+  aspect-ratio: 3/4;
+  border-radius: 6px;
+  font-size: clamp(11px, 1.9cqw, 14px);
+  color: var(--ink);
+  box-shadow: 0 5px 10px #0e081b88;
+}
+.lp .ranks[data-sortable] button {
+  touch-action: none;
+  cursor: grab;
+}
+.lp .ranks button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  translate: 0 -7px;
+}
+.lp .ranks button[data-held] {
+  z-index: 4;
+  scale: 1.08;
+  rotate: -3deg;
+  cursor: grabbing;
+  transition: none;
+}
+.lp .ranks button > span:last-child {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  translate: -50% 0;
+  background: var(--night);
+  border-radius: 20px;
+  padding: 1px 5px;
+}
+.lp .ranks button[aria-pressed="true"] > span:last-child {
+  background: var(--accent);
+  color: var(--night);
+}
+.lp .print input[type="range"] {
+  width: min(72%, 360px);
+  accent-color: var(--accent);
+  cursor: grab;
+  padding: 0;
+}
+@container (max-width:620px) {
+  .lp .stage {
+    grid-template-columns: 40% 46%;
+    text-align: center;
+    row-gap: 26px;
+    margin: 32px 0 24px;
+  }
+  .lp .stage > b {
+    font-size: 34cqw;
+    text-align: center;
+  }
+  .lp .stage > b[data-digits="2"] {
+    font-size: 28cqw;
+  }
+  .lp .stage > b[data-digits="3"] {
+    font-size: 20cqw;
+  }
+  .lp .stage > b:is([data-digits="4"], [data-digits="5"]) {
+    font-size: 12cqw;
+  }
+  .lp .stage > div:last-child {
+    grid-column: 1/-1;
+    width: 100cqw;
+  }
+  .lp .stage .primary {
+    margin-top: 5px;
+  }
+}
+.lp .sky {
+  position: relative;
+  container-type: size;
+  width: min(100%, 87svh);
+  aspect-ratio: 1.64;
+  margin: 18px auto 22px;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+.lp .sky .jacket {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10%;
+  box-shadow: 0 10px 22px #09050e99;
+  cursor: grab;
+}
+.lp .dial {
+  overflow-x: clip;
+}
+.lp .dial .sky {
+  aspect-ratio: 2.1;
+  width: min(100%, 104svh);
+  margin: 0 auto 40px;
+}
+.lp .dial .satellite {
+  width: 24%;
+  outline: none;
+}
+@container (max-width:600px) {
+  .lp .print h1 {
+    margin: 12px auto 18px;
+  }
+  .lp .lane {
+    gap: 5px;
+  }
+  .lp .lane small {
+    margin-right: 6px;
+    font-size: 12px;
+  }
+  .lp .lane > div,
+  .lp .tiles {
+    gap: 3px;
+  }
+  .lp .rankboard {
+    --size: clamp(38px, 11cqw, 48px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lp .print .jacket {
+    transition:
+      scale 0.18s var(--ease-out),
+      rotate 0.25s var(--ease-out),
+      translate 0.25s var(--ease-out);
+  }
+  .lp .print .jacket[data-moving],
+  .lp .print .tear:active {
+    transition: none;
+  }
+  .lp .stage .tear > span {
+    animation: unfold 0.52s var(--ease-out);
+  }
+  .lp .stage > b,
+  .lp .tiles,
+  .lp .lane {
+    animation: land-list 0.36s var(--ease-out) backwards;
+  }
+  .lp .ranks:has([data-held]) button:not([data-held]) {
+    transition:
+      left 0.19s var(--ease-out),
+      translate 0.35s var(--ease-out),
+      background 0.25s;
+  }
+  @keyframes unfold {
+    from {
+      transform: perspective(900px) translateX(13%) rotateY(-72deg) rotate(9deg);
+      opacity: 0.2;
+    }
+    65% {
+      transform: perspective(900px) translateX(-1%) rotateY(5deg) rotate(-2deg);
+    }
+  }
+  @keyframes land-list {
+    from {
+      transform: translateY(14px) scale(0.91);
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp .print * {
+    transition: none;
+    animation: none;
+  }
+}
+.lp .dial .sky {
+  aspect-ratio: 2.22;
+  width: min(96%, 105svh);
+  margin: 0 auto 34px;
+}
+.lp .dial .satellite {
+  width: 26%;
+}
+.lp .steps button.primary {
+  font-size: 16px;
+}
+@container (max-width:600px) {
+  .lp .dial .sky {
+    aspect-ratio: 1.25;
+    margin: 30px auto 42px;
+  }
+  .lp .dial .satellite {
+    width: 45%;
+  }
+}
+
+.lp .print .movable:disabled,
+.lp .print .letter:disabled {
+  opacity: 1;
+  cursor: default;
+  touch-action: auto;
+}
+.lp .lp-pages {
+  flex-wrap: wrap;
+}
+.lp .tools select[aria-label] {
+  background: var(--raise);
+  color: var(--ink);
+}
+.lp .print .jacket:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 1px;
+}
+.lp .lane > div {
+  min-width: 0;
+}
+.lp .lane .jacket {
+  flex-shrink: 0;
+}
+.lp .stage > div,
+.lp .tools {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

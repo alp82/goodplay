@@ -67,13 +67,14 @@ export const middleware: Route.MiddlewareFunction[] = [({ request, pattern }, ne
   if (LANGUAGE !== "en" && HAS_NO_LANGUAGE.test(route)) return new Response(null, { status: 404 });
   if (request.method === "OPTIONS" && (route === "health" || route === "robots.txt")) return inTurn(request, next);
   if (request.method === "GET" || request.method === "HEAD") {
+    if (withoutRoot(new URL(request.url).pathname).startsWith("/share/list/")) return inTurn(request, () => pictureFor(request));
     return withoutRoot(new URL(request.url).pathname).startsWith("/share/") ? pictureFor(request) : inTurn(request, next);
   }
   const most = limitFor(route, request.headers);
   if (most === undefined) return new Response(null, { status: 405 });
   if (Number(request.headers.get("content-length")) > most) return tooLarge(most);
   if (request.method !== "POST") return new Response(null, { status: 405 });
-  if (/^(account|sign-in|sign-up)(\/|$)/.test(route)) {
+  if (/^(account|sign-in|sign-up|report-list)(\/|$)/.test(route)) {
     const accounts = accountsFor(request);
     if (!accounts || !isFromHere(request, accounts)) return new Response(null, { status: 403 });
   }

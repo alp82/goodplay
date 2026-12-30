@@ -1,0 +1,41 @@
+.list-picker {
+  margin: auto;
+  padding: 24px;
+  width: min(92vw, 410px);
+  max-height: 85svh;
+  background: var(--raise);
+  color: inherit;
+  border: none;
+  border-radius: 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.list-picker::backdrop {
+  background: #100a17c9;
+}
+.list-picker h2 {
+  margin: 4px 0 20px;
+}
+.list-picker form {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.list-picker input {
+  min-width: 0;
+  background: var(--night);
+  color: inherit;
+  font: inherit;
+  border: none;
+  border-radius: 12px;
+  padding: 12px;
+}
+.list-picker > .button {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  white-space: normal;
+}
+.list-picker > .pill {
+  margin-top: 12px;
+}

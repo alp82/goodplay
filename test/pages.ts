@@ -109,6 +109,8 @@ export const PAGES: Record<string, Visit[]> = {
     { address: "/which-game?round=abc123-1", shows: "Which game is it?" },
     { address: "/which-game?round=abc123-1", shows: "Which game is it?", after: { what: "once it is found", does: everyGuess } },
   ],
+  "routes/lists.tsx": [{ address: "/lists", shows: "New list" }],
+  "routes/shared-list.tsx": [{ address: "/shared-list/invalid", shows: "We don't know this page", status: 404 }],
   "routes/for-you.tsx": [
     { address: "/for-you", shows: "What have you loved?" },
     { address: "/for-you", shows: "What have you loved?", after: { what: "with games for them", does: loveThree } },

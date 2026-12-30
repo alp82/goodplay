@@ -1,0 +1,383 @@
+import { make } from "../../../core/lists.ts";
+import { anyMailbox, holdBack, signIn, expect, journey, open, still, test } from "../support/test.ts";
+
+journey("changing design preserves order, tiers and notes", ["lists"], async ({ page }) => {
+  await open(page, "/lists");
+  await page.getByLabel("List title").fill("Weekends");
+  const search = page.locator(".lp input[type=search]");
+  await search.fill("keep");
+  await page.locator(".hits button").first().click();
+  await page.locator(".rows input[placeholder]").first().fill("On Saturday");
+  await page.locator(".rows select").first().selectOption("0");
+  const choose = page.getByLabel("Design", { exact: true });
+  for (const [index, name] of ["rankboard", "tiles", "premiere", "dial"].entries()) {
+    await choose.selectOption(String(index));
+    await expect(page.locator("." + name)).toBeVisible();
+  }
+  await page.locator(".rows button").last().click();
+  await page.locator(".lp .undo").click();
+  await page.reload();
+  await page.getByRole("button", { name: "Plain list" }).click();
+  await expect(page.locator(".lp .plain")).toContainText("S On Saturday");
+});
+
+journey("an unlisted address shows only the chosen list and stops immediately", ["lists", "shared-list"], async ({ page, stranger }) => {
+  await open(page, "/sign-in");
+  await signIn(page, anyMailbox());
+  await open(page, "/lists");
+  const title = "Sky </title><b>open</b>";
+  await page.getByLabel("List title").fill(title);
+  await page.locator(".lp input[type=search]").fill("keep");
+  await page.locator(".hits button").first().click();
+  const note = "https://example.com <b>next</b>";
+  await page.locator(".rows input[placeholder]").first().fill(note);
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Turn link on" }).click();
+  const field = page.getByRole("dialog").locator("input");
+  await expect(field).toBeVisible();
+  const url = await field.inputValue();
+  await stranger.goto(url);
+  await expect(stranger.locator(".lp h1")).toHaveText(title);
+  await expect(stranger.locator("meta[name=robots]")).toHaveAttribute("content", "noindex");
+  await stranger.getByRole("button", { name: "Plain list" }).click();
+  await expect(stranger.locator(".plain")).toContainText(note);
+  await expect(stranger.locator(".plain a, .plain b, .lp h1 b")).toHaveCount(0);
+  await expect(stranger.getByRole("link", { name: "Make your own" })).toBeVisible();
+  await page.getByRole("button", { name: "Turn link off" }).click();
+  await expect(field).toHaveCount(0);
+  expect((await stranger.request.get(url)).status()).toBe(404);
+});
+
+journey("a cover starts a list with that game", ["charts", "lists"], async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 962 });
+  await open(page, "/top-games");
+  await page.locator(".podium > li .cover").first().hover();
+  await page.getByRole("button", { name: "Add to a list" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator("h2")).not.toBeEmpty();
+  const name = await dialog.locator("h2").innerText();
+  await dialog.getByLabel("List title").fill("Weekend");
+  await dialog.getByRole("button", { name: /New list/ }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL("/top-games");
+  await open(page, "/lists");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(page.locator(".lp .rows li")).toHaveCount(1);
+  await expect(page.locator(".lp .rows li")).toContainText(name);
+});
+
+test.describe("adding from Your games", () => {
+  test.use({ said: { loved: [1, 10, 12] } });
+
+  journey("a changed opinion stays in the same place when adding a cover to a list", ["for-you", "lists"], async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 962 });
+    await open(page, "/lists");
+    await page.getByLabel("List title").fill("Weekend");
+    await open(page, "/for-you?show=rated");
+    const loved = page.locator(".said-list").filter({ has: page.getByRole("heading", { name: /You loved/ }) });
+    const covers = loved.locator(".tile");
+    const first = covers.first();
+    await first.focus();
+    await page.keyboard.press("2");
+    await expect(loved.locator('[data-say="fine"][aria-pressed=true], .said-sign[data-say="fine"]')).toHaveCount(1);
+    await still(page);
+    await first.evaluate((tile) => tile.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.keyboard.press("Tab");
+    const add = loved.getByRole("button", { name: "Add to a list" });
+    await expect(add).toBeFocused();
+    const order = await covers.evaluateAll((items) => items.map((item) => item.getAttribute("href")));
+    const bounds = await first.boundingBox();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: /Weekend/ }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(first).toBeFocused();
+    await still(page);
+    expect(await covers.evaluateAll((items) => items.map((item) => item.getAttribute("href")))).toEqual(order);
+    expect(await first.boundingBox()).toEqual(bounds);
+    await page.mouse.move(10, 10);
+    await first.hover({ position: { x: 25, y: 25 } });
+    await add.click();
+    await expect(dialog.getByRole("button", { name: /Weekend · 1/ })).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await loved.getByRole("combobox").selectOption({ label: "Name" });
+    await expect(covers).toHaveCount(2);
+  });
+});
+
+journey("an offline note and a rename on another device both survive", ["lists", "sign-in"], async ({ page, stranger }) => {
+  const email = anyMailbox();
+  await open(page, "/sign-in");
+  await signIn(page, email);
+  await open(page, "/lists");
+  await page.getByLabel("List title").fill("Weekend");
+  await page.locator(".lp input[type=search]").fill("keep");
+  await page.locator(".hits button").first().click();
+  await expect(page.getByText("Saved in your account", { exact: true })).toBeVisible();
+
+  await open(stranger, "/sign-in");
+  await signIn(stranger, email);
+  await open(stranger, "/lists");
+  await expect(stranger.locator(".lp h1")).toHaveText("Weekend");
+  const release = await holdBack(page, /account\/collections/);
+  const local = page.locator(".rows input[placeholder]").first();
+  await local.fill("Keep Saturday free");
+  await expect(page.getByText("Waiting to sync")).toBeVisible();
+  await stranger.getByLabel("List title").fill("Sunday");
+  await expect(stranger.getByText("Saved in your account", { exact: true })).toBeVisible();
+  await release();
+  await expect(page.locator(".lp h1")).toHaveText("Sunday");
+  await expect(page.getByText("Saved in your account", { exact: true })).toBeVisible();
+  await expect(local).toHaveValue("Keep Saturday free");
+
+  const tab = await page.context().newPage();
+  await open(tab, "/lists");
+  await expect(tab.locator(".lp h1")).toHaveText("Sunday");
+  await page.getByLabel("List title").fill("Next weekend");
+  await expect(tab.locator(".lp h1")).toHaveText("Next weekend");
+  await tab.close();
+});
+
+journey("an oversized list stays editable while another saves and sign out explains why", ["lists", "account"], async ({ page, trouble }) => {
+  await open(page, "/sign-in");
+  await signIn(page, anyMailbox());
+  await open(page, "/lists");
+  trouble.expect(/413/);
+  await page.route("**/account/collections", async (route) => {
+    const data = route.request().postDataJSON();
+    if (data.edit?.book?.title === "Oversized") return route.fulfill({ status: 413 });
+    return route.continue();
+  });
+  const title = page.getByLabel("List title");
+  await title.fill("Oversized");
+  await expect(page.getByRole("alert")).toContainText("1 MB");
+  await page.getByRole("button", { name: /New list/ }).click();
+  await title.fill("Weekend");
+  await expect(page.getByText("Saved in your account", { exact: true })).toBeVisible();
+  await open(page, "/account");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("1 MB");
+  await expect(page.getByRole("alert")).toContainText("Oversized");
+  await open(page, "/lists");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(title).toHaveValue("Oversized");
+  await title.fill("Shorter");
+  await expect(page.getByText("Saved in your account", { exact: true })).toBeVisible();
+  await open(page, "/account");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page).toHaveURL("/");
+});
+
+journey("a lost first save reply cannot wipe edits on the phone", ["lists", "sign-in"], async ({ page, stranger, trouble }) => {
+  const email = anyMailbox();
+  await open(page, "/sign-in");
+  await signIn(page, email);
+  await open(page, "/lists");
+  trouble.expect(/503/);
+  let committed = false;
+  await page.route("**/account/collections", async (route) => {
+    if (!route.request().postDataJSON().edit) return route.continue();
+    if (!committed) {
+      const result = await route.fetch();
+      expect(result.ok()).toBe(true);
+      committed = true;
+    }
+    await route.fulfill({ status: 503 });
+  });
+  await page.getByLabel("List title").fill("Saturday");
+  await expect.poll(() => committed).toBe(true);
+  await open(stranger, "/sign-in");
+  await signIn(stranger, email);
+  await open(stranger, "/lists");
+  await expect(stranger.locator(".lp h1")).toHaveText("Saturday");
+  await stranger.getByLabel("List title").fill("Weekend");
+  await stranger.locator(".lp input[type=search]").fill("keep");
+  await stranger.locator(".hits button").first().click();
+  await stranger.locator(".rows input[placeholder]").first().fill("On the phone");
+  await expect(stranger.getByText("Saved in your account", { exact: true })).toBeVisible();
+
+  await page.unroute("**/account/collections");
+  await page.reload();
+  await expect(page.locator(".lp h1")).toHaveText("Weekend");
+  await page.getByRole("button", { name: "Plain list" }).click();
+  await expect(page.locator(".plain")).toContainText("On the phone");
+});
+
+journey("tiers, rank changes, previewing a drag and returning from a picture", ["lists"], async ({ page }) => {
+  await open(page, "/lists");
+  const search = page.locator(".lp input[type=search]");
+  for (const name of ["keep", "skerry"]) {
+    await search.fill(name);
+    await page.locator(".hits button").first().click();
+  }
+  await search.clear();
+  const view = page.getByLabel("Design", { exact: true });
+  await expect(view.locator("option")).toHaveText(["Tier board", "Top list", "Cover grid", "Horizon"]);
+  const rows = page.locator(".rows li");
+  const original = await rows.first().locator("strong").innerText();
+  await rows.first().locator("select").selectOption("0");
+  await expect(view).toHaveValue("0");
+  await page.locator(".groups summary").click();
+  await page.getByRole("button", { name: /Add tier/ }).click();
+  await expect(page.locator(".letter").first()).toHaveText("S+");
+  await expect(rows.first().locator("select")).toHaveValue("1");
+  await page.getByRole("button", { name: "Remove Tier S", exact: true }).click();
+  await expect(rows.first().locator("select")).toHaveValue("-1");
+  await page.locator(".lp .undo").click();
+  await expect(rows.first().locator("select")).toHaveValue("1");
+  const add = page.getByRole("button", { name: /Add tier/ });
+  await add.click();
+  const names = page.locator('.groups input[maxlength="24"]');
+  await expect(names.last()).toHaveValue("F−");
+  await page.locator(".groups .grip").nth(1).press("ArrowUp");
+  await expect(names.first()).toHaveValue("S");
+  await expect(rows.first().locator("select")).toHaveValue("0");
+  await add.click();
+  await add.click();
+  await expect(add).toBeDisabled();
+  await expect(names).toHaveCount(10);
+  await page.locator(".groups summary").click();
+  await expect(rows.getByRole("spinbutton")).toHaveCount(0);
+  await view.selectOption("2");
+  const strip = page.locator(".ranks button");
+  await expect(strip.locator("img,.blank")).toHaveCount(2);
+  await expect(strip.locator("span:last-child")).toHaveText(["#2", "#1"]);
+  await still(page);
+  await strip.last().hover();
+  const target = (await strip.first().boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(target.x + target.width / 2, target.y + 20, { steps: 5 });
+  await expect(page.locator(".stage > b")).toHaveText("2");
+  await expect(page.locator(".stage .lp-caption")).toContainText(original);
+  await expect(rows.first().locator("strong")).toHaveText(original);
+  await page.mouse.up();
+  await expect(rows.last().locator("strong")).toHaveText(original);
+  await page.locator(".stage .primary").click();
+  await expect(page.locator(".stage > b")).toHaveText("1");
+  await page.getByRole("button", { name: "Picture", exact: true }).click();
+  await expect(view).toBeVisible();
+  await expect(page.locator(".print footer")).toHaveText("goodplay.gg");
+  await page.locator(".tools").getByRole("button", { name: "Back", exact: true }).click();
+  await view.selectOption("1");
+  const grip = rows.last().locator(".grip");
+  await grip.scrollIntoViewIfNeeded();
+  await grip.hover();
+  await page.mouse.down();
+  const first = (await rows.first().boundingBox())!;
+  await page.mouse.move(first.x + 10, first.y + 24, { steps: 5 });
+  await expect(rows.first().locator("strong")).toHaveText(original);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(rows.last().locator("strong")).toHaveText(original);
+  // Hovering a moving grip makes Playwright scroll it into view mid-animation.
+  await still(page);
+  await grip.hover();
+  const destination = (await rows.first().boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(destination.x + 10, destination.y + 28, { steps: 5 });
+  await page.mouse.up();
+  await expect(rows.first().locator("strong")).toHaveText(original);
+  await rows.first().locator(".grip").press("ArrowDown");
+  await expect(rows.last().locator("strong")).toHaveText(original);
+});
+
+journey("an active link prevents another addition and holds Undo until there is room", ["lists", "sign-in"], async ({ page }) => {
+  await open(page, "/sign-in");
+  await signIn(page, anyMailbox());
+
+  const book = make(
+    "Full",
+    Array.from({ length: 1000 }, (_, i) => 100000 + i),
+  );
+  const other = { ...make("Private", []), items: [...book.items, { id: 200000, tier: -1, note: "" }] };
+  let revision = 1;
+  let largest = 0;
+  await page.route("**/account/collections", async (route) => {
+    const { edit, known } = route.request().postDataJSON();
+    if (edit) {
+      largest = Math.max(largest, edit.book.items.length);
+      book.items = edit.book.items;
+      revision++;
+    }
+    const rows = [book, other]
+      .map((b) => ({
+        book: b,
+        revision: b === book ? revision : 1,
+        link: b === book ? "a".repeat(48) : null,
+        key: b.key,
+        blocked: false,
+        changed: Date.now(),
+      }))
+      .filter((r) => r.revision !== known[r.key]);
+    await route.fulfill({ json: { rows, accepted: true, gone: {}, now: Date.now() } });
+  });
+  await open(page, "/lists");
+  const warning = "Turn the link off before adding more";
+  await expect(page.locator(".studio > output")).toContainText(warning);
+  await page.getByRole("button", { name: "Link active" }).click();
+  await expect(page.getByRole("dialog")).toContainText(warning);
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  if (!(await page.locator(".lp aside").isVisible())) await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const search = page.locator(".lp input[type=search]");
+  await search.fill("keep");
+  await expect(page.locator(".hits button").first()).toBeDisabled();
+  await search.press("Enter");
+  await search.clear();
+  await page.locator(".rows li").first().locator("button").last().click();
+  await search.fill("keep");
+  await page.locator(".hits button").first().click();
+  await page.locator(".lp .undo").click();
+  await expect(page.locator(".lp .undo")).toBeVisible();
+  await expect(page.locator(".lp .status strong")).toHaveText("1000 games");
+  await expect(page.locator(".lp .status small")).toHaveText("Saved in your account");
+  expect(largest).toBe(1000);
+  await page.getByLabel("My lists", { exact: true }).selectOption("1");
+  await expect(page.locator(".studio > output")).toHaveCount(0);
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Lists of up to 1,000 games can be shared.");
+});
+
+journey("an accepted update with a lost reply preserves the phone's later title and note", ["lists", "sign-in"], async ({ page, stranger, trouble }) => {
+  const email = anyMailbox();
+  await open(page, "/sign-in");
+  await signIn(page, email);
+  await open(page, "/lists");
+  const title = page.getByLabel("List title");
+  await title.fill("First");
+  const saved = page.getByText("Saved in your account", { exact: true });
+  await expect(saved).toBeVisible();
+
+  trouble.expect(/503/);
+  let committed = false;
+  await page.route("**/account/collections", async (route) => {
+    const edit = route.request().postDataJSON().edit;
+    if (!edit || !edit.book.items.length) return route.continue();
+    if (!committed) {
+      const response = await route.fetch();
+      expect(response.ok()).toBe(true);
+      committed = true;
+    }
+    await route.fulfill({ status: 503 });
+  });
+  await title.fill("Laptop");
+  await page.locator(".lp input[type=search]").fill("keep");
+  await page.locator(".hits button").first().click();
+  await expect.poll(() => committed).toBe(true);
+  await open(stranger, "/sign-in");
+  await signIn(stranger, email);
+  await open(stranger, "/lists");
+  await expect(stranger.locator(".lp h1")).toHaveText("Laptop");
+  if (!(await stranger.locator(".lp aside").isVisible())) await stranger.getByRole("button", { name: "Edit", exact: true }).click();
+  await stranger.getByLabel("List title").fill("Phone");
+  await stranger.locator(".rows input[placeholder]").first().fill("On the train");
+  await expect(stranger.getByText("Saved in your account", { exact: true })).toBeVisible();
+
+  await page.unroute("**/account/collections");
+  await page.locator(".rows select").first().selectOption("1");
+  await expect(saved).toBeVisible();
+  await expect(title).toHaveValue("Phone");
+  await stranger.reload();
+  await stranger.getByRole("button", { name: "Plain list" }).click();
+  await expect(stranger.locator(".plain")).toContainText("A On the train");
+  await expect(stranger.locator(".lp h1")).toHaveText("Phone");
+});

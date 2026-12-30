@@ -1,3 +1,4 @@
+import {labels as listLinks} from "../texts/list-links";
 import { type ReactNode, useEffect, useState } from "react";
 import { data, Link, redirect, useFetcher, useLoaderData, useNavigate, useRevalidator, useSearchParams } from "react-router";
 import type { Accounts, Caller, Somebody } from "../../core/accounts/index.ts";
@@ -145,6 +146,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
             </span>
           )}
         </p>
+        <Link to="/lists">{listLinks.lists}</Link>
         {problem && (
           <p className="sign-problem" role="alert">
             {problem(way ? OUTSIDE_NAMES[way] : say.thatWay)}

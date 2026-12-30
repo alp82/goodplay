@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { hearHands } from "../../corners/hands.ts";
+import type { Picked } from "../../lists/add";
+import { useLate } from "../late.ts";
 import { heldNow, letGo } from "../../corners/held.ts";
 import { isTyping } from "../../corners/typing.ts";
 import { clearStep, ownerOf, ownList, undo, useTaste } from "../../taste/store.ts";
@@ -20,10 +22,29 @@ export function TasteLayer() {
   return (
     <>
       <LetsGo key={pathname} />
+      {link?.is !== "joining" && <ListPicker key={pathname + ownerOf(link)} />}
       <Note key={ownerOf(link)} />
     </>
   );
 }
+const picker = () => import("../../lists/add");
+
+// A cover can close when the pointer leaves it. Keep the dialog with the page.
+function ListPicker() {
+  const { Part, bring } = useLate(picker);
+  const [game, set] = useState<Picked | null>(null);
+  useEffect(() => {
+    function show(event: Event) {
+      letGo();
+      set((event as CustomEvent<Picked>).detail);
+      void bring();
+    }
+    addEventListener("goodplay:add-to-list", show);
+    return () => removeEventListener("goodplay:add-to-list", show);
+  }, [bring]);
+  return game && Part && <Part game={game} close={() => set(null)} />;
+}
+
 /** With a page the signs that are open on it go too. */
 function LetsGo() {
   useEffect(() => letGo, []);

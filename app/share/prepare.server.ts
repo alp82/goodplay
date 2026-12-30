@@ -1,3 +1,4 @@
+import type { Book } from "../../core/lists.ts";
 import { bestKnown, beside, type Cover, inOrder, sharedGame, topWith } from "../../core/catalog/share.ts";
 import { findGames } from "../../core/catalog/search.ts";
 import { readCovers } from "../../core/planet/address.ts";
@@ -103,7 +104,19 @@ async function front(id: string | null, signal: AbortSignal) {
   return { file: null, full: false };
 }
 
-export async function prepare({ page, key, stamp }: NonNullable<ReturnType<typeof readAddress>>, signal: AbortSignal) {
+export async function prepare({ page, key, stamp }: NonNullable<ReturnType<typeof readAddress>>, signal: AbortSignal, book?: Omit<Book,"key">) {
+  if (page.kind === "list") {
+    if (!book) return null;
+    const games = await inOrder(sql,book.items.slice(0,40).map(g=>g.id));
+    const around: One[] = [];
+    for (const {cover} of games.slice(0,8)) {
+      signal.throwIfAborted();
+      const art = await pictures.get({id:cover,size:"cover_big"},"ourselves");
+      if (art.is === "there") around.push({is:"cover",file:art.bytes,isOwn:true});
+    }
+    const subject: Subject = {kind:"game",words:[],game:{name:book.title.trim() || "GoodPlay",file:null},around};
+    return {subject,complete:false};
+  }
   const hidden = veiled(page);
   if (hidden) return { subject: hidden, complete: true };
   await wordPlanet.started;

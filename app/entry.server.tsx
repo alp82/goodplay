@@ -1,7 +1,7 @@
 import { listRevision } from "./share/prepare.server.ts";
 import { SharedTags } from "./share/tags.ts";
 import share from "./share.png?url";
-import { sharedPicture, sharedGame } from "./share/address.server.ts";
+import { sharedPicture, sharedGame, sharedRevision } from "./share/address.server.ts";
 import { randomBytes } from "node:crypto";
 import { PassThrough } from "node:stream";
 import { createReadableStreamFromReadable } from "@react-router/node";
@@ -34,7 +34,7 @@ export default function handleRequest(request: Request, asked: number, headers: 
   const nonce = randomBytes(16).toString("base64");
   const home = homeAddress();
   const isCounted = countsVisits(home);
-  const picture = home && asked === 200 ? sharedPicture(new URL(request.url), context.get(sharedGame), listRevision()) : null;
+  const picture = home && asked === 200 ? sharedPicture(new URL(request.url), context.get(sharedGame), context.get(sharedRevision) ?? listRevision()) : null;
   const tags = home && <>
     <meta property="og:image" content={home + (picture?.path ?? share)} />
     <meta property="og:image:width" content="1200" />

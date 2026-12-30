@@ -388,7 +388,7 @@ export class Accounts {
     await this.#sql.begin(async (tx) => {
       await tx`delete from accounts where id = ${id}`;
       await tx`delete from account_proofs where position(${id} in value) > 0 ${email ? tx`or position(${JSON.stringify(email)} in value) > 0` : tx``}`;
-      const personal: Limit[] = ["apps for", "calls for", "searches for", "writes for", "undos for", "list of"];
+      const personal: Limit[] = ["apps for", "calls for", "searches for", "writes for", "undos for", "list of", "published by"];
       await tx`delete from account_tries where key in ${tx(personal.map((limit) => this.#limits.key(limit, id)))}`;
       if (email) await tx`delete from account_tries where key in ${tx((["mail to", "password for"] as Limit[]).map((limit) => this.#limits.key(limit, email)))}`;
     });

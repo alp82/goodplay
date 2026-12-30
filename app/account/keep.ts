@@ -1,3 +1,4 @@
+import { catalogKey } from "../taste/catalog.ts";
 import { useEffect, useSyncExternalStore } from "react";
 import { hasChanges } from "../../core/taste/changes.ts";
 import type { Link } from "../taste/list.ts";
@@ -11,7 +12,21 @@ const LOOKS_EVERY = 20_000;
 export const sync = new Sync(ownList, askServer);
 export async function syncNow(last = false): Promise<boolean> {
   const { link } = ownList.state;
-  return !link || link.is === "ended" ? true : sync.now(last);
+  if (!link || link.is === "ended") return true;
+  const ok = await sync.now(last);
+  if (!ok || last) return ok;
+  try {
+    if (!localStorage.getItem(catalogKey("goodplay.collections"))) return true;
+  } catch {
+    // When the browser offers no storage there are no saved lists to send.
+    return true;
+  }
+  try {
+    return (await import("../lists/sync.ts")).flush();
+  } catch {
+    // A failed module load must not allow sign-out to clear unsent lists.
+    return false;
+  }
 }
 
 /** From then on the browser knows better than the page that the server sent whether somebody is signed in. */
