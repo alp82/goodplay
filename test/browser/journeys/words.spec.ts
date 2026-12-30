@@ -170,16 +170,14 @@ journey("a word without a spoiler has no eye", ["feel"], async ({ page }) => {
   await expect(eye(page)).toBeHidden();
 });
 
-journey("the words on a game's page lead to their place on the planet", ["game", "feel"], async ({ page }) => {
+journey("in a new tab the words on a game's page lead to their place on the planet", ["game", "feel"], async ({ page, context }) => {
   await open(page, "/game/1-ashfall-keep");
-  const word = page.locator('a[href^="/feel/"]:visible').first();
+  const word = page.locator('.own-areas a[href^="/feel/"]').first();
   const address = (await word.getAttribute("href"))!;
-  // A press shows some of its games first.
-  await word.click();
-  await page.getByRole("link", { name: /^All games with/ }).click();
-  await expect(page).toHaveURL(new RegExp(`${address}$`));
-  await expect(waits(page)).toHaveCount(1);
-  await page.goBack();
+  const [tab] = await Promise.all([context.waitForEvent("page"), word.click({ modifiers: ["ControlOrMeta"] })]);
+  await expect(tab).toHaveURL(new RegExp(`${address.replace("?", "\\?")}$`));
+  await expect(waits(tab)).toHaveCount(1);
+  await expect(page.getByRole("dialog"), "The page itself stays as it is").toHaveCount(0);
   await shows(page, "Ashfall Keep");
 });
 
