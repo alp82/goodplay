@@ -1871,27 +1871,35 @@ body:has(.page:not([data-lies]) .scene) {
   font-size: 0.8125rem;
   line-height: 1.3;
 }
+/* Each row shares a line for scores and one for names, through the link
+   when a review has one. A long score pushes every name down together. */
+.magazines li,
+.magazines li > a {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+}
 .magazines li {
   border-top: 1px solid var(--line);
-}
-.magazines li > :is(a, span) {
-  color: var(--ink-2);
+  overflow-wrap: anywhere;
 }
 .magazines li > a {
   position: relative;
-  display: block;
   text-decoration: none;
 }
-.magazines li:not(:has(a)),
-.magazines li > a {
-  padding: 10px 0 12px;
-}
 .magazines strong {
-  display: block;
+  padding-top: 10px;
   margin-bottom: 2px;
   font-size: 1.3125rem;
   font-weight: 700;
   color: var(--critics);
+}
+.magazines a strong {
+  padding-right: 20px;
+}
+.magazines li span {
+  padding-bottom: 12px;
+  color: var(--ink-2);
 }
 .magazines li > a:hover :is(strong, span) {
   text-decoration: underline;
