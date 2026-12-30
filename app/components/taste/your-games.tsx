@@ -48,7 +48,10 @@ export function YourGames({ regroup, bring, form, wanted, portrait, onRate }: { 
           <FromSteam regroup={regroup} form={form} />
         </>
       )}
-      <Link className="pill" to="/lists">{labels.lists}</Link> <Link className="pill" to="/lists" state={{source:wanted?"want":"own"}}>{labels.create}</Link>
+      <div className="personal-lists">
+        <Link className="pill" to="/lists">{labels.lists}</Link>
+        <Link className="pill" to="/lists" state={{ source: wanted ? "want" : "own" }}>{labels.create}</Link>
+      </div>
       <Failed answer={answer}>{say.yourGames}</Failed>
       {answer.waiting && !answer.data && <output>{say.gettingGames}</output>}
       {wanted ? <SaidList regroup={regroup} name="want" cards={cards} said={wanted} /> : OWN_LISTS.map((name) => <SaidList regroup={regroup} key={name} cards={cards} name={name} said={lists[name]} words={name === "no" ? portrait?.against : undefined} />)}

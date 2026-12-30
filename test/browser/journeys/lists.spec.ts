@@ -1,4 +1,4 @@
-import { anyMailbox, holdBack, signIn, expect, journey, open } from "../support/test.ts";
+import { anyMailbox, holdBack, signIn, expect, journey, open, still, test } from "../support/test.ts";
 
 journey("changing design preserves order, tiers and notes", ["lists"], async ({ page }) => {
   await open(page, "/lists");
@@ -55,9 +55,53 @@ journey("a cover starts a list with that game", ["charts", "lists"], async ({ pa
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator("h2")).not.toBeEmpty();
   const name = await dialog.locator("h2").innerText();
+  await dialog.getByLabel("List title").fill("Weekend");
   await dialog.getByRole("button", { name: /New list/ }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL("/top-games");
+  await open(page, "/lists");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.locator(".lp .rows li")).toHaveCount(1);
   await expect(page.locator(".lp .rows li")).toContainText(name);
+});
+
+test.describe("adding from Your games", () => {
+  test.use({ said: { loved: [1, 10, 12] } });
+
+  journey("a changed opinion stays in the same place when adding a cover to a list", ["for-you", "lists"], async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 962 });
+    await open(page, "/lists");
+    await page.getByLabel("List title").fill("Weekend");
+    await open(page, "/for-you?show=rated");
+    const loved = page.locator(".said-list").filter({ has: page.getByRole("heading", { name: /You loved/ }) });
+    const covers = loved.locator(".tile");
+    const first = covers.first();
+    await first.focus();
+    await page.keyboard.press("2");
+    await expect(loved.locator('[data-say="fine"][aria-pressed=true], .said-sign[data-say="fine"]')).toHaveCount(1);
+    await still(page);
+    await first.evaluate((tile) => tile.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.keyboard.press("Tab");
+    const add = loved.getByRole("button", { name: "Add to a list" });
+    await expect(add).toBeFocused();
+    const order = await covers.evaluateAll((items) => items.map((item) => item.getAttribute("href")));
+    const bounds = await first.boundingBox();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: /Weekend/ }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(first).toBeFocused();
+    await still(page);
+    expect(await covers.evaluateAll((items) => items.map((item) => item.getAttribute("href")))).toEqual(order);
+    expect(await first.boundingBox()).toEqual(bounds);
+    await page.mouse.move(10, 10);
+    await first.hover({ position: { x: 25, y: 25 } });
+    await add.click();
+    await expect(dialog.getByRole("button", { name: /Weekend · 1/ })).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await loved.getByRole("combobox").selectOption({ label: "Name" });
+    await expect(covers).toHaveCount(2);
+  });
 });
 
 journey("an offline note and a rename on another device both survive", ["lists", "sign-in"], async ({ page, stranger }) => {

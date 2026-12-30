@@ -36,7 +36,7 @@ export function useLibrary() {
       removeEventListener("storage", follow);
     };
   }, [owner, link]);
-  function write(next: Book[]) {
+  function write(next: Book[], saved?: () => void) {
     // Keep the text cursor where it was while waiting for the browser lock.
     const optimistic = revise(shelf, books, next);
     set(optimistic);
@@ -46,6 +46,7 @@ export function useLibrary() {
         store(revise(read(owner), books, next));
         fail(false);
         if (owner) soon();
+        saved?.();
       } catch {
         fail(true);
       }

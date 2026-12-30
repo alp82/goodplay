@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router";
+import "./list-add.css";
 import { labels } from "../texts/list-links";
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import type { OwnWord, OwnWords } from "../../core/taste/verdicts.ts";
@@ -14,7 +14,6 @@ import * as say from "../texts/corners.ts";
 
 export default function Open({ held: { game, by }, own }: { held: Held; own: OwnWords }) {
   const over = useOver();
-  const navigate = useNavigate();
   /** Somebody has just finished it, and may say how it was. */
   const [asks, setAsks] = useState(false);
   const hasPlayed = useHasPlayed(own.state);
@@ -28,7 +27,21 @@ export default function Open({ held: { game, by }, own }: { held: Held; own: Own
     <fieldset ref={room} className="corners-open" data-by={by} data-both={isBoth || undefined} data-five={hasPlayed || undefined} data-open={openOf(open)} aria-label={say.youAnd(game.name)}>
       <Row {...rows} key={hasPlayed ? "five" : "four"} corner="left" isOpen={open.left} onSaid={(word) => setAsks(by === "mouse" && word === "finished" && own.state !== "finished" && !own.opinion)} />
       <Row {...rows} key={isBoth ? "row" : "column"} corner="right" isOpen={open.right} />
-      <button type="button" className="own-sign list-add" data-stop="" title={labels.add} aria-label={labels.add} onClick={(event)=>{event.preventDefault();event.stopPropagation();navigate("/lists",{state:{add:game.id}})}}><Icon name="plus"/></button>
+      <button
+        type="button"
+        className="own-sign list-add"
+        data-stop=""
+        title={labels.add}
+        aria-label={labels.add}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const tile = by === "keys" ? event.currentTarget.closest("[data-game]")?.querySelector(".tile") : null;
+          window.dispatchEvent(new CustomEvent("goodplay:add-to-list", { detail: { ...game, tile } }));
+        }}
+      >
+        <Icon name="plus" />
+      </button>
       {by === "mouse" && says && <span className="corners-word" data-at={open.left ? "left" : "right"} aria-hidden="true">{says}</span>}
     </fieldset>
   );

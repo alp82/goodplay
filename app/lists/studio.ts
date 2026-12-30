@@ -8,10 +8,10 @@ import { make, type Game, type Book, type Entry } from "./model";
 
 export type Source = { own: number[]; want: number[] };
 export type StudioState = ReturnType<typeof useStudio>;
-function useCards(book: Book, pending: number | undefined) {
+function useCards(book: Book) {
   const [cards, setCards] = useState(new Map<number, Pick<Game, "id" | "name" | "coverImageId" | "releaseYear">>());
   const [error, problem] = useState(false);
-  const ids = [...book.items.map((i) => i.id), ...(pending ? [pending] : [])].filter((id) => !cards.has(id));
+  const ids = book.items.map((i) => i.id).filter((id) => !cards.has(id));
   const missing = ids.slice(0, 500).join(",");
   useEffect(() => {
     if (!missing || error) return;
@@ -38,8 +38,7 @@ function useCards(book: Book, pending: number | undefined) {
 function useBooks({ own, want }: Source) {
   const nav = useNavigate(),
     location = useLocation();
-  const [start] = useState(() => location.state as { add?: number; source?: string; copy?: Book } | null);
-  const [pending, setPending] = useState(start?.add);
+  const [start] = useState(() => location.state as { source?: string; copy?: Book } | null);
   const { books, write, failure, shelf } = useLibrary();
   const [draft, setDraft] = useState(() => make("", []));
   const [active, select] = useState(() => (start?.source ? draft.key : (books[0]?.key ?? draft.key)));
@@ -56,7 +55,7 @@ function useBooks({ own, want }: Source) {
   useEffect(() => {
     if (location.state) nav(location.pathname + location.search, { replace: true, state: null });
   }, [location, nav]);
-  return { book, books, active, write, select, setDraft, start, pending, setPending, failure, shelf };
+  return { book, books, active, write, select, setDraft, start, failure, shelf };
 }
 function useHistory({ book, books, write, select, setDraft }: ReturnType<typeof useBooks>, edit: (on: boolean) => void) {
   type Removed = { key: string; item: Entry; at: number } | { book: Book; at: number };
@@ -113,14 +112,14 @@ function useFind() {
 }
 export function useStudio(source: Source) {
   const library = useBooks(source);
-  const { book, books, active, write, select, start, pending, setPending, failure, shelf } = library;
+  const { book, books, active, write, select, start, failure, shelf } = library;
   const [editing, edit] = useState(!!start?.source || !books.length);
   const [plain, read] = useState(false),
     [picture, show] = useState(false);
   const history = useHistory(library, edit);
   const find = useFind();
   const { input, search } = find;
-  const { cards, error, problem } = useCards(book, pending);
+  const { cards, error, problem } = useCards(book);
   function change(update: Partial<Book>) {
     const next = { ...book, ...update };
     select(next.key);
@@ -132,14 +131,12 @@ export function useStudio(source: Source) {
   function open(i: number, newBook?: Book) {
     const all = newBook ? [...books, newBook] : books.slice();
     const b = all[i]!;
-    if (pending && !b.items.some((g) => g.id === pending)) all[i] = { ...b, items: [...b.items, { id: pending, note: "", tier: -1 }] };
     write(all);
     select(b.key);
-    setPending(undefined);
     search("");
     read(false);
 
-    edit((!!newBook && !newBook.items.length) || !!pending);
+    edit(!!newBook && !newBook.items.length);
     window.scrollTo(0, 0);
   }
   function add(id: number) {
@@ -176,8 +173,6 @@ export function useStudio(source: Source) {
     patch,
     games,
     ...history,
-    pending,
-    setPending,
     editing,
     edit,
     plain,
@@ -187,7 +182,6 @@ export function useStudio(source: Source) {
     choose,
     error,
     problem,
-    cards,
     failure,
     shelf,
   };

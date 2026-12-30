@@ -5,7 +5,6 @@ import { catalogKey } from "../taste/catalog";
 import { ownLists, wantedIn } from "../taste/own-lists";
 import { fromSteam } from "../taste/imported";
 import { labels as t } from "../texts/custom-lists";
-import { labels } from "../texts/list-links";
 import { make } from "../lists/model";
 import { useStudio, type Source, type StudioState } from "../lists/studio";
 import { Editor } from "../lists/editor";
@@ -24,7 +23,7 @@ export default function Lists() {
 }
 
 function Controls({ state }: { state: StudioState }) {
-  const { books, pending, setPending, open, cards, picture, book, discard, read, edit, editing, count, show } = state;
+  const { books, open, picture, book, discard, read, edit, editing, count, show } = state;
   const lib = (
     <>
       {books.map((b, i) => (
@@ -36,25 +35,6 @@ function Controls({ state }: { state: StudioState }) {
   );
   return (
     <>
-      {" "}
-      {pending && (
-        <dialog
-          ref={(el) => {
-            if (el && !el.open) el.showModal();
-          }}
-          onCancel={() => setPending(undefined)}
-        >
-          <h2>{cards.get(pending)?.name}</h2>
-          <p>{labels.add}</p>
-          {books.map((b, i) => (
-            <button key={i} onClick={() => open(i)}>
-              {b.title || t.new} · {b.items.length}
-            </button>
-          ))}
-          <button onClick={() => open(books.length, make("", []))}>＋ {t.new}</button>
-          <button onClick={() => setPending(undefined)}>{t.close}</button>
-        </dialog>
-      )}
       {!picture && (
         <div className="tools">
           {books.length > 0 && (
