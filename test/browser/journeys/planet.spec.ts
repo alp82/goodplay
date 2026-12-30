@@ -107,7 +107,8 @@ for (const { path, what } of [
       now = "taken";
       await route.fulfill({ response: await route.fetch({ url: new URL(file, page.url()).href }) });
     });
-    await page.route(/\/planet\/(far|mid)/, (route) => (now === "rebuilt" ? route.fulfill({ status: 404 }) : route.continue()));
+    // A slow page has the middle ones before the rebuild, and coming closer always needs the near ones.
+    await page.route(/\/planet\/(far|mid|near)/, (route) => (now === "rebuilt" ? route.fulfill({ status: 404 }) : route.continue()));
     await page.route(/\/planet\/covers$/, (route) => {
       const body = route.request().postData()!;
       if (body.includes(nameOf(NEW))) return route.continue({ postData: body.replace(nameOf(NEW), nameOf(file)) });
