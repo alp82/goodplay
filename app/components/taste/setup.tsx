@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import type { FilterOption } from "../../../core/catalog/overview.ts";
 import { LANGUAGES } from "../../../core/language.ts";
@@ -84,7 +84,8 @@ export function Setup({ setup, platforms, bring }: { setup: SetupState; platform
   const escape = useEffectEvent((event: KeyboardEvent) => {
     if (event.key === "Escape" && !setup.panel.current?.querySelector(":popover-open")) setup.close();
   });
-  useEffect(() => {
+  // It hears before it gets the focus, or a quick Escape would be lost.
+  useLayoutEffect(() => {
     if (!setup.visible) return;
     const node = setup.panel.current;
     if (!node) return;

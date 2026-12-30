@@ -725,6 +725,22 @@ test.describe("after rebuilding from scratch", () => {
 
 const setupButton = (page: Page) => page.getByRole("button", { name: "Steam & settings" });
 
+journey("Escape closes the settings as soon as they have the focus", ["for-you"], async ({ page }) => {
+  await open(page, "/for-you");
+  await page.getByRole("region", { name: "Settings" }).getByRole("button", { name: "Skip" }).press("Enter");
+  await expect(setupButton(page)).toBeFocused();
+  // Nobody is faster than a key that comes with the focus itself.
+  await page.evaluate(() => {
+    document.addEventListener("focusin", ({ target }) => {
+      const at = target as Element;
+      if (at.matches(".taste-setup")) at.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+  });
+  await setupButton(page).press("Enter");
+  await expect(page.getByRole("region", { name: "Settings" })).toHaveCount(0);
+  await expect(setupButton(page)).toBeFocused();
+});
+
 journey("the first visit allows immediate ratings, skipping and reopening by keyboard", ["for-you"], async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, "/for-you");
