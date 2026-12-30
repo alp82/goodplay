@@ -35,13 +35,14 @@ Checked on 23 December 2026, from each source's own terms on that day. GoodPlay 
   - **Languages** have voices, subtitles and menus apart. Voices are often missing. Where at least five languages are named, nearly all are: only 23 of 1,084 known games with a German age rating lack German there.
   - **Age ratings** of seven boards. 29% of the known games have a German one. The boards' logos are trademarks, so a page writes their names.
   - What changes there: 2,000 rows of languages a day. The other two have no change date and come with their game or the weekly full import.
+- **[Videos](#youtube-videos-on-a-game-page)** came with 28% of listed games and 88% of known ones in two samples of 5,000. Of 94 names, 85 point to one kind.
 - **Not used yet**, measured on 5,000 random listed and 5,000 random known games:
 
 | Field | Listed | Known | A sample of 30 |
 |---|---:|---:|---|
 | Hours to finish | 2% | 36% | Plausible, but 71% rest on one person. 1,490 games have three or more |
 | Engine | 28% | 54% | Right, and of little use to a player |
-| Videos | 28% | 88% | On YouTube |
+
 
 Its popularity numbers are visits to IGDB and Steam's own counts, so they are no new opinion. Its 1,021 events are shows and streams.
 
@@ -160,3 +161,53 @@ That is why Wikipedia matters. It has the same critics, collected by people, und
 - IGDB: which critics are in its average?
 - Does a stored score that contains ODbL values have to be open itself?
 - Apple, RAWG, MobyGames, Sega Retro, Bangumi and Hookshot (Nintendo Life and its sisters): the questions above.
+
+## YouTube videos on a game page
+
+Checked 30 December 2026. The chosen filmstrip shows trailers, early gameplay and short reviews. Keep “What it feels like” first. Choose short reviews by the conservative rules below. Leave other Shorts out. No review text, votes or scores enter the catalog.
+
+### How far a name gets us
+
+One request through the IGDB client for `videos.name` and `videos.video_id`. We took 30 deliberately varied games with videos, then compared all 94 names with titles and channels from YouTube oEmbed without a key. All 94 answered. This measures labels, not playback or the rate of correct matches in the catalog.
+
+- 75 names said trailer alone, 10 gameplay video or demo, 5 both (“Gameplay Trailer”), 4 neither (two Resident Evil clips and Chrono Trigger’s commercial and preview). That gives 85 straightforward labels out of 94.
+- Even those miss. Fez’s gameplay is titled [Gameplay Trailer](https://www.youtube.com/watch?v=eMAPjplSoYs), Inscryption’s trailer a [developer overview](https://www.youtube.com/watch?v=bWfaY4g3gwE), Silent Hill 2’s gameplay [part 10 of a walkthrough](https://www.youtube.com/watch?v=I4hvoQPwpnE). Portal 2 has three identically titled uploads from the same channel. Use the label to shortlist, then review. Leave mixed names undecided.
+- Sample by IGDB slug: a-short-hike, amnesia-the-dark-descent, animal-well, baba-is-you, balatro, braid, cave-story, celeste, chrono-trigger, dead-space, disco-elysium, doom, doom--1, downwell, elden-ring, fez, half-life, hollow-knight, inscryption, inside, journey, limbo, outer-wilds, pac-man, papers-please, portal, portal-2, quake, resident-evil-7-biohazard, silent-hill-2.
+- A keyless search for Stray returned HTTP 403. With a key, one page of 10 results for `Stray 2022 cat game review #shorts -ending -walkthrough -spoilers -boss` (short duration, English preference, Germany, strict safety, embeddable and syndicated) had four titles explicitly saying “review” or “reviews”. Others included real cats and cute moments. None of those filters proves format, relevance or spoiler safety.
+- The prototype uses hand-picked videos including a [short review](https://www.youtube.com/shorts/nScgN4CZi7o). Chrono Trigger deliberately has no pick. A single videos.list batch on 30 December returned all ten original candidates (including the nine retained picks) public, embeddable, not marked Made for Kids, with no YouTube age restriction or DE/US region block reported. This snapshot needs refreshing by 29 January 2027 or removal. It says nothing about later removals or spoilers.
+
+### Search check on 30 December 2026
+
+Inspected the metadata of 100 results from four searches of 25, using the game title and “review #shorts” with the exclusions below. Stray and Minecraft in English, Elden Ring and Hollow Knight with a German preference. Even strict search returned Stray Kids, food, mods, later games and videos in another language. We added “game” to the query and require a gaming clue in the title or channel. Only one of the original 100 passed the final checks, a Stray review tagged for the game. No obvious mismatch among accepted titles, too few to estimate precision. We did not watch every video.
+
+The [videos API](https://developers.google.com/youtube/data/reference/rest/v3/videos) gives no definitive Shorts flag. We require a vertical embed (request maxWidth to get the dimensions), at most 60 seconds, an explicit #shorts, matching declared audio or default language and an exact normalized game name with review wording. Skip same-name games, unknown dimensions, suspected spoilers and walkthroughs. This trades coverage for confidence. A title cannot guarantee what the footage contains. Remove a bad pick with `npm run videos -- --remove=VIDEO_ID`.
+
+### Finding a video
+
+| Route | What it brings | Cost by default |
+|---|---|---|
+| [IGDB game videos](https://api-docs.igdb.com/#game-video) | Game, name and YouTube id, with gaps on smaller games | No YouTube searches. Include the fields in our usual IGDB request |
+| [YouTube search](https://developers.google.com/youtube/data/reference/rest/v3/search/list) | Candidates across channels | 1 search per page. Up to 100 games a day, 50 for separate reviews and Shorts, 25 for both in two languages |
+| Trusted channels | Read each [uploads playlist](https://developers.google.com/youtube/data/reference/rest/v3/channels#contentDetails.relatedPlaylists.uploads) separately. Misses other creators | 1 ordinary unit per channel lookup and 1 per [page of up to 50 uploads](https://developers.google.com/youtube/data/reference/rest/v3/playlistItems/list). No guaranteed games per day |
+| Search on request | Spend quota only on requested titles. Somebody still has to check the hits | Same search limit across all visitors. Share recent results per game and language. Fall back to a link |
+| Link to YouTube search | Every game, no control over results or spoilers. Send only the public game title and kind on click | No key, API calls or embedded player |
+
+[Current quotas](https://developers.google.com/youtube/data/determine_quota_cost) give search its own 100 calls per day, resetting at midnight Pacific time. Other reads share 10,000 units a day. [Check up to 50 ids for 1 ordinary unit](https://developers.google.com/youtube/data/reference/rest/v3/videos/list) with a server key, outside page requests. The player itself needs no Data API key.
+
+- Search for title, edition, year and kind, with `type=video`, `videoEmbeddable=true`, `videoSyndicated=true`, `safeSearch=strict`, region and language. Exclude endings, bosses and walkthroughs in both languages. [Shorts](https://support.google.com/youtube/answer/15424877?hl=en) can be square or vertical and up to three minutes. The duration filter alone also finds wide videos. Confirm the Short and orientation on YouTube.
+- When auditing picks, check the channel, game, edition, title, thumbnail and footage by hand. Skip uncertain matches, surprises and late scenes. Even official trailers can spoil a game. YouTube’s own recommendations remain outside our control.
+- Require public, embeddable and region-available [videos](https://developers.google.com/youtube/data/reference/rest/v3/videos). Skip missing ids, `ytAgeRestricted` and, for simplicity, child-directed or unknown audience status. YouTube [requires a Made for Kids check](https://developers.google.com/youtube/data/guides/made_for_kids_status) for every embed. Recheck regularly and drop failed entries, including the whole section when empty.
+
+### Showing it
+
+- [API terms](https://developers.google.com/youtube/terms/api-services-terms-of-service) and [policies III.C, E, F and I](https://developers.google.com/youtube/terms/developer-policies) apply even to embeds. Keep limited public API results only as needed, **refresh or delete within 30 calendar days** and reflect removals promptly. Never copy video files. Preserve search results as returned if displayed. Keep editorial picks distinct. Show [linked YouTube branding](https://developers.google.com/youtube/terms/branding-guidelines), original title and channel. Leave controls, attribution, links, related videos and ads intact. [Player minimum](https://developers.google.com/youtube/terms/required-minimum-functionality) is 200 × 200 with room for controls. Keep every overlay outside it.
+- **Before Play** use a text button or our own game art from [the IGDB picture cache](../../core/pictures/), explicitly as game art. No iframe, external image, script, preconnect or prefetch. A server proxy could fetch the API thumbnail URL and serve unchanged bytes locally with short expiry and removal checks. [YouTube’s guidance](https://developers.google.com/youtube/terms/developer-policies-guide) requires unmodified thumbnails and titles. The metadata retention rule gives no clear licence to rehost image files. Get confirmation before proxying. Let the real player show its own preview after consent.
+- **After Play** load only the chosen [privacy-enhanced player](https://support.google.com/youtube/answer/171780?hl=en), with autoplay off. [Embedded ads](https://support.google.com/youtube/answer/132596?hl=en) may appear, non-personalized in this mode. GoodPlay gets no share and cannot suppress them. Check with sources requiring ad-free use before launch. A strict promise of no ads anywhere calls for links only.
+- **Headers.** Add only `frame-src https://www.youtube-nocookie.com` to [the page policy](../../app/policy.ts), including documents from which a game opens by client navigation. Keep `frame-ancestors 'none'`, existing script, image and connection restrictions and `strict-origin-when-cross-origin`. YouTube requires the referring origin. Set no referrer override that suppresses it.
+
+### Privacy in both languages
+
+The ad wording and YouTube disclosure are in [Contact and privacy](../../app/texts/privacy.tsx). Under [III.A](https://developers.google.com/youtube/terms/developer-policies), obtain agreement to the privacy policy before enabling the feature, link [Google’s privacy policy](https://policies.google.com/privacy) and [YouTube’s terms](https://www.youtube.com/t/terms), and state in our terms that using the feature binds viewers to YouTube’s terms. Explain [device access](https://policies.google.com/technologies/partner-sites), purposes, transfers and how to stop sharing. Draft wording for review:
+
+- **English.** GoodPlay sells no ads. We use YouTube API Services. Only when you press Play does your browser connect to YouTube (Google, USA). Google receives your IP address, browser details, the video you chose and our site’s address to provide and protect playback. It may use cookies or local storage and show non-personalized ads. We earn nothing from them. Close the player to stop sharing through it.
+- **Deutsch.** GoodPlay verkauft keine Werbung. Wir nutzen die YouTube-API-Dienste. Erst wenn du auf „Abspielen“ drückst, verbindet sich dein Browser mit YouTube (Google, USA). Google erhält deine IP-Adresse, Angaben zum Browser, das gewählte Video und unsere Internetadresse, um das Video abzuspielen und Missbrauch zu verhindern. Google kann Cookies oder lokalen Speicher nutzen und nicht personalisierte Werbung zeigen. Wir verdienen daran nichts. Schließe den Player, um die Datenübertragung über ihn zu beenden.

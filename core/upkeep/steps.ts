@@ -1,3 +1,4 @@
+import { syncVideos } from "../youtube/index.ts";
 import { existsSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -76,7 +77,14 @@ export const WORK: Record<StepName, (context: StepContext) => Promise<StepResult
     return { counts: Object.fromEntries(Object.entries({ ...counts, disk: disks.size }).map(([word, many]) => [many === 1 ? word : `${word}s`, many])) };
   },
   full: (context) => fromIgdb(context, importAll),
-  changes: (context) => fromIgdb(context, importChanges),
+  async changes(context) {
+    const result = await fromIgdb(context, importChanges);
+    if (!result.stopped && context.sources.origin === "igdb") {
+      try { Object.assign(result.counts, await syncVideos(context.sql, context.signal)); }
+      catch { context.log("Video checks failed. Retrying at the next update."); }
+    }
+    return result;
+  },
   "roll-call": (context) => fromIgdb(context, callTheRoll),
 
   async wikidata({ sql, sources, signal, now, log, trust }) {

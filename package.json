@@ -18,6 +18,7 @@
     "import:update": "node cli/import.ts update",
     "import:pictures": "node cli/import.ts pictures",
     "igdb:check": "node cli/igdb-check.ts",
+    "videos": "node cli/videos.ts",
     "steam": "node cli/steam.ts",
     "wikidata": "node cli/wikidata.ts",
     "wikipedia": "node cli/wikipedia.ts",

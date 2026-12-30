@@ -23,5 +23,6 @@ export const policyFor = (nonce: string, { isDev, visits }: { isDev: boolean; vi
   `form-action ${FORMS.join(" ")}`,
   "manifest-src 'self'",
   "base-uri 'self'",
+  "frame-src https://www.youtube-nocookie.com",
   "frame-ancestors 'none'",
 ].join("; ");

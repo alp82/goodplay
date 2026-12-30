@@ -13,6 +13,7 @@ services:
       DATABASE_URL: postgres://goodplay:goodplay@db:5432/goodplay
       GOODPLAY_BACKUPS: /backups
       GOODPLAY_BACKUPS_COPY: ${GOODPLAY_BACKUPS_COPY:+/backups-copy}
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
       IGDB_CLIENT_ID_FILE: /run/secrets/igdb_client_id
       IGDB_CLIENT_SECRET_FILE: /run/secrets/igdb_client_secret
     volumes:

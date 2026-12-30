@@ -39,6 +39,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           {say.others(owner, isCounted).map((one) => <li key={one}>{one}</li>)}
         </ul>
         <p>{say.pictures}</p>
+        <p>{say.videos}</p>
       </section>
       <section>
         <h2>{say.yourRights}</h2>

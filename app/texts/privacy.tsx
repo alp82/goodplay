@@ -7,8 +7,8 @@ export const title = both("Contact and privacy", "Impressum und Datenschutz");
 export const is = both("Who runs GoodPlay, and what it stores about you.", "Wer GoodPlay betreibt und was es über dich speichert.");
 export const whoRuns = both("Who runs GoodPlay", "Wer GoodPlay betreibt");
 export const responsible = both(
-  "They are responsible for everything on this page. GoodPlay shows no ads, sells nothing, and doesn't follow anybody to other sites.",
-  "Diese Person ist für alles auf dieser Seite verantwortlich. GoodPlay zeigt keine Werbung, verkauft nichts und verfolgt niemanden auf andere Seiten.",
+  "They are responsible for everything on this page. GoodPlay sells no ads or products, and doesn't follow anybody to other sites.",
+  "Diese Person ist für alles auf dieser Seite verantwortlich. GoodPlay verkauft weder Werbung noch Produkte und verfolgt niemanden auf andere Seiten.",
 );
 
 type Said = Pick<Owner, "hostedBy" | "mailedBy" | "backupsAt">;
@@ -116,4 +116,9 @@ export const yourRights = both("Your rights", "Deine Rechte");
 export const rights = both(
   (mail: ReactNode) => <>You can ask what we store about you, get a copy, have it corrected, limited or deleted, and object to its use. Write to {mail}. You can also complain to the data protection authority of the place where you live.</>,
   (mail) => <>Du kannst fragen, was wir über dich speichern, eine Kopie bekommen, es berichtigen, einschränken oder löschen lassen und der Nutzung widersprechen. Schreib an {mail}. Du kannst dich auch bei der Datenschutzbehörde deines Wohnorts beschweren.</>,
+);
+
+export const videos = both(
+  <>We use YouTube API Services. Only when you press Play does your browser connect to YouTube (Google, USA). Google receives your IP address, browser details, the video you chose and our site’s address to provide and protect playback. It may use cookies or local storage and show non-personalized ads. We earn nothing from them. Close the player to stop sharing through it. By playing a video you agree to <a href="https://www.youtube.com/t/terms">YouTube’s terms</a>. See <a href="https://policies.google.com/privacy">Google’s privacy policy</a>.</>,
+  <>Wir nutzen die YouTube-API-Dienste. Erst beim Abspielen verbindet sich dein Browser mit YouTube (Google, USA). Google erhält deine IP-Adresse, Angaben zum Browser, das gewählte Video und unsere Internetadresse, um das Video abzuspielen und Missbrauch zu verhindern. Google kann Cookies oder lokalen Speicher nutzen und nicht personalisierte Werbung zeigen. Wir verdienen daran nichts. Schließe den Player, um die Datenübertragung über ihn zu beenden. Mit dem Abspielen stimmst du den <a href="https://www.youtube.com/t/terms">Nutzungsbedingungen von YouTube</a> zu. Siehe auch die <a href="https://policies.google.com/privacy">Datenschutzerklärung von Google</a>.</>,
 );

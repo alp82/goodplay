@@ -72,6 +72,7 @@ export const CANT_COME_AGAIN = () => [...TABLES.backup, "external_ids"];
 export const TABLES = {
   /** Only a backup has them. */
   backup: [
+    "hidden_videos",
     "computer_needs",
     "fingerprint_lists", "fingerprint_queue", "fingerprint_handouts", "fingerprint_answers",
     "planet", "planet_regions", "planet_places",
@@ -79,6 +80,7 @@ export const TABLES = {
   ],
   /** The imports bring them. What a person decided in external_ids is in the backup too. */
   sources: [
+    "game_videos",
     "catalog_origin", "terms", "games", "game_links", "alternative_names", "releases", "game_companies", "websites", "external_ids",
     "observations", "steam_checks", "steam_extras", "steam_store", "wikidata_items", "wikidata_names", "wikidata_links", "wikidata_lists", "wikidata_reviews", "wikidata_awards",
     "wikipedia_articles", "wikipedia_reviews", "wikipedia_lists",
@@ -90,6 +92,7 @@ export const TABLES = {
   ],
   /** Notes about work that was done. Nobody misses them. */
   notes: [
+    "video_searches",
     "migrations", "imports", "import_progress", "import_findings", "steam_calls", "fingerprint_refusals", "fingerprint_calls",
     "upkeep_runs", "upkeep_steps", "audits",
   ],

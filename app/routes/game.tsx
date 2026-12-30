@@ -1,6 +1,8 @@
+import { hasSecret } from "../../core/config.ts";
+import { gameVideos } from "../../core/youtube/index.ts";
 import { OnYourComputer } from "../computer/lazy-on-game";
 import { sharedGame } from "../share/address.server.ts";
-import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { data, Link, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { type FoldedGame, type GamePage, getGame, type Named, type SourceScore } from "../../core/catalog/game.ts";
 import { gameIdFromPath, gamePath } from "../../core/catalog/names.ts";
@@ -51,6 +53,8 @@ import "../feel.css";
 
 const ownRegion = (region: ReturnType<typeof planet.regionOf>) => region && { name: region.name === null ? null : regionName(region.name) };
 
+const GameVideos = lazy(() => import("../components/game-videos"));
+
 export async function loader({ params, url, request, context }: Route.LoaderArgs) {
   const side = readSide(url.searchParams);
   const id = gameIdFromPath(params.game);
@@ -67,8 +71,13 @@ export async function loader({ params, url, request, context }: Route.LoaderArgs
   const isRenamed = shown.game.name !== lookup.page.game.name;
   const game = isRenamed ? { ...shown.game, alternativeNames: [lookup.page.game.name, ...shown.game.alternativeNames.filter((name) => name !== shown.game.name)] } : shown.game;
   context.set(sharedGame, { id: game.id, name: game.name, coverImageId: game.coverImageId, erotic: lookup.erotic });
-  const [areas, why, inGerman] = await Promise.all([ownAreas(sql, game.id), alike(sql, game.id, similar.map((other) => other.id)), LANGUAGE === "de" ? germanTextOf(sql, game.id) : null]);
-  return { ...shown, game: LANGUAGE === "de" ? { ...game, inGerman } : game, areas, why, region: ownRegion(planet.regionOf(game.id)), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
+  const [videos, areas, why, inGerman] = await Promise.all([
+    hasSecret("YOUTUBE_API_KEY") ? gameVideos(sql, game.id, LANGUAGE) : [],
+    ownAreas(sql, game.id),
+    alike(sql, game.id, similar.map((other) => other.id)),
+    LANGUAGE === "de" ? germanTextOf(sql, game.id) : null,
+  ]);
+  return { ...shown, videos, game: LANGUAGE === "de" ? { ...game, inGerman } : game, areas, why, region: ownRegion(planet.regionOf(game.id)), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
 }
 
 /** The page names the reader's own language and age rating, so nobody else may be sent the same copy. */
@@ -92,7 +101,7 @@ export default function Game({ loaderData }: Route.ComponentProps) {
 /** Games whose score has landed since the page was loaded. Coming back to one is no news. */
 const landed = new Set<number>();
 
-function Page({ game, sources, critics, awards, ways, offered, reader, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, areas, why, region }: Route.ComponentProps["loaderData"]) {
+function Page({ videos, game, sources, critics, awards, ways, offered, reader, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, areas, why, region }: Route.ComponentProps["loaderData"]) {
   const editions = folded.filter((entry) => entry.kind === "edition");
   const addons = folded.filter((entry) => entry.kind === "addon");
   const [isNew] = useState(() => !landed.has(game.id));
@@ -136,9 +145,7 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
             <OnYourComputer game={game.id} />
             <OwnFeel game={game} areas={areas} yours={own.data?.yours} off={own.data?.off} />
             <section aria-labelledby="score-heading" className="game-score" data-new={isNew || undefined}>
-              <h2 id="score-heading" className="visually-hidden">
-                {say.score}
-              </h2>
+              <h2 id="score-heading" className="visually-hidden">{say.score}</h2>
               <div className="score-row">
                 <span ref={score} className="score-big">
                   <Score game={game} look="ring" />
@@ -158,6 +165,7 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
         </header>
         {region && <Piece game={game} region={region} on="desk" />}
 
+        {videos.length > 0 && <Suspense fallback={null}><GameVideos clips={videos} art={game.scene?.imageId} cover={game.coverImageId} /></Suspense>}
         <div className="game-about" data-later="">
           {summary && (
             <section aria-labelledby="about-heading">

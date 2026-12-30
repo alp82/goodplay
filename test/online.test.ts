@@ -48,8 +48,9 @@ describe("what gets pasted into Coolify", () => {
     expect(settings(templates.site).filter(([, value]) => value)).toEqual([["GOODPLAY_PART", "site"]]);
     expect(settings(templates.upkeep).filter(([, value]) => value)).toEqual([["GOODPLAY_PART", "upkeep"]]);
     const names = Object.fromEntries(Object.entries(templates).map(([part, text]) => [part, settings(text).map(([name]) => name)]));
-    expect(names.upkeep).toEqual(["GOODPLAY_PART", "DATABASE_URL", "IGDB_CLIENT_ID", "IGDB_CLIENT_SECRET"]);
+    expect(names.upkeep).toEqual(["GOODPLAY_PART", "DATABASE_URL", "IGDB_CLIENT_ID", "IGDB_CLIENT_SECRET", "YOUTUBE_API_KEY"]);
     expect(settings(templates.site)).toContainEqual(["STEAM_WEB_API_KEY", ""]);
+    expect(settings(templates.site)).toContainEqual(["YOUTUBE_API_KEY", ""]);
     expect(names.site!.filter((name) => name.startsWith("IGDB"))).toEqual([]);
   });
 });

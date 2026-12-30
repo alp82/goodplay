@@ -103,6 +103,7 @@ export async function storeGames(tx: Transaction, games: IgdbGame[], at: Date, i
 
   await Promise.all([
     storeLinks(tx, ids, withId),
+    storeVideos(tx, ids, withId),
     storeAlternativeNames(tx, ids, withId),
     storeReleases(tx, ids, withId),
     storeCompanies(tx, ids, withId),
@@ -355,4 +356,20 @@ function isoDate(seconds: number | undefined): string | null {
 /** Links end up in href attributes, so only web addresses are kept. */
 function isWebUrl(url: string | undefined): url is string {
   return url !== undefined && /^https?:\/\//i.test(url);
+}
+
+async function storeVideos(tx: Transaction, ids: number[], rows: { id: number; game: IgdbGame }[]) {
+  const links = rows.flatMap(({ id, game }) => (game.videos ?? []).flatMap(({ name, video_id }) =>
+    video_id && /^[\w-]{11}$/.test(video_id) ? [{ game_id: id, video_id, label: name ?? "" }] : []));
+  if (!links.length) {
+    await tx`delete from game_videos where language is null and game_id = any(${ids}::int[])`;
+    return;
+  }
+  const linksTable = tx`jsonb_to_recordset(${tx.json(links)}) as v(game_id int, video_id text, label text)`;
+  await tx`delete from game_videos g where language is null and game_id = any(${ids}::int[])
+    and not exists (select from ${linksTable} where v.game_id=g.game_id and v.video_id=g.video_id)`;
+  await tx`insert into game_videos(game_id,video_id,label)
+    select game_id, video_id, min(label) from ${linksTable} group by game_id, video_id
+    on conflict(game_id,video_id) do update set label=excluded.label, language=null
+    where game_videos.label is distinct from excluded.label`;
 }

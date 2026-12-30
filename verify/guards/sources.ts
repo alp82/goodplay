@@ -21,6 +21,7 @@ const REQUESTS_FROM = new Set([
   "app/routes/connect.tsx", // Sends the answer to an app request to GoodPlay.
   ...sourceIds.map((id) => `core/${id}/client.ts`),
   "core/pictures/client.ts",
+  "core/youtube/client.ts",
   "app/taste/ask.ts", "app/taste/ask-steam.ts", "app/components/feel/use-answer.ts", "app/planet/bring.ts", "app/components/line/ask.ts",
   // They are asked, and ask nobody.
   "app/serve.ts", "app/account/visitor.ts",
@@ -37,6 +38,7 @@ const READS_OTHERS = /^(core\/(?!accounts|audit|feel|fingerprint|judged|taste|up
 
 /** Every site that the code names: sources, credits and the links on a game's page. */
 const SITES = new Set([
+  "www.youtube-nocookie.com", "www.youtube.com", "policies.google.com", "www.googleapis.com",
   ...sourceIds.map((id) => new URL(entryOf(id).url).hostname),
   // Where the sources are asked.
   "api.igdb.com", "id.twitch.tv", "images.igdb.com", "api-docs.igdb.com", "api.steampowered.com", "query.wikidata.org",

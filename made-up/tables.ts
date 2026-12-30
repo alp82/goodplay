@@ -15,11 +15,12 @@ const PARTS = {
   multiplayer_modes: "multiplayer_modes",
   language_supports: "language_supports",
   age_ratings: "age_ratings",
+  videos: "game_videos",
 } as const;
 
 /** Endpoints whose rows have no `updated_at` in IGDB's documentation. */
 const WITHOUT_CHANGE_DATE = new Set([
-  "alternative_names", "websites", "covers", "artworks", "screenshots", "platform_families", "multiplayer_modes", "age_ratings",
+  "alternative_names", "websites", "covers", "artworks", "screenshots", "platform_families", "multiplayer_modes", "age_ratings", "game_videos",
 ]);
 
 /**

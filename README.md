@@ -135,6 +135,7 @@ npm run dev
 |---|---|---|
 | `npm run import` | Reads all games from IGDB, then calculates scores and similar games. | About 7 minutes of reading and 3 of calculating for 397,000 games |
 | `npm run import:pictures` | Reads only the wide pictures behind the games' pages. Needed once for a catalog that was imported before they existed. The other imports bring them along. | 4 minutes for 438,000 ids |
+| `npm run videos` | Checks up to 20,000 video links and searches for short reviews. Hide a pick across games with `npm run videos -- --remove=VIDEO_ID`. | About three minutes for a full batch |
 | `npm run import:update` | Reads what changed since the last import, then calculates again. | Half a minute for a few hundred games, and 2 minutes of calculating |
 | `npm run steam` | Fetches how many Steam reviews are positive, for the best known games first, and again for totals that have probably changed. Of games with 200 reviews it also asks how many are positive in the last 90 days and from the Steam Deck. Without `--limit` it goes on through all 184,000 games with a Steam page, at most 100,000 a day. With `--shop` it asks from which age the games are and how Steam describes them in German, 50 games a call. | About 110 games a minute |
 | `npm run wikidata` | Reads awards, names in more languages and links to wikis, stores and Wikipedia from Wikidata. It needs no account. The first run reads 194,000 items, and later ones only those that changed. | About 30 minutes the first time, then 2 minutes when little changed |
@@ -243,6 +244,8 @@ The banner and the pictures above come from [`.github/readme/`](.github/readme),
 `npm run db:down` stops the database and keeps its data. `docker compose down --volumes` deletes the data too.
 
 ## Data and credits
+
+Videos use [YouTube API Services](https://www.youtube.com/t/terms). Only the player connects a visitor to YouTube after Play. YouTube may show ads. GoodPlay gets no share.
 
 Game data comes from [IGDB.com](https://www.igdb.com/). Review totals come from the Steam Web API by Valve. What single critics gave a game comes from [Wikipedia](https://en.wikipedia.org/) and [Wikidata](https://www.wikidata.org/), and awards and some names and links from Wikidata. Its data is free for everyone to use. GoodPlay is not affiliated with or endorsed by any of them. GoodPlay is non-commercial, and IGDB's free terms depend on that. What each source allows, and what is still open with Steam, is in [the research document](docs/research/game-data-sources.md).
 

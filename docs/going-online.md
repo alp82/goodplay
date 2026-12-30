@@ -286,3 +286,9 @@ Nothing here is legal advice. Let somebody who knows the law where you live read
 - [ ] **Steam's terms.** Ask Valve before the first visitor comes, whether the share of positive reviews may count in a combined score on a public page. This is [still open](research/game-data-sources.md#steam).
 - [ ] **Games for adults.** Their pages and covers are in the catalog, and lists show them only when somebody asks. Some countries want more than that.
 - [ ] **Who hears when it breaks**, and who can get onto the server when you can't.
+
+### Optional videos
+
+Enable YouTube Data API v3 in Google Cloud, create an API key under APIs & Services → Credentials, restrict it to YouTube Data API v3 and save. Set `YOUTUBE_API_KEY` as a runtime secret in both upkeep and site, outside the build. A local file may be named with `YOUTUBE_API_KEY_FILE`. Only upkeep and the video command use the value. The site checks whether it is configured. Without it there is no video section.
+
+After the usual backup and migration 028, use one full IGDB round for existing games. Run `npm run import -- --restart` in the upkeep environment when the regular importer is idle, then `npm run videos`. The usual weekly full import also reads videos. Check a popular game with eligible clips in both languages. The filmstrip comes after the score. Expect only local pictures and no YouTube frame until Play. Keep the site origin in the cross-origin referrer and allow only https://www.youtube-nocookie.com in frame-src. Removing the site setting and restarting hides the strip immediately.

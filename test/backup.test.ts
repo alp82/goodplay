@@ -300,3 +300,12 @@ test("an empty snapshot takes over even when only a review copy remains", async 
   await writeDailyBackup(sql, folder, { now, parts });
   expect(await restoreDailyBackup(sql, folder, { now, parts })).toMatchObject([{ added: 0, file: expect.any(String) }]);
 });
+
+test("a removed video stays hidden after restoring editorial decisions", async () => {
+  await sql`insert into hidden_videos(video_id) values ('abcdefghijk')`;
+  expect(await back()).toMatchObject({ "hidden-video": 1 });
+  await sql`truncate hidden_videos`;
+  await restoreDailyBackup(sql, folder, { now: NOW });
+  expect(await sql`select video_id from hidden_videos`).toEqual([{ video_id: "abcdefghijk" }]);
+  await sql`truncate hidden_videos`;
+});

@@ -104,3 +104,5 @@ For PC hints use [the computer door](../core/computer/index.ts). Pass the three 
 3. **Putting something about a person where it stays:** in an address, a log, an error or a cache. `test/taste-pages.test.ts` guards the answers that it lists, so a new one has to go on its list.
 4. **Changing what is written in two worlds.** The type sizes of a cover's words are in `app.css` and in `caption.ts`, and the wall is worked out on the server and in the browser. Change one of them and words are cut, or covers jump.
 5. **Starting a new list of traits on the real database.** From then on all writers fill the new one. The pages stay with the old one until the new one has half as many games, and then know only those. See [the recipe](recipes/fingerprint-trait.md).
+
+Game videos start in the IGDB import. `game_videos` keeps links and checked metadata, `video_searches` records attempts, and `hidden_videos` holds editorial removals. [YouTube checks](../core/youtube/index.ts) run in upkeep. [Game videos](../app/components/game-videos.tsx) opens a player only after a press.

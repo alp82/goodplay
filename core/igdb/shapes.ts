@@ -29,6 +29,7 @@ export const GAME_FIELDS = [
   "multiplayer_modes.onlinecoop", "multiplayer_modes.onlinecoopmax", "multiplayer_modes.onlinemax",
   "language_supports.language", "language_supports.language_support_type",
   "age_ratings.rating_category",
+  "videos.name", "videos.video_id",
   SCENE_FIELDS,
 ].join(",");
 
@@ -120,6 +121,7 @@ export interface IgdbGame {
   multiplayer_modes?: ({ id: number } & Multiplayer)[];
   language_supports?: { id: number; language?: number; language_support_type?: number }[];
   age_ratings?: { id: number; rating_category?: number }[];
+  videos?: { id: number; name?: string; video_id?: string }[];
   artworks?: (IgdbPicture & { image_type?: number; artwork_type?: number })[];
   screenshots?: IgdbPicture[];
 }
@@ -147,7 +149,7 @@ interface IgdbPicture {
 
 const EXPANDED_LISTS = [
   "alternative_names", "game_localizations", "involved_companies", "release_dates", "external_games", "websites",
-  "artworks", "screenshots", "multiplayer_modes", "language_supports", "age_ratings",
+  "artworks", "screenshots", "multiplayer_modes", "language_supports", "age_ratings", "videos",
 ] as const;
 
 /**

@@ -427,3 +427,16 @@ test("an out-of-order change page is retried at the same cursor", async () => {
   expect(await importChanges(options())).toMatchObject({ state: "done" });
   expect(requests).toEqual([requests[0], requests[0]]);
 });
+
+test("imports video links once and drops withdrawn links on the next round", async () => {
+  const { tables, options } = await world(sql);
+  const game = tables.table("games").get(1);
+  if (!game) throw new Error("Missing game");
+  for (const id of [1, 2]) tables.put("game_videos", { id, video_id: "abcdefghijk", name: "Launch Trailer" });
+  game.videos = [1, 2];
+  await importAll(options());
+  expect(await sql`select video_id, label from game_videos`).toEqual([{ video_id: "abcdefghijk", label: "Launch Trailer" }]);
+  game.videos = [];
+  await importAll(options());
+  expect(await sql`select * from game_videos`).toHaveLength(0);
+});

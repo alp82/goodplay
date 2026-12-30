@@ -1,0 +1,119 @@
+.videos {
+  container-type: inline-size;
+}
+.videos button {
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+}
+.videos-film {
+  display: flex;
+  align-items: start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.videos-film button {
+  width: 41cqw;
+  display: grid;
+  overflow-wrap: anywhere;
+  gap: 0.3rem;
+}
+.videos-film [data-short] {
+  width: calc(41cqw * 81 / 256);
+}
+.videos-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16/9;
+  border-radius: 12px;
+  background: linear-gradient(140deg, #503556, #241937);
+  margin-bottom: 0.5rem;
+}
+.videos-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+  object-position: 50% 20%;
+}
+.videos-art svg {
+  width: 3rem;
+  padding: 0.65rem;
+  background: #160e21bf;
+  border: 1px solid #ffffff85;
+  border-radius: 50%;
+}
+.videos-film button:is(:hover, :focus-visible) svg {
+  background: white;
+  color: var(--night);
+}
+.videos-film [data-short] .videos-art {
+  aspect-ratio: 9/16;
+}
+.videos-film strong {
+  font-size: 1.05rem;
+}
+.videos-film small {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.videos dialog {
+  margin: auto;
+  width: min(94vw, 130vh, 1100px);
+  max-width: none;
+  background: #181122;
+  color: white;
+  padding: 12px;
+  border: none;
+  border-radius: 14px;
+}
+.videos dialog[data-short] {
+  width: clamp(224px, 45vh, 94vw);
+}
+.videos dialog::backdrop {
+  background: #090412e8;
+}
+.videos iframe {
+  display: block;
+  width: 100%;
+  min-height: 200px;
+  aspect-ratio: 16/9;
+  border: none;
+}
+.videos [data-short] iframe {
+  aspect-ratio: 9/16;
+}
+.videos header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.videos header strong {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.videos header button {
+  padding: 0.5rem;
+}
+@media (max-width: 900px) {
+  .videos-film button {
+    width: 100%;
+  }
+  .videos-film [data-short] {
+    width: calc(50% - 0.5rem);
+  }
+}
