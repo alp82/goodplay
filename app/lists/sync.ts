@@ -7,9 +7,18 @@ import type { Link } from "../taste/storage.ts";
 
 export const storageKey = catalogKey("goodplay.collections");
 export const eventName = "goodplay:collections";
-// "creating" refers to this row's book. Materialise the snapshot only on
-// another edit so the first send doesn't double the browser storage needed.
-type Local = Saved & { refused?: Refusal; pending?: { base: Book | null | "creating"; at: number; stamp: string } };
+interface Attempt {
+  stamp: string;
+  book: Book | null;
+}
+interface Pending {
+  base: Book | null | "creating";
+  at: number;
+  stamp: string;
+  sent?: boolean;
+  earlier?: Attempt[];
+}
+type Local = Saved & { refused?: Refusal; pending?: Pending };
 interface Shelf {
   owner: string | null;
   rows: Local[];
@@ -35,9 +44,15 @@ export function store(data: Shelf) {
   notify();
 }
 function dirty(row: Local, book: Book | null): Local {
-  const { refused, ...clean } = row;
-  const base = row.pending && row.pending.base !== "creating" ? row.pending.base : row.book;
-  return { ...clean, book, pending: { base: refused && !row.revision ? null : base, at: Date.now(), stamp: stamp() } };
+  const { refused, pending, ...clean } = row;
+  const base = pending && pending.base !== "creating" ? pending.base : row.book;
+  // Until the next edit, row.book itself is the submitted snapshot. Preserve
+  // only actual submissions, never every keystroke or repeated network retry.
+  let earlier = pending?.earlier;
+  if (pending?.sent && !refused) {
+    earlier = [{ stamp: pending.stamp, book: row.book }, ...(earlier ?? [])].slice(0, 8);
+  }
+  return { ...clean, book, pending: { base, at: Date.now(), stamp: stamp(), ...(earlier ? { earlier } : {}) } };
 }
 // The browser lock surrounds only the re-read and commit. Apply the intent of
 // the rendered tab to the latest data, including writes from a neighbouring tab.
@@ -69,38 +84,52 @@ function expired(rows: Map<string, Local>, sent: Local | undefined, result: Resu
     if (rows.get(key)?.revision === revision) rows.delete(key);
   }
 }
+// Only a receipt proves that an earlier submission became the common base.
+// A request that never reached the server is still an unsaved local change.
+function commonBase(mine: Pending, receipts: string[], book: Book | null) {
+  const delivered = mine.earlier?.find((attempt) => receipts.includes(attempt.stamp));
+  if (delivered) return delivered.book;
+  return mine.base === "creating" ? book : mine.base;
+}
 function receive(data: Shelf, sent: Local | undefined, result: Result) {
   const rows = new Map(data.rows.map((row) => [row.key, row]));
   expired(rows, sent, result);
-  for (const saved of result.rows) {
+  for (const { receipts = [], ...saved } of result.rows) {
     const local = rows.get(saved.key);
     if (local && local.revision >= saved.revision) continue;
     const mine = local?.pending;
     const accepted = result.accepted && sent?.key === saved.key;
-    if (!mine || !local || (accepted && sent.pending?.stamp === mine.stamp)) {
+    if (!mine || !local || receipts.includes(mine.stamp) || (accepted && sent.pending?.stamp === mine.stamp)) {
       rows.set(saved.key, saved);
       continue;
     }
-    const base = accepted ? sent.book : mine.base === "creating" ? local.book : mine.base;
+    const base = accepted ? sent.book : commonBase(mine, receipts, local.book);
     const book = !local.book || !saved.book ? null : rebase(base, local.book, saved.book, mine.at + result.now - Date.now() >= saved.changed);
-    rows.set(saved.key, JSON.stringify(book) === JSON.stringify(saved.book) ? saved : protect({ ...saved, book, pending: { ...mine, base: saved.book } }));
+    const pending = { base: saved.book, at: mine.at, stamp: stamp() };
+    rows.set(saved.key, JSON.stringify(book) === JSON.stringify(saved.book) ? saved : protect({ ...saved, book, pending }));
   }
   return { ...data, rows: [...rows.values()] };
 }
 const ready = (r: Local) => r.pending && !r.refused;
 type Visit = Extract<Link, { is: "in" }>;
 
-// Record the first submission under the same lock as edits in other tabs.
-// If the server commits but the answer never arrives, it is the common base.
+// Save the attempt under the browser lock before starting the request. A
+// reply can reach another tab first, or arrive as part of another book's page.
 function prepare(link: Visit) {
   if (!ownList.current(link)) return null;
   const snapshot = read(link.account);
   const sent = snapshot.rows.find(ready);
-  if (sent?.pending && !sent.revision && sent.book && sent.pending.base === null) {
-    sent.pending.base = "creating";
+  if (sent?.pending && !sent.pending.sent) {
+    sent.pending.sent = true;
     store(snapshot);
   }
-  const edit: Edit | undefined = sent?.pending && { key: sent.key, revision: sent.revision, changed: sent.pending.at, book: sent.book };
+  const edit: Edit | undefined = sent?.pending && {
+    key: sent.key,
+    revision: sent.revision,
+    changed: sent.pending.at,
+    book: sent.book,
+    stamp: sent.pending.stamp,
+  };
   const known = Object.fromEntries(snapshot.rows.filter((row) => row.revision).map((row) => [row.key, row.revision]));
   return { edit, known, sent };
 }

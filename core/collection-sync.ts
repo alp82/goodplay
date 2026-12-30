@@ -10,6 +10,7 @@ export interface Saved {
   blocked: boolean;
 }
 export interface Edit {
+  stamp?: string;
   key: string;
   revision: number;
   book: Book | null;
@@ -26,7 +27,7 @@ export interface Result {
   more?: boolean;
   refused?: Refusal;
   accepted: boolean;
-  rows: Saved[];
+  rows: (Saved & { receipts?: string[] })[];
   gone: Record<string, number>;
   now: number;
 }
@@ -81,9 +82,10 @@ export function question(raw: unknown): Exchange | null {
   const e = raw.edit;
   if (e === undefined) return result;
   if (!isRecord(e) || !isKey(e.key) || !number(e.revision, 2147483647) || !number(e.changed, Number.MAX_SAFE_INTEGER)) return null;
+  if (e.stamp !== undefined && !isKey(e.stamp)) return null;
   const book = readBook(e.book);
   if (e.book !== null && book?.key !== e.key) return null;
-  return { ...result, edit: { key: e.key, book, revision: e.revision, changed: e.changed } };
+  return { ...result, edit: { ...(e.stamp ? { stamp: e.stamp } : {}), key: e.key, book, revision: e.revision, changed: e.changed } };
 }
 
 function mergeTiers(base: Book, mine: Book, theirs: Book, later: boolean, take: (old: string, local: string, remote: string) => string) {
@@ -112,10 +114,6 @@ function mergeTiers(base: Book, mine: Book, theirs: Book, later: boolean, take: 
 }
 
 const tier = (book: Book, entry: Entry) => book.groups[entry.tier]?.id ?? String(entry.tier);
-
-function pickAdded(a: Entry | undefined, b: Entry | undefined, later: boolean) {
-  return later ? (a ?? b) : (b ?? a);
-}
 
 // Three-way merge after a version mismatch. A removal beats a stale edit.
 // A concurrent note never cancels a reorder or a tier change.
@@ -152,10 +150,15 @@ export function rebase(base: Book | null, mine: Book | null, theirs: Book | null
     const was = before.get(id),
       a = local.get(id),
       b = remote.get(id);
-    if (!was) {
-      const added = pickAdded(a, b, later);
-      if (added) items.push({ ...added, tier: index(tier(added === a ? mine : theirs, added)) });
-    } else if (a && b) items.push({ id, tier: index(take(tier(base, was), tier(mine, a), tier(theirs, b))), note: take(was.note, a.note, b.note) });
+    if (a && b) {
+      // Both devices may independently add this game. A blank tier or note
+      // on one device must not erase the other device's contribution.
+      const prior = was ?? { id, tier: -1, note: "" };
+      items.push({ id, tier: index(take(tier(base, prior), tier(mine, a), tier(theirs, b))), note: take(prior.note, a.note, b.note) });
+    } else if (!was) {
+      const entry = a ?? b;
+      if (entry) items.push({ ...entry, tier: index(tier(a ? mine : theirs, entry)) });
+    }
   }
   return { key: mine.key, title: take(base.title, mine.title, theirs.title), design: take(base.design, mine.design, theirs.design), groups, items };
 }

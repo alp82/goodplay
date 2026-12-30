@@ -7,6 +7,7 @@ import { clockIsBehind } from "../taste/changes.ts";
 // deletion acquire the same lock. Only the authenticated session selects it.
 async function put(tx: Transaction, owner: string, edit: Edit, clock: number): Promise<boolean | Refusal> {
   const { key, revision, book } = edit;
+  const receipt = edit.stamp ?? null;
   const now = Date.now();
   const at = new Date(Math.max(1, Math.min(now, edit.changed + clockIsBehind(clock, now))));
   const [current] = await tx<{ revision: number }[]>`select revision from account_collections where account_id=${owner} and list_id=${key} for update`;
@@ -25,9 +26,11 @@ async function put(tx: Transaction, owner: string, edit: Edit, clock: number): P
     if (full) return "count";
     const [old] = await tx`select from account_lists where account_id=${owner} and forgotten_at >= ${at}`;
     if (old) return false;
-    await tx`insert into account_collections(account_id,list_id,revision,book,changed_at) values(${owner},${key},1,${tx.json(book as never)},${at})`;
+    await tx`insert into account_collections(account_id,list_id,revision,book,changed_at,receipts)
+      values(${owner},${key},1,${tx.json(book as never)},${at},array_remove(array[${receipt}::uuid],null))`;
   } else {
     await tx`update account_collections set revision=revision+1,changed_at=${at},book=${book ? tx.json(book as never) : null},
+    receipts=case when ${receipt}::uuid is null then receipts else array_prepend(${receipt}::uuid,receipts[1:31]) end,
     public_key=case when ${!!book?.items.length && book.items.length <= SHARED_GAMES} then public_key end where account_id=${owner} and list_id=${key}`;
   }
   return true;
@@ -53,15 +56,15 @@ export function exchange(sql: Database, owner: string, q: Exchange): Promise<Res
 // a single book near the request limit. The next request knows these revisions.
 async function page(tx: Transaction, owner: string, q: Exchange) {
   const submitted = q.edit?.key ?? null;
-  const rows = await tx<(Saved & { total: number })[]>`
+  const rows = await tx<(Saved & { total: number; receipts: string[] })[]>`
     with due as (
       select list_id, row_number() over w as pos, count(*) over ()::int as total,
-        sum(book_bytes + 256) over w as bytes
+        sum(book_bytes + 256 + cardinality(receipts)*40) over w as bytes
       from account_collections
       where account_id=${owner} and (revision is distinct from (${tx.json(q.known)}::jsonb->>list_id::text)::int or list_id=${submitted})
       window w as (order by (list_id=${submitted}) desc, changed_at desc, list_id)
     )
-    select list_id as key, revision, book, public_key as link, blocked, total,
+    select list_id as key, revision, book, public_key as link, blocked, total, receipts,
       floor(extract(epoch from changed_at)*1000)::float8 as changed
     from due join account_collections using (list_id)
     where account_id=${owner} and (pos=1 or bytes<=1000000) order by pos`;

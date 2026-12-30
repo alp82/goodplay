@@ -315,3 +315,48 @@ journey("an active link prevents another addition and holds Undo until there is 
   await page.getByRole("button", { name: "Share", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("Lists of up to 1,000 games can be shared.");
 });
+
+journey("an accepted update with a lost reply preserves the phone's later title and note", ["lists", "sign-in"], async ({ page, stranger, trouble }) => {
+  const email = anyMailbox();
+  await open(page, "/sign-in");
+  await signIn(page, email);
+  await open(page, "/lists");
+  const title = page.getByLabel("List title");
+  await title.fill("First");
+  const saved = page.getByText("Saved in your account", { exact: true });
+  await expect(saved).toBeVisible();
+
+  trouble.expect(/503/);
+  let committed = false;
+  await page.route("**/account/collections", async (route) => {
+    const edit = route.request().postDataJSON().edit;
+    if (!edit || !edit.book.items.length) return route.continue();
+    if (!committed) {
+      const response = await route.fetch();
+      expect(response.ok()).toBe(true);
+      committed = true;
+    }
+    await route.fulfill({ status: 503 });
+  });
+  await title.fill("Laptop");
+  await page.locator(".lp input[type=search]").fill("keep");
+  await page.locator(".hits button").first().click();
+  await expect.poll(() => committed).toBe(true);
+  await open(stranger, "/sign-in");
+  await signIn(stranger, email);
+  await open(stranger, "/lists");
+  await expect(stranger.locator(".lp h1")).toHaveText("Laptop");
+  if (!(await stranger.locator(".lp aside").isVisible())) await stranger.getByRole("button", { name: "Edit", exact: true }).click();
+  await stranger.getByLabel("List title").fill("Phone");
+  await stranger.locator(".rows input[placeholder]").first().fill("On the train");
+  await expect(stranger.getByText("Saved in your account", { exact: true })).toBeVisible();
+
+  await page.unroute("**/account/collections");
+  await page.locator(".rows select").first().selectOption("1");
+  await expect(saved).toBeVisible();
+  await expect(title).toHaveValue("Phone");
+  await stranger.reload();
+  await stranger.getByRole("button", { name: "Plain list" }).click();
+  await expect(stranger.locator(".plain")).toContainText("A On the train");
+  await expect(stranger.locator(".lp h1")).toHaveText("Phone");
+});

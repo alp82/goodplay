@@ -8,6 +8,8 @@ create table account_collections (
   book jsonb,
   -- Count JSON bytes before storage compression, including on backup restore.
   book_bytes integer generated always as (coalesce(octet_length(book::text), 0)) stored,
+  -- Recent accepted edits let an offline device recognise a lost reply.
+  receipts uuid[] not null default '{}' check (cardinality(receipts) <= 32),
   public_key text unique,
   blocked boolean not null default false,
   primary key (account_id, list_id),

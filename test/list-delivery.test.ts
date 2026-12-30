@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { make, type Book } from "../core/lists.ts";
 import { exchange } from "../core/accounts/collections.ts";
 import { publicList, publish, revoke } from "../core/accounts/shared-lists.ts";
-import { rebase, type Exchange } from "../core/collection-sync.ts";
+import { question, rebase, type Exchange } from "../core/collection-sync.ts";
 import { testDatabase } from "./support/database.ts";
 import { flush, read, revise, store, visible } from "../app/lists/sync.ts";
 import { post } from "../app/lists/ask.ts";
@@ -265,4 +265,39 @@ test("two tabs on the same origin hold their combined oversized edit and can tri
   edit(add(1001));
   expect(await flush()).toBe(true);
   expect((await publicList(sql, link))?.book.items).toHaveLength(1000);
+});
+
+test("only successful saves leave bounded receipts on the owner's list", async () => {
+  const book = make("Weekend", [1]);
+  const change = { key: book.key, revision: 0, changed: Date.now(), book };
+  expect(question({ ...request(), edit: { ...change, stamp: "invalid" } })).toBeNull();
+  const stamps = Array.from({ length: 35 }, () => crypto.randomUUID());
+  for (const [revision, stamp] of stamps.entries()) {
+    const submission = question({ ...request(), edit: { ...change, revision, stamp } })!;
+    expect((await exchange(sql, account, submission))?.accepted).toBe(true);
+  }
+  const conflict = await exchange(sql, account, { ...request(), edit: { ...change, stamp: crypto.randomUUID() } });
+  expect(conflict?.accepted).toBe(false);
+  expect(conflict?.rows[0]!.receipts).toEqual(stamps.slice(-32).reverse());
+  expect(await publish(sql, account, book.key, stamps.length)).toBe(true);
+  const link = (await exchange(sql, account, request()))!.rows[0]!.link!;
+  expect(JSON.stringify(await publicList(sql, link))).not.toContain(stamps.at(-1)!);
+});
+
+test("a missed receipt still matches when another list's reply brings the newer revision", async () => {
+  const other = make("One", [1]),
+    base = make("Two", [2]);
+  edit(other, base);
+  await flush();
+  const laptop = { ...base, title: "Laptop" };
+  const shelf = read(account),
+    before = visible(shelf);
+  store(revise(shelf, before, [before[0]!, laptop]));
+  loseReply();
+  expect(await flush()).toBe(false);
+  expect((await save({ ...base, title: "Phone" }, 2))?.accepted).toBe(true);
+  edit({ ...other, title: "First in queue" }, { ...laptop, design: 3 });
+  expect(await flush()).toBe(true);
+  const rows = (await exchange(sql, account, request()))!.rows;
+  expect(rows.find((r) => r.key === base.key)?.book).toMatchObject({ title: "Phone", design: 3 });
 });
