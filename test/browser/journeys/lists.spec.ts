@@ -413,3 +413,60 @@ journey("an accepted update with a lost reply preserves the phone's later title 
   await expect(stranger.locator(".plain")).toContainText("A On the train");
   await expect(stranger.locator(".lp h1")).toHaveText("Phone");
 });
+
+journey("a visitor finds lists from the header and footer and starts with a design", ["lists", "about"], async ({ page }) => {
+  await open(page, "/about");
+  const door = page.locator(".door");
+  const mine = page.locator(".site-header").getByRole("link", { name: "My lists" });
+  await door.press("Enter");
+  await expect(mine).toBeVisible();
+  await expect(page.locator(".site-header").getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in?to=%2Fabout");
+  await mine.press("Escape");
+  await expect(door).toBeFocused();
+  await expect(mine).toBeHidden();
+  await door.click();
+  await mine.click();
+  await expect(mine).toBeHidden();
+  await expect(page.locator(".site-footer").getByRole("link", { name: "My lists" })).toHaveAttribute("href", "/lists");
+  for (const name of ["Tier board", "Top list", "Cover grid", "Horizon"]) {
+    await expect(page.locator(".formats").getByRole("button", { name })).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Top list", exact: true }).click();
+  const search = page.locator(".lp input[type=search]");
+  await expect(search).toBeFocused();
+  await search.fill("keep");
+  await page.locator(".hits button").first().click();
+  await expect(page.locator(".premiere")).toBeVisible();
+  await expect(page.getByLabel("Design", { exact: true })).toHaveValue("2");
+});
+
+journey("the game page opens the cover picker and returns focus", ["game", "lists"], async ({ page }) => {
+  await open(page, "/game/1-ashfall-keep");
+  const add = page.locator(".page-signs").getByRole("button", { name: "Add to a list" });
+  await add.press("Enter");
+  const dialog = page.getByRole("dialog", { name: /Ashfall Keep/i });
+  await dialog.getByLabel("List title").fill("Weekend");
+  await dialog.getByRole("button", { name: "New list" }).click();
+  await expect(add).toBeFocused();
+  await page.locator(".site-footer").getByRole("link", { name: "My lists" }).click();
+  await expect(page.locator(".lp h1")).toHaveText("Weekend");
+  await expect(page.locator(".tiles img, .tiles .blank")).toHaveCount(1);
+});
+
+test.describe("opening lists on a phone", () => {
+  test.use({ phone: true });
+  journey("the person menu works before and after signing in without rating a game", ["about", "sign-in", "lists"], async ({ page }) => {
+    await open(page, "/about");
+    const header = page.locator(".site-header");
+    const lists = header.getByRole("link", { name: "My lists" });
+    await header.locator(".door").tap();
+    await expect(lists).toBeVisible();
+    await header.getByRole("link", { name: "Sign in" }).tap();
+    await signIn(page, anyMailbox());
+    await expect(page).toHaveURL(/\/about$/);
+    await header.locator(".door").tap();
+    await expect(header.getByRole("link", { name: "Your account" })).toHaveAttribute("href", "/account");
+    await lists.tap();
+    await expect(page.locator(".formats button")).toHaveCount(4);
+  });
+});

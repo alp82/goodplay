@@ -1,5 +1,5 @@
 import { type InputHTMLAttributes, useEffect, useId, useRef, useState } from "react";
-import { Icon } from "../icons";
+import { PathIcon } from "../icons";
 import * as say from "../../texts/fields.ts";
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -61,8 +61,19 @@ export function PasswordField({ isNew, shortest, longest, hasFocus, problem }: P
       problem={problem}
     >
       <button type="button" className="field-eye" aria-pressed={shown} aria-label={say.showPassword} onClick={() => setShown(!shown)}>
-        <Icon name={shown ? "eyeOff" : "eye"} />
+        <AccountIcon name={shown ? "eyeOff" : "eye"} />
       </button>
     </Field>
   );
+}
+
+const paths = {
+  mail: "M4.5 6h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 7l8 6 8-6",
+  eye: "M2.5 12S6 5.75 12 5.75 21.5 12 21.5 12 18 18.25 12 18.25 2.5 12 2.5 12zM12 9.25a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5",
+  eyeOff: "M4 4l16 16M9.9 6a9 9 0 0 1 2.1-.25c6 0 9.5 6.25 9.5 6.25a17 17 0 0 1-2.9 3.5M6.2 7.9A16 16 0 0 0 2.5 12S6 18.25 12 18.25a9.3 9.3 0 0 0 3.8-.8M10 10a2.75 2.75 0 0 0 3.9 3.9",
+  key: "M8 11.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8M11 12.8 19.5 4.3M16 7.8l3 3M13.5 10.3l2 2",
+};
+
+export function AccountIcon({ name }: { name: keyof typeof paths }) {
+  return <PathIcon path={paths[name]} />;
 }

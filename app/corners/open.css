@@ -1,0 +1,277 @@
+/* The signs of a corner. Closed one sees the first of them, and they unfold out of the corner. */
+/* Where a tall cover goes on below the window, they stay in sight. */
+.corners-open {
+  position: sticky;
+  bottom: var(--above-line, 0px);
+  flex: none;
+  width: 100%;
+  height: calc(var(--apart) + var(--high));
+}
+.corners-row {
+  --columns: 4;
+  --lines: 1;
+  position: absolute;
+  bottom: var(--apart);
+  width: calc(var(--columns) * var(--wide));
+  height: calc(var(--lines) * var(--high));
+  transition: opacity 120ms ease;
+}
+.corners-row[data-at="left"] {
+  left: var(--apart);
+}
+/* A game that was once called "Played" still has that sign, and only it. */
+.corners-open[data-five] .corners-row[data-at="left"] {
+  --columns: 5;
+}
+.corners-row[data-at="right"] {
+  --columns: 3;
+  right: var(--apart);
+}
+.corners-row[data-as="column"] {
+  --columns: 1;
+  --lines: 3;
+}
+/* The box that cuts them off goes one way and what is in it as far back, so that the signs stay in their places. */
+.corners-clip,
+.corners-plate {
+  --round: calc(min(var(--s), var(--high)) / 2);
+  position: absolute;
+  inset: 0;
+  border-radius: var(--round);
+  transition: translate 180ms var(--ease-out);
+}
+.corners-clip {
+  overflow: hidden;
+}
+.corners-plate {
+  isolation: isolate;
+  background: var(--plate);
+}
+.corners-row:not([data-open]) .corners-clip {
+  translate: calc(-1 * var(--fold)) calc(100% - var(--high));
+}
+.corners-row:not([data-open]) .corners-plate {
+  translate: var(--fold) calc(var(--high) - 100%);
+}
+.corners-row {
+  --fold: calc((var(--columns) - 1) * var(--wide));
+}
+.corners-row[data-at="right"] {
+  --fold: calc((1 - var(--columns)) * var(--wide));
+}
+.corners-row .own-sign {
+  left: 0;
+  translate: calc(var(--at) * var(--wide)) 0;
+  transition: translate 180ms var(--ease-out);
+}
+.corners-row[data-as="column"] .own-sign {
+  translate: 0 calc(-1 * var(--at) * var(--high));
+}
+/* On a small cover they don't fit beside each other, so there they stand in two lines. */
+@container cover (max-width: 123px) {
+  .corners-open:not([data-by="finger"], [data-five]) {
+    --lines-below: 2;
+  }
+  .corners-open:not([data-by="finger"], [data-five]) .corners-row[data-at="left"] {
+    --columns: 2;
+    --lines: 2;
+  }
+  .corners-open:not([data-by="finger"], [data-five]) .corners-row[data-at="left"] .own-sign {
+    translate: calc(var(--across) * var(--wide)) calc(-1 * var(--line) * var(--high));
+  }
+}
+@container cover (max-width: 149px) {
+  .corners-open[data-five]:not([data-by="finger"]) {
+    --lines-below: 2;
+  }
+  .corners-open[data-five]:not([data-by="finger"]) .corners-row[data-at="left"] {
+    --columns: 3;
+    --lines: 2;
+  }
+  .corners-open[data-five]:not([data-by="finger"]) .corners-row[data-at="left"] .own-sign {
+    translate: calc(var(--across) * var(--wide)) calc(-1 * var(--line) * var(--high));
+  }
+}
+/* Where the whole row needs the other corner, that one makes room. */
+@container cover (max-width: 189px) {
+  .corners-open[data-open="left"] .corners-row[data-at="right"] {
+    opacity: 0;
+  }
+}
+@container cover (max-width: 263px) {
+  .corners-open[data-five][data-open="left"] .corners-row[data-at="right"] {
+    opacity: 0;
+  }
+}
+/* They come out of their corner when a hand is on the cover. One that is there already stays as it is. */
+.corners-open[data-by="mouse"] .corners-row:not(:has([aria-pressed="true"])) {
+  animation: corner-comes 160ms var(--ease-out);
+}
+@keyframes corner-comes {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+.corners-row[data-at="left"] {
+  transform-origin: 0 100%;
+}
+.corners-row[data-at="right"] {
+  transform-origin: 100% 100%;
+}
+
+/* Both rows, one above the other: for the keyboard, for a finger, and when somebody has just finished a game. */
+.corners-open[data-both] .corners-row[data-at="right"] {
+  right: auto;
+  left: var(--apart);
+  bottom: calc(var(--apart) + var(--lines-below, 1) * var(--high) + 6px);
+  transform-origin: 0 100%;
+}
+.corners-open[data-by="keys"] {
+  --high: calc(var(--s) + 14px);
+}
+.corners-open[data-by="keys"] .own-sign {
+  gap: 0;
+}
+.corners-open kbd {
+  font-size: 0.8125rem;
+  font-weight: 640;
+  line-height: 14px;
+  color: #fff;
+}
+/* A finger hides what it is on, so each sign has its word below it. They reach over a small cover, and stay in the window. */
+.corners-open[data-by="finger"] {
+  --s: 52px;
+  --wide: 60px;
+  --high: 54px;
+  --drawn: 22px;
+  animation: corner-comes 160ms var(--ease-out);
+  transform-origin: 100% 100%;
+}
+.corners-open[data-by="finger"] .corners-row:is([data-at="left"], [data-at="right"]) {
+  right: var(--apart);
+  left: auto;
+  translate: var(--by, 0) var(--down, 0);
+}
+/* Both are as wide as each other, and three signs have room for longer words. */
+.corners-open[data-by="finger"] .corners-row[data-at="right"] {
+  --wide: 80px;
+}
+.corners-open[data-by="finger"][data-five] .corners-row[data-at="right"] {
+  --wide: 100px;
+}
+.corners-open small {
+  font-size: 0.8125rem;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: #fff;
+  white-space: nowrap;
+}
+/* What the sign says that a hand is on, above its row. */
+.corners-word {
+  position: absolute;
+  bottom: calc(var(--apart) + var(--lines-below, 1) * var(--high) + 5px);
+  padding: 0.3em 0.72em 0.34em;
+  border-radius: 1em;
+  background: var(--plate);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 660;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  animation: appear 120ms ease;
+}
+.corners-word[data-at="left"] {
+  left: var(--apart);
+}
+.corners-word[data-at="right"] {
+  right: var(--apart);
+  bottom: calc(var(--apart) + 3 * var(--high) + 5px);
+}
+.corners-open[data-both] .corners-word {
+  bottom: calc(var(--apart) + (var(--lines-below, 1) + 1) * var(--high) + 11px);
+}
+@container cover (min-width: 180px) {
+  .corners-word {
+    font-size: 0.875rem;
+  }
+}
+@container cover (min-width: 240px) {
+  .corners-word {
+    font-size: 1rem;
+  }
+}
+@container cover (min-width: 360px) {
+  .corners-word {
+    font-size: 1.125rem;
+  }
+}
+@container cover (min-width: 640px) {
+  .corners-word {
+    font-size: 1.375rem;
+  }
+}
+
+/* Hearts fly from the sign that was pressed, also over the covers beside it. */
+.corners-love {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--wide);
+  height: var(--high);
+  translate: calc(var(--at) * var(--wide)) 0;
+}
+.corners-row[data-as="column"] .corners-love {
+  translate: 0 calc(-1 * var(--at) * var(--high));
+}
+
+/* It stands above the first sign, and never in the middle: a press there means the game. */
+.corners .list-add {
+  left: var(--apart);
+  bottom: calc(var(--apart) + var(--lines-below, 1) * var(--high) + 5px);
+  background: var(--plate);
+  border-radius: calc(min(var(--s), var(--high)) / 2);
+}
+.corners-open:not([data-both]) .corners-word[data-at="left"] {
+  left: calc(var(--apart) + var(--wide) + 5px);
+}
+/* A small cover has no room for the word beside it. */
+@container cover (max-width: 149px) {
+  .corners-open:not([data-both]) .corners-word[data-at="left"] {
+    left: var(--apart);
+    bottom: calc(var(--apart) + (var(--lines-below, 1) + 1) * var(--high) + 10px);
+  }
+}
+/* Where both rows stand there, it goes on with the shorter one. */
+.corners-open[data-both] .list-add {
+  left: calc(var(--apart) + 3 * var(--wide) + 6px);
+  bottom: calc(var(--apart) + var(--lines-below, 1) * var(--high) + 6px);
+}
+/* The four signs in two lines leave room beside them. */
+@container cover (max-width: 123px) {
+  .corners-open[data-both]:not([data-by="finger"], [data-five]) .list-add {
+    left: calc(var(--apart) + 2 * var(--wide) + 6px);
+    bottom: var(--apart);
+  }
+}
+/* Below a finger both rows are as wide as the window allows. */
+.corners-open[data-by="finger"] .list-add {
+  right: var(--apart);
+  left: auto;
+  bottom: calc(var(--apart) + 2 * var(--high) + 12px);
+  translate: var(--by, 0) var(--down, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corners-open,
+  .corners-open[data-by] .corners-row {
+    animation-name: appear;
+  }
+  .corners-clip,
+  .corners-plate,
+  .corners-row .own-sign {
+    transition: none;
+  }
+}

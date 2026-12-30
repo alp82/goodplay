@@ -10,7 +10,7 @@ import { useSignedIn } from "../account/keep.ts";
 import { pathWithin } from "../account/path.ts";
 import { lastWay, noteWay } from "../account/last-way.ts";
 import { games, mailboxOf, OUTSIDE_NAMES, PROBLEMS, toWait } from "../account/words.ts";
-import { Field, PasswordField } from "../components/account/field";
+import { AccountIcon, Field, PasswordField } from "../components/account/field";
 import { Logo } from "../components/account/logos";
 import { OwnShelf } from "../components/account/shelf";
 import { Icon } from "../components/icons";
@@ -251,7 +251,7 @@ function ByMail({ hasMail, shortest, longest, isNew, doing, isWrong, onPassword 
         <Fragment key="link">
           {hasMail && (
             <button type="submit" name="do" value="link" className="button" data-doing={doing === "link" || undefined}>
-              <Icon name="mail" />
+              <AccountIcon name="mail" />
               {signSay.mailLink}
             </button>
           )}
@@ -287,7 +287,7 @@ function CheckMail({ email, again }: { email: string; /** What to ask for once m
   return (
     <div className="sign-sent">
       <span className="sign-letter" aria-hidden="true">
-        <Icon name="mail" />
+        <AccountIcon name="mail" />
       </span>
       <h1 ref={head} tabIndex={-1}>
         {say.checkMail}

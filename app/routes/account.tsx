@@ -1,4 +1,4 @@
-import {labels as listLinks} from "../texts/list-links";
+import { myLists } from "../texts/frame";
 import { type ReactNode, useEffect, useState } from "react";
 import { data, Link, redirect, useFetcher, useLoaderData, useNavigate, useRevalidator, useSearchParams } from "react-router";
 import type { Accounts, Caller, Somebody } from "../../core/accounts/index.ts";
@@ -8,7 +8,7 @@ import { accountsFor, callerOf, isFromHere, own } from "../account/accounts.serv
 import { withBody } from "../body.ts";
 import { leaveHere, type Leaving } from "../account/leave.ts";
 import { games, mailboxOf, OUTSIDE_NAMES, PROBLEMS, toWait } from "../account/words.ts";
-import { Field } from "../components/account/field";
+import { AccountIcon, Field } from "../components/account/field";
 import { Logo } from "../components/account/logos";
 import { OwnShelf } from "../components/account/shelf";
 import { Icon } from "../components/icons";
@@ -146,7 +146,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
             </span>
           )}
         </p>
-        <Link className="pill" to="/lists">{listLinks.lists}</Link>
+        <Link className="pill" to="/lists">{myLists}</Link>
         {problem && (
           <p className="sign-problem" role="alert">
             {problem(way ? OUTSIDE_NAMES[way] : say.thatWay)}
@@ -209,7 +209,7 @@ function Way({ sign, name, state, isOn, children }: { sign: ReactNode; name: str
 function MailWay({ email, canMail }: { email: string | null; canMail: boolean }) {
   const { Form: Own, data: answer, state } = useFetcher<Answer>();
   const [adds, setAdds] = useState(false);
-  const sign = <span className="logo"><Icon name="mail" /></span>;
+  const sign = <span className="logo"><AccountIcon name="mail" /></span>;
   if (email !== null) return <Way sign={sign} name={email} state={canMail ? say.linkByMail : say.yourAddress} isOn />;
   if (!canMail) return null;
   if (answer?.is === "sent") return <Way sign={sign} name={say.checkMail} state={<SentTo email={answer.email} />} isOn={false} />;
@@ -237,7 +237,7 @@ function MailWay({ email, canMail }: { email: string | null; canMail: boolean })
 
 function PasswordWay({ hasPassword }: { hasPassword: boolean }) {
   const { Form: Own, data: answer, state } = useFetcher<Answer>();
-  const sign = <span className="logo"><Icon name="key" /></span>;
+  const sign = <span className="logo"><AccountIcon name="key" /></span>;
   if (answer?.is === "sent") return <Way sign={sign} name={say.checkMail} state={<SentTo email={answer.email} />} isOn={hasPassword} />;
   return (
     <Way sign={sign} name={fieldsSay.password} state={troubleText(answer) ?? (hasPassword ? say.isSet : say.none)} isOn={hasPassword}>

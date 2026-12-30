@@ -356,8 +356,8 @@ section {
   text-decoration: none;
   transition: color 150ms ease;
 }
-/* The heart beside "For you" is one of <Icon>. These are drawn here, so that no page brings a script for them. */
-.site-header nav a:not(.nav-you)::before {
+/* Draw the four signs here so the page sends none of their paths in the header. */
+.site-header nav a::before {
   content: "";
   flex: none;
   width: 1.1875em;
@@ -378,14 +378,11 @@ section {
 }
 /* It is about the person, so it stands with them, apart from the places. */
 .site-header .nav-you {
-  gap: 0.5625em;
   margin-left: 1em;
 }
-.nav-you .icon {
-  width: 1.1875em;
-  height: 1.1875em;
-  color: var(--you);
-  fill: currentColor;
+.site-header nav .nav-you::before {
+  background: var(--you);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='M12 19.6 4.9 12.4a4.6 4.6 0 0 1 6.5-6.5l.6.6.6-.6a4.6 4.6 0 0 1 6.5 6.5z'/%3E%3C/svg%3E");
 }
 .site-header nav ~ * {
   margin-left: -0.875em;
@@ -438,11 +435,6 @@ section {
 /* The way in, or to one's account */
 
 .door {
-  flex: none;
-  display: grid;
-  place-items: center;
-  min-width: var(--head-row);
-  height: var(--head-row);
   border-radius: calc(var(--head-row) / 2);
   background: var(--glass);
   box-shadow: inset 0 0 0 1px var(--edge);
@@ -462,10 +454,17 @@ section {
     radial-gradient(circle at 100% 60%, rgb(255 180 63 / 0.85), transparent 68%),
     #2b2140;
 }
-.door-own .icon {
-  fill: currentColor;
+summary.door::before {
+  content: "";
+  width: 1.25em;
+  height: 1.25em;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4.5 20c.7-3.7 3.6-5.5 7.5-5.5s6.8 1.8 7.5 5.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.door[aria-current] {
+summary.door-own::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4.5 20c.7-3.7 3.6-5.5 7.5-5.5s6.8 1.8 7.5 5.5'/%3E%3C/svg%3E");
+}
+.drop[open] .door {
   background: #e9e2f2;
   color: var(--night);
 }
@@ -474,11 +473,11 @@ section {
 }
 
 /* The language of the page, and below it the others when somebody opens it. */
-.languages {
+.drop {
   position: relative;
   flex: none;
 }
-.languages summary {
+.drop summary, a.door {
   display: grid;
   place-items: center;
   width: var(--head-row);
@@ -502,13 +501,13 @@ section {
 .languages :is(summary, a):lang(de) {
   --flag: linear-gradient(#000 33.3%, #d00 33.3% 66.7%, #ffce00 66.7%);
 }
-.languages summary::-webkit-details-marker {
+.drop summary::-webkit-details-marker {
   display: none;
 }
 .languages[open] summary::before {
   box-shadow: 0 0 0 2px var(--ink);
 }
-.languages ul {
+.drop ul {
   position: absolute;
   z-index: 1;
   top: calc(100% + 8px);
@@ -520,7 +519,7 @@ section {
   box-shadow: inset 0 0 0 1px var(--edge), 0 18px 50px rgb(0 0 0 / 0.55);
   font-size: 1rem;
 }
-.languages a {
+.drop a {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -531,11 +530,11 @@ section {
   font-weight: 560;
   text-decoration: none;
 }
-.languages [aria-current] {
+.drop [aria-current] {
   color: var(--ink);
   font-weight: 680;
 }
-.languages [aria-current]::after {
+.drop [aria-current]::after {
   content: "";
   width: 6px;
   height: 11px;
@@ -2654,7 +2653,7 @@ summary {
   .site-header nav a:hover {
     color: var(--ink);
   }
-  .languages a:hover {
+  .drop a:hover {
     background: var(--glass);
     color: var(--ink);
   }
@@ -3086,17 +3085,12 @@ summary {
     min-width: var(--thumb);
     padding-bottom: 3px;
   }
-  .site-header nav a:not(.nav-you)::before,
-  .nav-you .icon {
+  .site-header nav a::before {
     width: 1.65em;
     height: 1.65em;
     margin: 0;
   }
-  .site-header .door {
-    min-width: var(--thumb);
-    height: var(--thumb);
-  }
-  .languages summary {
+  .drop summary, a.door {
     width: var(--thumb);
     height: var(--thumb);
   }
@@ -3154,8 +3148,7 @@ summary {
     min-width: min(var(--thumb), var(--room) / 4);
     padding: 0;
   }
-  .site-header nav a:not(.nav-you)::before,
-  .nav-you .icon {
+  .site-header nav a::before {
     width: 1.3em;
     height: 1.3em;
   }

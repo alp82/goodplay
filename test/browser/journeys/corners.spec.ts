@@ -209,7 +209,7 @@ journey("a game that was once called played keeps its sign until that is taken b
   await expect(lists).toHaveText(["Played 1", "Stopped 1"]);
 
   await cover.click({ position: { x: 40, y: 40 } });
-  const signs = page.locator(".page-signs .own-sign");
+  const signs = page.locator(".page-signs [data-say]");
   await expect(signs).toHaveCount(8);
   const played = signs.and(page.locator('[data-say="played"]'));
   await expect(played).toHaveAttribute("aria-pressed", "true");
@@ -226,7 +226,7 @@ test.describe("with a finger", () => {
     for (const address of ["/game/35-brick-drop-40", "/game/1-ashfall-keep"]) {
       await open(page, address);
       const signs = page.locator(".page-signs .own-sign");
-      await expect(signs).toHaveCount(7);
+      await expect(signs).toHaveCount(8);
       for (const type of ["100%", "130%"]) {
         for (const width of [320, 360, 390, 430, 740]) {
           await page.setViewportSize({ width, height: 800 });
@@ -238,8 +238,8 @@ test.describe("with a finger", () => {
             return { sign: one.getBoundingClientRect().toJSON() as DOMRect, words: words.getBoundingClientRect().toJSON() as DOMRect };
           }));
           for (const { sign: box, words } of all) expect(Math.min(words.left - box.left, box.right - words.right, box.width - 44, box.height - 44), `Words in a sign, and room for a thumb: ${at}`).toBeGreaterThanOrEqual(-0.5);
-          for (const row of [all.slice(0, 3), all.slice(3)]) expect(row.every(({ sign: box }, k) => (row[k + 1]?.sign.left ?? width) >= box.right), `Beside each other: ${at}`).toBe(true);
-          expect(all[3]!.sign.height, `No tall strips: ${at}`).toBeLessThan(180);
+          for (const row of [all.slice(0, 4), all.slice(4)]) expect(row.every(({ sign: box }, k) => (row[k + 1]?.sign.left ?? width) >= box.right), `Beside each other: ${at}`).toBe(true);
+          expect(all[4]!.sign.height, `No tall strips: ${at}`).toBeLessThan(180);
           expect(await page.evaluate(() => window.eyes.sideways())).toEqual([]);
         }
       }

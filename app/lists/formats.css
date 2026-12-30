@@ -1,0 +1,70 @@
+.lp .starting {
+  width: min(100%, 850px);
+  margin: clamp(16px, 7svh, 80px) auto;
+}
+.lp .starting h1 {
+  text-align: center;
+  font-size: clamp(32px, 4vw, 52px);
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.lp .formats {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 30px 0;
+}
+.lp .formats button {
+  padding: 22px 10px 15px;
+  color: var(--ink-2);
+  border-radius: 20px;
+}
+.lp .formats button[aria-pressed=true] {
+  box-shadow: inset 0 0 0 2px var(--you);
+  color: var(--ink);
+}
+.lp .formats svg {
+  display: block;
+  width: min(100%, 156px);
+  margin: 0 auto 18px;
+  font-weight: 850;
+  text-anchor: middle;
+}
+.lp .starting aside {
+  max-width: 536px;
+  margin: auto;
+  max-height: none;
+  border: none;
+  padding: 0;
+}
+.lp .starting aside > input {
+  min-height: 50px;
+}
+.lp .starting .status {
+  justify-content: center;
+}
+.lp .starting .status strong, .lp .starting .columns {
+  display: none;
+}
+@media (max-width: 680px) {
+  .lp .starting {
+    margin: 12px auto;
+  }
+  .lp .formats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin: 16px 0;
+  }
+  .lp .formats button {
+    padding: 11px 6px;
+    font-size: 14px;
+    border-radius: 15px;
+  }
+  .lp .formats svg {
+    width: min(100%, 17svh, 126px);
+    margin-bottom: 6px;
+  }
+}

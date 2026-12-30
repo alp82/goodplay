@@ -10,6 +10,7 @@ import { fromSteam } from "../taste/imported";
 import { labels as t } from "../texts/custom-lists";
 import { make } from "../lists/model";
 import { useStudio, type Source, type StudioState } from "../lists/studio";
+import { designs, Formats } from "../lists/formats";
 import { Editor } from "../lists/editor";
 import { Presentation } from "../lists/presentation";
 export default function Lists() {
@@ -26,7 +27,7 @@ export default function Lists() {
 }
 
 function Controls({ state }: { state: StudioState }) {
-  const { books, open, picture, book, discard, read, edit, editing, count, show } = state;
+  const { books, open, picture, book, discard, edit, editing, count, show } = state;
   const refused = new Set(state.shelf.rows.filter((r) => r.refused).map((r) => r.key));
   useEffect(() => {
     if (!picture) return;
@@ -77,40 +78,13 @@ function Controls({ state }: { state: StudioState }) {
         )}
         {count > 0 && <Sharing key={book.key} state={state} />}
         <span />
-        <select aria-label={t.design} value={state.variant} onChange={(e) => state.choose(+e.target.value)}>
-          {[0, 2, 1, 3].map((i) => (
-            <option key={i} value={i}>
-              {t.names[i]}
-            </option>
-          ))}
-        </select>
-        <button
-          aria-pressed={state.plain}
-          onClick={() => {
-            show(false);
-            read(!state.plain);
-            edit(false);
-          }}
-        >
-          {t.plain}
-        </button>
-        <button
-          className={picture ? "primary" : ""}
-          disabled={!count}
-          aria-pressed={picture}
-          onClick={() => {
-            read(false);
-            show(!picture);
-          }}
-        >
-          {picture ? t.back : t.picture}
-        </button>
+        {count > 0 && <Views state={state} />}
         <button
           className={picture ? "" : "primary"}
           onClick={() => {
             show(false);
             edit(picture || !editing);
-            read(false);
+            state.read(false);
           }}
         >
           {editing && !picture ? t.done : t.edit}
@@ -119,16 +93,48 @@ function Controls({ state }: { state: StudioState }) {
     </>
   );
 }
-function Studio(props: Source) {
-  const state = useStudio(props);
+function Views({ state }: { state: StudioState }) {
+  const { show, picture, read, edit } = state;
+  return (
+    <>
+      <select aria-label={t.design} value={state.variant} onChange={(e) => state.choose(+e.target.value)}>
+        {designs.map((i) => (
+          <option key={i} value={i}>
+            {t.names[i]}
+          </option>
+        ))}
+      </select>
+      <button
+        aria-pressed={state.plain}
+        onClick={() => {
+          show(false);
+          read(!state.plain);
+          edit(false);
+        }}
+      >
+        {t.plain}
+      </button>
+      <button
+        className={picture ? "primary" : ""}
+        aria-pressed={picture}
+        onClick={() => {
+          read(false);
+          show(!picture);
+        }}
+      >
+        {picture ? t.back : t.picture}
+      </button>
+    </>
+  );
+}
 
-  const { book, failure, error, problem, editing, picture, undo } = state;
-
+function Alerts({ state }: { state: StudioState }) {
+  const { book, failure, error, problem, picture } = state;
   const { owner, rows } = state.shelf;
   const row = rows.find((r) => r.key === book.key);
   return (
-    <div className="studio" data-picture={picture || undefined}>
-      <Controls state={state} /> {failure && <p role="alert">{t.failed}</p>}
+    <>
+      {failure && <p role="alert">{t.failed}</p>}
       {owner && row?.refused && !picture && (
         <p role="alert">
           {refusal.here}. {refusal[row.refused]} {row.refused !== "linked" && <button onClick={() => void retry(owner, book.key)}>{t.retry}</button>}
@@ -140,10 +146,31 @@ function Studio(props: Source) {
           {t.error} · {t.retry}
         </button>
       )}
-      <div className={editing && !picture ? "split" : ""}>
+    </>
+  );
+}
+
+function Studio(props: Source) {
+  const state = useStudio(props);
+
+  const { book, editing, picture, undo } = state;
+
+  const starting = editing && !state.count && !picture;
+  return (
+    <div className="studio" data-picture={picture || undefined}>
+      {!starting && <Controls state={state} />}
+      <Alerts state={state} />
+      <div className={starting ? "starting" : editing && !picture ? "split" : ""}>
+        {starting && (
+          <>
+            <h1>{book.title.trim() || t.new}</h1>
+            <Formats state={state} />
+          </>
+        )}
         {editing && <Editor key={book.key} state={state} />}
-        <Presentation {...state} />
+        {!starting && <Presentation {...state} />}
       </div>
+      {starting && state.books.length > 0 && <Controls state={state} />}
       {undo && !picture && (
         <button className="undo" onClick={undo}>
           {t.removed} · {t.undo}

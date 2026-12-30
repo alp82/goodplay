@@ -259,6 +259,6 @@ export async function signIn(page: Page, email: string): Promise<void> {
   await shows(page, "Check your mail");
   const mail = await mailTo(email);
   await page.goto(/http\S+\/sign-in\/mail#\S+/.exec(mail)![0]);
-  await expect(page.getByRole("link", { name: "Your account" })).toBeVisible();
+  await expect(page.locator(".door")).toHaveAccessibleName("Your account");
   await still(page);
 }

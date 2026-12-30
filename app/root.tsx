@@ -23,7 +23,7 @@ import { Arrival } from "./components/arrival";
 import { EmptySpot } from "./components/empty-spot";
 import { ANEW } from "./components/anew.ts";
 import { useLate } from "./components/late.ts";
-import { Languages } from "./components/languages";
+import { Languages, useHeaderMenu } from "./components/languages";
 import { HomeLink } from "./components/home-link";
 import { useMadeUp } from "./components/made-up.ts";
 import { Icon, Mark } from "./components/icons";
@@ -154,10 +154,7 @@ function Header({ pathname }: { pathname: string }) {
         <HomeLink aria-current={isHere ? (pathname === HOME ? "page" : "true") : undefined}>{say.byFeel}</HomeLink>
         <NavLink to={withSide("/games", side)} state={ANEW}>{say.allGames}</NavLink>
         <NavLink to={withSide(CHARTS.base, side)}>{say.topGames}</NavLink>
-        <NavLink to={withSide("/for-you", side)} className="nav-you" aria-label={say.forYou}>
-          <Icon name="heart" />
-          <span>{say.forYou}</span>
-        </NavLink>
+        <NavLink to={withSide("/for-you", side)} className="nav-you">{say.forYou}</NavLink>
       </nav>
       <Languages />
       <Door />
@@ -170,21 +167,21 @@ function Door() {
   const page = useRouteLoaderData<typeof loader>("root");
   const { pathname, search } = useLocation();
   const signedIn = useSignedIn(page);
-  // Its place stays taken where the server couldn't say, so that nothing else in the header moves.
-  if (page && !page.hasAccounts) return null;
-  if (signedIn) {
-    return (
-      <NavLink to="/account" className="door door-own" aria-label={say.yourAccount} title={say.yourAccount}>
-        <Icon name="person" />
-      </NavLink>
-    );
-  }
+  const menu = useHeaderMenu();
+  const account = signedIn ? say.yourAccount : say.signIn;
   // Whoever signs in goes on where they were.
   const to = pathname.startsWith("/sign-") ? search : pathname === "/" ? "" : `?${new URLSearchParams({ to: `${pathname}${search}` })}`;
+  if (page && !page.hasAccounts) {
+    return <NavLink to="/lists" className="door" aria-label={say.myLists} title={say.myLists}><Icon name="cards" /></NavLink>;
+  }
   return (
-    <NavLink to={`/sign-in${to}`} className="door" aria-label={say.signIn} title={say.signIn}>
-      <Icon name="person" />
-    </NavLink>
+    <details ref={menu} className="drop">
+      <summary className={signedIn ? "door door-own" : "door"} aria-label={account} aria-description={say.myLists} title={account} />
+      <ul>
+        <li><NavLink to="/lists">{say.myLists}</NavLink></li>
+        <li><NavLink to={signedIn ? "/account" : `/sign-in${to}`}>{account}</NavLink></li>
+      </ul>
+    </details>
   );
 }
 

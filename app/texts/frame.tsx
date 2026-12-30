@@ -9,6 +9,7 @@ export const byFeel = both("By feel", "Nach Gefühl");
 export const allGames = both("All games", "Alle Spiele");
 export const topGames = both("Top games", "Top-Spiele");
 export const forYou = both("For you", "Für dich");
+export const myLists = both("My lists", "Meine Listen");
 export const yourAccount = both("Your account", "Dein Konto");
 export const signIn = both("Sign in", "Anmelden");
 

@@ -200,7 +200,8 @@ export function useStudio(source: Source) {
   const order = useOrder(book, cards, change);
   function choose(n: number) {
     order.reset();
-    change({ design: n });
+    if (!books.length) library.setDraft({ ...book, design: n });
+    else change({ design: n });
     read(false);
   }
   return {

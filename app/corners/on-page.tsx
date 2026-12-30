@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { labels } from "../texts/list-links";
+import { Icon } from "../components/icons";
+import "./on-page.css";
 import { Pixels } from "../components/pixels";
 import { useJustSaid, useOwnWords } from "../taste/store.ts";
 import { shortOf } from "../taste/words.ts";
@@ -35,6 +38,15 @@ function PageRow({ corner, game, hasPlayed }: { corner: Corner; game: Sayable; h
           {word === "loved" && said === word && isNew && <Pixels key={just} effect="love" />}
         </Sign>
       ))}
+      {corner === "right" && (
+        <button type="button" className="own-sign to-list" data-stop="" title={labels.add} aria-label={labels.add}
+          onClick={(event) => window.dispatchEvent(new CustomEvent("goodplay:add-to-list", {
+            detail: { id: game.id, name: game.name, tile: event.currentTarget },
+          }))}>
+          <Icon name="plus" />
+          <small>{labels.short}</small>
+        </button>
+      )}
     </span>
   );
 }

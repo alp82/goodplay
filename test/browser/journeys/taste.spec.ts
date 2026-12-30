@@ -955,7 +955,7 @@ journey("signing out in another tab clears the Steam games", ["sign-in", "accoun
   const other = await context.newPage();
   await open(other, "/account");
   await other.getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(page.locator(".door")).toHaveAccessibleName("Sign in");
   await expect(page.locator(".hours")).toHaveCount(0);
   await expect(setupButton(page)).toBeVisible();
 });
@@ -1001,7 +1001,7 @@ test.describe("a Steam trip from an existing wall", () => {
     await checking;
     await expect(page.getByText("Importing your Steam games …").or(page.getByText("Getting your games …"))).toBeVisible();
     check.resolve();
-    await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expect(page.locator(".door")).toHaveAccessibleName("Sign in");
     answer.resolve();
     await expect(page.locator(".steam-list .hours")).toHaveText("2 h");
     await expect(page).toHaveURL("/for-you?show=rated");

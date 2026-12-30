@@ -1,4 +1,4 @@
-import "./list-add.css";
+import "./open.css";
 import { labels } from "../texts/list-links";
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import type { OwnWord, OwnWords } from "../../core/taste/verdicts.ts";

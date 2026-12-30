@@ -144,7 +144,7 @@ async function menuFits(page: Page, widths: number[]): Promise<void> {
   fail(faults);
   const places = page.locator(".site-header nav");
   for (const name of ["By feel", "All games", "Top games", "For you"]) await expect(places.getByRole("link", { name, exact: true })).toBeVisible();
-  expect((await signs(page, ".site-header nav a:not(.nav-you)")).every(({ isSeen }) => isSeen), "Each place has its sign").toBe(true);
+  expect((await signs(page, ".site-header nav a, summary.door")).every(({ isSeen }) => isSeen), "Each place has its sign").toBe(true);
 }
 
 journey("each place in the header has a sign beside its word", ["about"], async ({ page }) => {
@@ -162,7 +162,7 @@ test.describe("on a phone", () => {
     await open(page, "/sign-in");
     await signIn(page, anyMailbox());
     await open(page, "/about");
-    await expect(page.getByRole("link", { name: "Your account" })).toBeVisible();
+    await expect(page.locator(".door")).toHaveAccessibleName("Your account");
     await menuFits(page, PHONES);
   });
 

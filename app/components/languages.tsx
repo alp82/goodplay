@@ -14,36 +14,9 @@ export const NAMES: Record<Language, string> = { en: "English", de: "Deutsch" };
  * plain links to the same page.
  */
 export function Languages() {
-  const { pathname, search } = useLocation();
-  const menu = useRef<HTMLDetailsElement>(null);
-  const here = pathname + search;
-  useEffect(() => {
-    // Another page has come, and the menu was about the one before.
-    if (here) menu.current?.removeAttribute("open");
-  }, [here]);
-  useEffect(() => {
-    const details = menu.current;
-    if (!details) return;
-    const goes = ({ target }: Event) => {
-      if (!details.contains(target as Node)) details.open = false;
-    };
-    const leaves = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !details.open) return;
-      // A planet would go out of a word.
-      event.stopPropagation();
-      shut(details);
-    };
-    addEventListener("pointerdown", goes);
-    addEventListener("focusin", goes);
-    details.addEventListener("keydown", leaves);
-    return () => {
-      removeEventListener("pointerdown", goes);
-      removeEventListener("focusin", goes);
-      details.removeEventListener("keydown", leaves);
-    };
-  }, []);
+  const menu = useHeaderMenu();
   return (
-    <details className="languages" ref={menu}>
+    <details className="drop languages" ref={menu}>
       <summary aria-label={say.languageIs(NAMES[LANGUAGE])} />
       <ul>
         {LANGUAGES.map((language) => (
@@ -73,4 +46,35 @@ export function LanguageLink({ language, onHere }: { language: Language; onHere?
 function shut(details: HTMLDetailsElement): void {
   details.open = false;
   details.querySelector("summary")?.focus();
+}
+
+export function useHeaderMenu() {
+  const here = useLocation();
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    // Another page has come, and the menu was about the one before.
+    if (here.key) menu.current?.removeAttribute("open");
+  }, [here]);
+  useEffect(() => {
+    const details = menu.current;
+    if (!details) return;
+    const goes = ({ target }: Event) => {
+      if (!details.contains(target as Node)) details.open = false;
+    };
+    const leaves = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !details.open) return;
+      // A planet would go out of a word.
+      event.stopPropagation();
+      shut(details);
+    };
+    addEventListener("pointerdown", goes);
+    addEventListener("focusin", goes);
+    details.addEventListener("keydown", leaves);
+    return () => {
+      removeEventListener("pointerdown", goes);
+      removeEventListener("focusin", goes);
+      details.removeEventListener("keydown", leaves);
+    };
+  }, []);
+  return menu;
 }
