@@ -1,5 +1,6 @@
+import { relative } from "node:path";
 import { reactRouter } from "@react-router/dev/vite";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, normalizePath, type Plugin } from "vite";
 import { oneLanguage } from "./app/texts/cut.ts";
 import { LANGUAGE } from "./core/language.ts";
 
@@ -35,11 +36,16 @@ const SHARED = [
   { name: "charts", test: /\/app\/(?:charts\/picture-of\.ts|components\/pages\.tsx)$/ },
 ];
 
+// Only generated folders at the project root (see .gitignore). React Router
+// also uses these watch settings for its Vite child compiler.
+const GENERATED = new Set(["pictures", "planet", "shared", "build", "builds", "backups", "online", ".react-router", ".accounts", ".steam-calls"]);
+const ignoresGenerated = (file: string): boolean => GENERATED.has(normalizePath(relative(import.meta.dirname, file)).split("/", 1)[0] ?? "");
+
 export default defineConfig({
   plugins: [oneLanguage(LANGUAGE), reactRouter(), workers],
   environments: {
     client: { build: { rollupOptions: { output: { codeSplitting: { groups: SHARED } } } } },
     ssr: { build: { rollupOptions: { input: { index: "virtual:react-router/server-build", calculating: "app/calculating/worker.ts", ordering: "app/word-planet/ordering.ts", drawing: "app/share/worker.ts" } } } },
   },
-  server: { host: "127.0.0.1", port: 15470, strictPort: true },
+  server: { host: "127.0.0.1", port: 15470, strictPort: true, watch: { ignored: ignoresGenerated } },
 });

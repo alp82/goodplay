@@ -36,7 +36,7 @@ Running what is there: [the daily update and its backups](../upkeep.md), [accoun
 
 ## Holds for all of them
 
-- A dev server of your own needs another port: `npm run dev -- --port 15480`.
+- A dev server of your own needs another port: `npm run dev -- --port 15480`. Vite skips the generated folders at the project root, including the cover cache in `pictures/` and the database copies in `backups/`.
 - One test file takes ten seconds to a minute: `npx vitest run test/catalog.test.ts`.
 - The made-up catalog may lack what you need. Change its rows in your own test and rebuild. One more game in `made-up/catalog.ts` changes counts in many other tests.
 - Real data is stranger than ours. When a rule depends on how data is spread, count it on the real catalog, reading only, with one connection. Write the count and its date beside the rule.
