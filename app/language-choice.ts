@@ -29,7 +29,7 @@ export function likedBest(accepted = ""): Language | undefined {
 }
 
 /** What people open as a page of its own, by its English address. The link in a mail has its language already. */
-const PAGES = /^\/(?:$|(?:games|top-games|which-game|lists|shared-list\/[^/]+|for-you|about|privacy|sign-in|sign-up|use-with-ai|connect|account|game\/[^/]+|feel(?!\/(?:suggest|games)\/?$)(?:\/[^/]+){0,3})\/?$)/i;
+const PAGES = /^\/(?:$|(?:games|top-games|which-game|lists|shared-list\/[^/]+|for-you|about|privacy|sign-in|sign-up|use-with-ai|connect|account|game\/[^/]+|feel(?!\/(?:suggest|atlas\/[^/]+)\/?$)(?:\/[^/]+){0,3})\/?$)/i;
 /** With one of these an address comes from a mail, or somebody comes back from signing in or from Steam. They go on in the language that they left. */
 const COMES_BACK = ["forgot", "mail", "problem", "steam"];
 

@@ -91,7 +91,11 @@ export const headers = () => ({ vary: "Accept-Language, User-Agent" });
 
 /** Another side changes how big the covers hang, and the browser knows that by itself. */
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
-  return currentUrl.pathname === nextUrl.pathname && readSide(currentUrl.searchParams) !== readSide(nextUrl.searchParams) ? false : defaultShouldRevalidate;
+  if (currentUrl.pathname === nextUrl.pathname) {
+    if (readSide(currentUrl.searchParams) !== readSide(nextUrl.searchParams)) return false;
+    if (currentUrl.search === nextUrl.search && currentUrl.hash !== nextUrl.hash) return false;
+  }
+  return defaultShouldRevalidate;
 }
 
 /** The most similar always hang. Of the others, those that fill the wall. */
@@ -151,7 +155,7 @@ function Page({ videos, game, sources, critics, awards, ways, offered, reader, f
             {platforms && <p className="runs-on">{say.runsOn(platforms)}</p>}
             <Shops shops={shops} message={message} />
             <OnYourComputer game={game.id} />
-            <OwnFeel game={game} areas={areas} yours={own.data?.yours} off={own.data?.off} />
+            {areas && <OwnFeel game={game} areas={areas} match={own.data} />}
             <section aria-labelledby="score-heading" className="game-score" data-new={isNew || undefined}>
               <h2 id="score-heading" className="visually-hidden">{say.score}</h2>
               <div className="score-row">
@@ -187,7 +191,7 @@ function Page({ videos, game, sources, critics, awards, ways, offered, reader, f
         <section data-later="">
           <header className="section-head">
             <h2>{say.similar}</h2>
-            {areas.length > 0 && (
+            {areas && (
               <p>
                 <Link to={mixPath({ ...EMPTY_MIX, like: [game.id] }, { side })}>{say.allThatFeel}</Link>
               </p>

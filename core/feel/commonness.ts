@@ -52,3 +52,29 @@ export async function countAspects({ values, aspects, size }: Fingerprints): Pro
     average: Float32Array.from(sums, (sum, column) => sum / STEPS / known[column]!),
   };
 }
+
+/** Each fingerprint table is immutable. On the first visit only, count every
+ * half step once, yielding between batches like countAspects. A column's
+ * zero bucket then counts every known answer, including an explicit zero. */
+const tables = new WeakMap<Fingerprints, Promise<Uint32Array[]>>();
+async function frequencies({ values, size, aspects }: Fingerprints) {
+  const columns = aspects.map(() => new Uint32Array(FULL + 1));
+  await rowByRow(size, (row) => {
+    for (let col = 0, at = row * columns.length; col < columns.length; col++, at++) {
+      const value = values[at]!;
+      if (value !== UNKNOWN) columns[col]![value]!++;
+    }
+  });
+  for (const column of columns) {
+    for (let i = FULL; i > 0; i--) column[i - 1]! += column[i]!;
+  }
+  return columns;
+}
+
+/** How many games have at least this much, out of all those with a known answer. */
+export async function frequenciesOf(prints: Fingerprints) {
+  const reading = tables.get(prints) ?? frequencies(prints);
+  tables.set(prints, reading);
+  const columns = await reading;
+  return (col: number, value: number) => ({ count: columns[col]![value * STEPS]!, known: columns[col]![0]! });
+}

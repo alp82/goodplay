@@ -94,6 +94,8 @@ export async function loader({ request, pattern }: Route.LoaderArgs) {
 
 /** The planet asks for another address with each word that somebody opens, and none of this is another one there. */
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  // Going back from a dialog changes only the fragment, even when offline.
+  if (currentUrl.pathname === nextUrl.pathname && currentUrl.search === nextUrl.search && currentUrl.hash !== nextUrl.hash) return false;
   return isByFeel(withoutRoot(currentUrl.pathname)) && isByFeel(withoutRoot(nextUrl.pathname)) ? false : defaultShouldRevalidate;
 }
 

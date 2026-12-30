@@ -13,7 +13,7 @@ export default [
   route("game/:game", "routes/game.tsx"),
   route("feel/:first?/:second?/:third?", "routes/feel.tsx"),
   route("feel/suggest", "routes/feel-suggest.ts"),
-  route("feel/games", "routes/feel-games.ts"),
+  route("feel/atlas/:id", "routes/atlas.ts"),
   route("which-game", "routes/which-game.tsx"),
   route("draw", "routes/draw.ts"),
   route("for-you", "routes/for-you.tsx"),

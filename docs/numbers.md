@@ -312,11 +312,12 @@ By IGDB's terms. Rebuild after a change.
 
 ### `app/feel/own-areas.server.ts`
 
+The short description starts at `PLENTY` in [the fingerprints](../core/feel/fingerprints.ts). Atlas also shows smaller details from `NOTICED` up to that point.
+
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `MOST_AREAS`, `MOST_WORDS` | 4 · 3 | Columns on a game's page, and words in each. They are read in three seconds, and the score stays on the first screen | eye |
 | `ALWAYS`, `STRONG` | 2 · 0.4 | So many areas always stand there, and any other one only when this share of all games has less of it | eye |
-| `CLEARLY_THERE` | 6 | Below it, a game has something without being about it | eye |
 | `POWER` | 2.5 | One thing done fully beats five that are only there | eye |
 
 ### `app/feel/ideas.server.ts`

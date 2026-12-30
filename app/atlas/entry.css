@@ -1,0 +1,53 @@
+.gp-dive {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 720;
+  padding: 8px 0;
+  min-height: 44px;
+}
+.gp-dive i {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: #bb74f7;
+  box-shadow:
+    6px -6px #faee5a,
+    -6px 6px #6ff6ee,
+    0 12px #3db35a;
+  margin: 0 6px 0 11px;
+  transition: rotate 0.24s;
+}
+.gp-dive:hover i {
+  rotate: 90deg;
+}
+.gp-dive span {
+  font-size: 21px;
+}
+dialog.atlas-opening {
+  border: none;
+  padding: 18px;
+  background: #15111d;
+  color: white;
+  border-radius: 20px;
+}
+.atlas-opening button {
+  background: none;
+  color: inherit;
+  font-size: 24px;
+  border: none;
+  cursor: pointer;
+  width: 44px;
+  height: 44px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gp-dive i {
+    transition: none;
+  }
+}
