@@ -1,0 +1,114 @@
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { make, type Book } from "../core/lists.ts";
+import { exchange } from "../core/accounts/collections.ts";
+import { publicList, publish } from "../core/accounts/shared-lists.ts";
+import { type Exchange } from "../core/collection-sync.ts";
+import { testDatabase } from "./support/database.ts";
+import { flush, read, revise, store, visible } from "../app/lists/sync.ts";
+import { post } from "../app/lists/ask.ts";
+
+vi.mock("../app/taste/store.ts", () => ({
+  ownList: { state: { link: { is: "in", account: "owner" } }, current: () => true, turn: (run: () => unknown) => run() },
+}));
+vi.mock("../app/lists/ask.ts", () => ({ post: vi.fn() }));
+
+const sql = await testDatabase();
+const account = "owner";
+const request = (known = {}): Exchange => ({ account, now: Date.now(), known });
+const save = (book: Book, revision = 0) =>
+  exchange(sql, account, { ...request(), edit: { book, key: book.key, revision, changed: Date.now() } });
+const edit = (...books: Book[]) => {
+  const shelf = read(account);
+  store(revise(shelf, visible(shelf), books));
+};
+async function reply(body: unknown) {
+  const result = await exchange(sql, account, body as Exchange);
+  return result ? Response.json(result) : new Response(null, { status: 400 });
+}
+beforeAll(async () => {
+  await sql`insert into accounts(id,email,email_verified) values('owner','owner@example.com',true)`;
+  await sql`insert into games(igdb_id,name,slug,type_id,imported_at) select n,'Game '||n,'g'||n,0,now() from generate_series(1,4000)n`;
+});
+beforeEach(async () => {
+  await sql`delete from account_collections`;
+  const data = new Map<string, string>();
+  vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal("localStorage", { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v) });
+  vi.mocked(post).mockReset().mockImplementation(reply);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+test("losing the first acknowledgement does not overwrite the phone's later title and note", async () => {
+  const first = make("Saturday", [1, 2]);
+  edit(first);
+  vi.mocked(post).mockImplementationOnce(async (body) => {
+    await reply(body);
+    throw new Error("answer lost");
+  });
+  expect(await flush()).toBe(false);
+  const phone = structuredClone(first);
+  phone.title = "Weekend";
+  phone.items[0]!.note = "From the phone";
+  expect((await save(phone, 1))?.accepted).toBe(true);
+  const laptop = structuredClone(first);
+  laptop.items[1]!.tier = 2;
+  edit(laptop);
+  expect(await flush()).toBe(true);
+  const saved = (await exchange(sql, account, request()))!.rows[0]!.book!;
+  expect(saved.title).toBe("Weekend");
+  expect(saved.items[0]!.note).toBe("From the phone");
+  expect(saved.items[1]!.tier).toBe(2);
+});
+
+test.each([400, 413])("a %i leaves that draft here but does not stop another save", async (status) => {
+  const draft = make("Keep me", [1]);
+  const small = make("Save me", [2]);
+  edit(draft, small);
+  vi.mocked(post).mockImplementation(async (body) =>
+    (body as Exchange).edit?.key === draft.key ? new Response(null, { status }) : reply(body));
+  expect(await flush()).toBe(false);
+  expect((await exchange(sql, account, request()))!.rows.map((r) => r.book?.title)).toEqual(["Save me"]);
+  expect(visible(read(account))).toContainEqual(draft);
+  expect(read(account).rows.find((r) => r.key === draft.key)).toHaveProperty("refused");
+  expect(vi.mocked(post).mock.calls.filter(([q]) => (q as Exchange).edit?.key === draft.key)).toHaveLength(1);
+  vi.mocked(post).mockImplementation(reply);
+  edit({ ...draft, title: "Fixed" }, small);
+  expect(await flush()).toBe(true);
+  expect(read(account).rows.every((r) => !r.pending)).toBe(true);
+});
+
+function long(count: number) {
+  const book = make("Long", Array.from({ length: count }, (_, i) => i + 1));
+  for (const item of book.items) item.note = "a".repeat(180);
+  return book;
+}
+test("a compressible account cannot exceed eight million uncompressed bytes", async () => {
+  const b = long(3800);
+  await sql`insert into account_collections(account_id,list_id,revision,book,changed_at)
+    select 'owner',id,1,jsonb_set(${sql.json(b as never)}::jsonb,'{key}',to_jsonb(id)),now()
+    from (select gen_random_uuid() id from generate_series(1,9)) s`;
+  const result = await save(long(3800));
+  expect(result?.accepted).not.toBe(true);
+});
+test("a new device receives its whole library in bounded replies", async () => {
+  for (let i = 0; i < 4; i++) expect((await save(long(2600)))?.accepted).toBe(true);
+  const first = await exchange(sql, account, request());
+  expect(Buffer.byteLength(JSON.stringify(first))).toBeLessThan(1_100_000);
+  expect(await flush()).toBe(true);
+  expect(visible(read(account))).toHaveLength(4);
+  expect(vi.mocked(post).mock.calls.length).toBeGreaterThan(1);
+});
+test("a large private list cannot become a large public page", async () => {
+  const book = long(1001);
+  expect((await save(book))?.accepted).toBe(true);
+  expect(await publish(sql, account, book.key, 1)).toBe(false);
+});
+test("editing a published list cannot bypass the public limit", async () => {
+  const book = long(1000);
+  await save(book);
+  expect(await publish(sql, account, book.key, 1)).toBe(true);
+  const token = (await exchange(sql, account, request()))!.rows[0]!.link!;
+  book.items.push({ id: 1001, tier: -1, note: "" });
+  await save(book, 2);
+  expect(!!(await publicList(sql, token))).toBe(false);
+});
