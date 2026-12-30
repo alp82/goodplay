@@ -1,3 +1,4 @@
+import { SHARED_GAMES } from "../../core/lists.ts";
 import { both } from "../../core/language.ts";
 export const labels = both(
   {
@@ -5,6 +6,7 @@ export const labels = both(
     site: "GoodPlay.gg",
     credit: "IGDB.com",
     lists: "My lists",
+    tooMany: `Saving more than ${SHARED_GAMES} games turns the link off.`,
     new: "New list",
     manage: "Manage lists",
     crowned: "Winner",
@@ -58,6 +60,7 @@ export const labels = both(
     site: "GoodPlay.gg",
     credit: "IGDB.com",
     lists: "Meine Listen",
+    tooMany: `Speicherst du mehr als ${SHARED_GAMES} Spiele, wird der Link abgeschaltet.`,
     new: "Neue Liste",
     manage: "Listen verwalten",
     crowned: "Sieger",

@@ -1,4 +1,4 @@
-import type { Book, Entry } from "./lists.ts";
+import { make, type Book, type Entry } from "./lists.ts";
 import { isRecord } from "./taste/verdicts.ts";
 
 export interface Saved {
@@ -21,7 +21,10 @@ export interface Exchange {
   known: Record<string, number>;
   edit?: Edit;
 }
+export type Refusal = "missing" | "space" | "count" | "size" | "invalid";
 export interface Result {
+  more?: boolean;
+  refused?: Refusal;
   accepted: boolean;
   rows: Saved[];
   gone: Record<string, number>;
@@ -77,7 +80,14 @@ export function question(raw: unknown): Exchange | null {
 // Three-way merge after a version mismatch. A removal beats a stale edit.
 // A concurrent note never cancels a reorder or a tier change.
 export function rebase(base: Book | null, mine: Book | null, theirs: Book | null, later = true): Book | null {
-  if (!base) return mine ?? theirs;
+  // Older drafts may lack the creation snapshot. Preserve independent fields
+  // and additions, using the later edit only where both supplied a value.
+  if (!base) {
+    if (!mine || !theirs) return mine ?? theirs;
+    const common = new Set(theirs.items.map((g) => g.id));
+    const neutral = make("", mine.items.filter((g) => common.has(g.id)).map((g) => g.id));
+    base = { ...neutral, key: mine.key };
+  }
   if (JSON.stringify(base) === JSON.stringify(theirs)) return mine;
   if (!mine || !theirs) return null;
   const take = <T>(was: T, here: T, there: T) => (here === was || (!later && there !== was) ? there : here);

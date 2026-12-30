@@ -6,6 +6,8 @@ create table account_collections (
   revision integer not null check (revision > 0),
   changed_at timestamptz not null default now(),
   book jsonb,
+  -- Count JSON bytes before storage compression, including on backup restore.
+  book_bytes integer generated always as (coalesce(octet_length(book::text), 0)) stored,
   public_key text unique,
   blocked boolean not null default false,
   primary key (account_id, list_id),

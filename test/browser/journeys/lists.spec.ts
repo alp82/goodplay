@@ -136,3 +136,68 @@ journey("an offline note and a rename on another device both survive", ["lists",
   await expect(tab.locator(".lp h1")).toHaveText("Next weekend");
   await tab.close();
 });
+
+journey("an oversized list stays editable while another saves and sign out explains why", ["lists", "account"], async ({ page, trouble }) => {
+  await open(page, "/sign-in");
+  await signIn(page, anyMailbox());
+  await open(page, "/lists");
+  trouble.expect(/413/);
+  await page.route("**/account/collections", async (route) => {
+    const data = route.request().postDataJSON();
+    if (data.edit?.book?.title === "Oversized") return route.fulfill({ status: 413 });
+    return route.continue();
+  });
+  const title = page.getByLabel("List title");
+  await title.fill("Oversized");
+  await expect(page.getByRole("alert")).toContainText("1 MB");
+  await page.getByRole("button", { name: /New list/ }).click();
+  await title.fill("Weekend");
+  await expect(page.getByText("Saved in your account", { exact: true })).toBeVisible();
+  await open(page, "/account");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("1 MB");
+  await expect(page.getByRole("alert")).toContainText("Oversized");
+  await open(page, "/lists");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(title).toHaveValue("Oversized");
+  await title.fill("Shorter");
+  await expect(page.getByText("Saved in your account", { exact: true })).toBeVisible();
+  await open(page, "/account");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page).toHaveURL("/");
+});
+
+journey("a lost first save reply cannot wipe edits on the phone", ["lists", "sign-in"], async ({ page, stranger, trouble }) => {
+  const email = anyMailbox();
+  await open(page, "/sign-in");
+  await signIn(page, email);
+  await open(page, "/lists");
+  trouble.expect(/503/);
+  let committed = false;
+  await page.route("**/account/collections", async (route) => {
+    if (!route.request().postDataJSON().edit) return route.continue();
+    if (!committed) {
+      const result = await route.fetch();
+      expect(result.ok()).toBe(true);
+      committed = true;
+    }
+    await route.fulfill({ status: 503 });
+  });
+  await page.getByLabel("List title").fill("Saturday");
+  await expect.poll(() => committed).toBe(true);
+  await open(stranger, "/sign-in");
+  await signIn(stranger, email);
+  await open(stranger, "/lists");
+  await expect(stranger.locator(".lp h1")).toHaveText("Saturday");
+  await stranger.getByLabel("List title").fill("Weekend");
+  await stranger.locator(".lp input[type=search]").fill("keep");
+  await stranger.locator(".hits button").first().click();
+  await stranger.locator(".rows input[placeholder]").first().fill("On the phone");
+  await expect(stranger.getByText("Saved in your account", { exact: true })).toBeVisible();
+
+  await page.unroute("**/account/collections");
+  await page.reload();
+  await expect(page.locator(".lp h1")).toHaveText("Weekend");
+  await page.getByRole("button", { name: "Plain list" }).click();
+  await expect(page.locator(".plain")).toContainText("On the phone");
+});

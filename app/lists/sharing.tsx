@@ -1,3 +1,4 @@
+import { SHARED_GAMES } from "../../core/lists.ts";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { ROOT } from "../../core/language.ts";
@@ -19,12 +20,13 @@ export function Sharing({ state }: { state: StudioState }) {
     if (!account) return;
     set("busy");
     try {
-      if (!token && !(await flush())) return set("failed");
+      if (!token) await flush();
       const current = read(account).rows.find((r) => r.key === key);
       if (!current || (!token && (current.pending || current.revision !== (row?.revision ?? 0) + (row?.pending ? 1 : 0)))) return set("failed");
       const result = await post({ action: token ? "revoke" : "publish", account, key, revision: current.revision, token });
-      const ok = await flush();
-      set(ok && result.ok ? null : "failed");
+      await flush();
+      const updated = read(account).rows.find((r) => r.key === key);
+      set(result.ok && updated && (token ? !updated.link : updated.link) ? null : "failed");
     } catch {
       set("failed");
     }
@@ -41,7 +43,9 @@ export function Sharing({ state }: { state: StudioState }) {
       </button>
       <dialog ref={dialog} aria-label={s.share}>
         <h2>{s.share}</h2>
-        {row?.blocked ? (
+        {!token && book.items.length > SHARED_GAMES ? (
+          <p>{t.tooMany}</p>
+        ) : row?.blocked ? (
           <p>{s.blocked}</p>
         ) : (
           <>

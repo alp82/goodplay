@@ -16,12 +16,17 @@ export async function syncNow(last = false): Promise<boolean> {
   const ok = await sync.now(last);
   if (!ok || last) return ok;
   try {
-    if (localStorage.getItem(catalogKey("goodplay.collections"))) return (await import("../lists/sync.ts")).flush();
+    if (!localStorage.getItem(catalogKey("goodplay.collections"))) return true;
   } catch {
     // When the browser offers no storage there are no saved lists to send.
     return true;
   }
-  return true;
+  try {
+    return (await import("../lists/sync.ts")).flush();
+  } catch {
+    // A failed module load must not allow sign-out to clear unsent lists.
+    return false;
+  }
 }
 
 /** From then on the browser knows better than the page that the server sent whether somebody is signed in. */

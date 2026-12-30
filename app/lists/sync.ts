@@ -1,5 +1,5 @@
 import { post } from "./ask";
-import { rebase, type Edit, type Saved, type Result } from "../../core/collection-sync.ts";
+import { rebase, type Edit, type Saved, type Result, type Refusal } from "../../core/collection-sync.ts";
 import type { Book } from "../../core/lists.ts";
 import { catalogKey } from "../taste/catalog.ts";
 import { ownList } from "../taste/store.ts";
@@ -7,7 +7,9 @@ import type { Link } from "../taste/storage.ts";
 
 export const storageKey = catalogKey("goodplay.collections");
 export const eventName = "goodplay:collections";
-type Local = Saved & { pending?: { base: Book | null; at: number; stamp: string } };
+// "creating" refers to this row's book. Materialise the snapshot only on
+// another edit so the first send doesn't double the browser storage needed.
+type Local = Saved & { refused?: Refusal; pending?: { base: Book | null | "creating"; at: number; stamp: string } };
 interface Shelf {
   owner: string | null;
   rows: Local[];
@@ -25,7 +27,9 @@ export function store(data: Shelf) {
   notify();
 }
 function dirty(row: Local, book: Book | null): Local {
-  return { ...row, book, pending: { base: row.pending ? row.pending.base : row.book, at: Date.now(), stamp: stamp() } };
+  const { refused, ...clean } = row;
+  const base = row.pending && row.pending.base !== "creating" ? row.pending.base : row.book;
+  return { ...clean, book, pending: { base: refused && !row.revision ? null : base, at: Date.now(), stamp: stamp() } };
 }
 // The browser lock surrounds only the re-read and commit. Apply the intent of
 // the rendered tab to the latest data, including writes from a neighbouring tab.
@@ -68,33 +72,82 @@ function receive(data: Shelf, sent: Local | undefined, result: Result) {
       rows.set(saved.key, saved);
       continue;
     }
-    const base = accepted ? sent.book : mine.base;
-    const book = local.book === null ? null : rebase(base, local.book, saved.book, mine.at + result.now - Date.now() >= saved.changed);
+    const base = accepted ? sent.book : mine.base === "creating" ? local.book : mine.base;
+    const book = !local.book || !saved.book ? null : rebase(base, local.book, saved.book, mine.at + result.now - Date.now() >= saved.changed);
     rows.set(saved.key, JSON.stringify(book) === JSON.stringify(saved.book) ? saved : { ...saved, book, pending: { ...mine, base: saved.book } });
   }
   return { ...data, rows: [...rows.values()] };
 }
-async function send(link: Extract<Link, { is: "in" }>) {
+const ready = (r: Local) => r.pending && !r.refused;
+type Visit = Extract<Link, { is: "in" }>;
+
+// Record the first submission under the same lock as edits in other tabs.
+// If the server commits but the answer never arrives, it is the common base.
+function prepare(link: Visit) {
+  if (!ownList.current(link)) return null;
+  const snapshot = read(link.account);
+  const sent = snapshot.rows.find(ready);
+  if (sent?.pending && !sent.revision && sent.book && sent.pending.base === null) {
+    sent.pending.base = "creating";
+    store(snapshot);
+  }
+  const edit: Edit | undefined = sent?.pending && { key: sent.key, revision: sent.revision, changed: sent.pending.at, book: sent.book };
+  const known = Object.fromEntries(snapshot.rows.filter((row) => row.revision).map((row) => [row.key, row.revision]));
+  return { edit, known, sent };
+}
+
+async function refusalOf(response: Response): Promise<Refusal> {
+  if (response.status === 413) return "size";
+  const reason = (await response.json().catch(() => null))?.reason;
+  return reason === "count" || reason === "missing" || reason === "space" ? reason : "invalid";
+}
+
+async function send(link: Visit) {
   const account = link.account;
   while (ownList.current(link)) {
-    const snapshot = read(account);
-    const sent = snapshot.rows.find((row) => row.pending);
-    const edit: Edit | undefined = sent?.pending && { key: sent.key, revision: sent.revision, changed: sent.pending.at, book: sent.book };
-    const known = Object.fromEntries(snapshot.rows.map((row) => [row.key, row.revision]));
+    const batch = await ownList.turn(() => prepare(link));
+    if (!batch) return false;
+    const { sent, edit, known } = batch;
     const response = await post({ account, edit, now: Date.now(), known });
+    if (sent && (response.status === 400 || response.status === 413)) {
+      const reason = await refusalOf(response);
+      await ownList.turn(() => {
+        if (!ownList.current(link)) return;
+        const shelf = read(account);
+        const row = shelf.rows.find((r) => r.key === sent.key);
+        if (!row?.pending || row.pending.stamp !== sent.pending?.stamp) return;
+        row.refused = reason;
+        store(shelf);
+      });
+      continue;
+    }
     if (!response.ok) return false;
     const result: Result = await response.json();
-    const again = await ownList.turn(() => {
+    const done = await ownList.turn(() => {
       if (!ownList.current(link)) return false;
-      const current = read(account);
-      const next = receive(current, sent, result);
+      const next = receive(read(account), sent, result);
       if (sent || result.rows.length || Object.keys(result.gone).length || !localStorage.getItem(storageKey)) store(next);
-      return next.rows.some((r) => r.pending);
+      if (result.more || next.rows.some(ready)) return null;
+      return !next.rows.some((r) => r.pending);
     });
-    if (!again) return true;
+    if (done !== null) return done;
   }
   return false;
 }
+
+export async function retry(account: string, key: string) {
+  await ownList.turn(() => {
+    const { link } = ownList.state;
+    if (link?.is !== "in" || link.account !== account || !ownList.current(link)) return;
+    const shelf = read(account);
+    const row = shelf.rows.find((r) => r.key === key);
+    if (!row?.refused) return;
+    delete row.refused;
+    store(shelf);
+  });
+  return flush();
+}
+
 let flight: Promise<boolean> | undefined;
 export function flush() {
   if (flight) return flight;

@@ -49,6 +49,7 @@ export async function action({ request }: Route.ActionArgs) {
     return (
       (await turns.take(id, async () => {
         const result = await exchange(sql, id, q);
+        if (result?.refused) return Response.json({ reason: result.refused }, { status: 400, headers: own(headers) });
         return result ? Response.json(result, { headers: own(headers) }) : refuse(400);
       })) ?? refuse(429)
     );

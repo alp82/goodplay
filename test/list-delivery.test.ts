@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { make, type Book } from "../core/lists.ts";
 import { exchange } from "../core/accounts/collections.ts";
 import { publicList, publish } from "../core/accounts/shared-lists.ts";
-import { type Exchange } from "../core/collection-sync.ts";
+import { rebase, type Exchange } from "../core/collection-sync.ts";
 import { testDatabase } from "./support/database.ts";
 import { flush, read, revise, store, visible } from "../app/lists/sync.ts";
 import { post } from "../app/lists/ask.ts";
@@ -10,7 +10,7 @@ import { post } from "../app/lists/ask.ts";
 vi.mock("../app/taste/store.ts", () => ({
   ownList: { state: { link: { is: "in", account: "owner" } }, current: () => true, turn: (run: () => unknown) => run() },
 }));
-vi.mock("../app/lists/ask.ts", () => ({ post: vi.fn() }));
+vi.mock("../app/lists/ask.ts", () => ({ post: vi.fn<typeof post>() }));
 
 const sql = await testDatabase();
 const account = "owner";
@@ -88,7 +88,7 @@ test("a compressible account cannot exceed eight million uncompressed bytes", as
     select 'owner',id,1,jsonb_set(${sql.json(b as never)}::jsonb,'{key}',to_jsonb(id)),now()
     from (select gen_random_uuid() id from generate_series(1,9)) s`;
   const result = await save(long(3800));
-  expect(result?.accepted).not.toBe(true);
+  expect(result?.refused).toBe("space");
 });
 test("a new device receives its whole library in bounded replies", async () => {
   for (let i = 0; i < 4; i++) expect((await save(long(2600)))?.accepted).toBe(true);
@@ -111,4 +111,32 @@ test("editing a published list cannot bypass the public limit", async () => {
   book.items.push({ id: 1001, tier: -1, note: "" });
   await save(book, 2);
   expect(!!(await publicList(sql, token))).toBe(false);
+});
+
+test("an older draft without a common base keeps edits from both devices", () => {
+  const laptop = make("Old title", [1, 2]);
+  const phone = { ...make("New title", [1, 3]), key: laptop.key };
+  laptop.items[0]!.note = "Laptop";
+  phone.items[0]!.tier = 3;
+  const merged = rebase(null, laptop, phone, false)!;
+  expect(merged.title).toBe("New title");
+  expect(merged.items.find((item) => item.id === 1)).toEqual({ id: 1, note: "Laptop", tier: 3 });
+  expect(merged.items.map((g) => g.id).sort()).toEqual([1, 2, 3]);
+});
+
+test("unknown games and a full library give distinct actionable reasons", async () => {
+  expect((await save(make("Missing", [99999])))?.refused).toBe("missing");
+  await sql`insert into account_collections(account_id,list_id,revision,changed_at)
+    select 'owner',gen_random_uuid(),1,now() from generate_series(1,999)`;
+  expect((await save(make("Too many", [1])))?.refused).toBe("count");
+});
+
+test("a conflict on the oldest book always returns that book in the first batch", async () => {
+  const first = long(2600);
+  await save(first);
+  await save(long(2600));
+  const result = await save(first);
+  expect(result?.accepted).toBe(false);
+  expect(result?.more).toBe(true);
+  expect(result?.rows.map((r) => r.key)).toEqual([first.key]);
 });

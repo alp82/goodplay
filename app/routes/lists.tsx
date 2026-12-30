@@ -1,3 +1,6 @@
+import { retry } from "../lists/sync";
+import { refusal } from "../texts/list-refusal";
+import { SHARED_GAMES } from "../../core/lists.ts";
 import { Sharing } from "../lists/sharing";
 import { PageHead } from "../components/page-head";
 import { useTaste, ownerOf, useIsHere } from "../taste/store";
@@ -24,11 +27,12 @@ export default function Lists() {
 
 function Controls({ state }: { state: StudioState }) {
   const { books, open, picture, book, discard, read, edit, editing, count, show } = state;
+  const refused = new Set(state.shelf.rows.filter((r) => r.refused).map((r) => r.key));
   const lib = (
     <>
       {books.map((b, i) => (
         <option value={i} key={i}>
-          {b.title || t.new} · {b.items.length}
+          {b.title || t.new} · {b.items.length}{refused.has(b.key) && " · " + refusal.here}
         </option>
       ))}
     </>
@@ -103,9 +107,18 @@ function Studio(props: Source) {
 
   const { book, failure, error, problem, editing, picture, undo, show } = state;
 
+  const { owner, rows } = state.shelf;
+  const row = rows.find((r) => r.key === book.key);
   return (
     <div className="studio" data-picture={picture || undefined}>
       <Controls state={state} /> {failure && <p role="alert">{t.failed}</p>}
+      {owner && row?.refused && !picture && (
+        <p role="alert">
+          {refusal.here}. {refusal[row.refused]}{" "}
+          <button onClick={() => void retry(owner, book.key)}>{t.retry}</button>
+        </p>
+      )}
+      {!picture && book.items.length > SHARED_GAMES && <output>{t.tooMany}</output>}
       {error && (
         <button onClick={() => problem(false)}>
           {t.error} · {t.retry}

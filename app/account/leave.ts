@@ -15,7 +15,13 @@ export type Leaving = "out" | "delete";
  * Gives what went wrong, or null.
  */
 export async function leaveHere(how: Leaving, account: string): Promise<string | null> {
-  if (how === "out" && !(await syncNow())) return say.leaving.unsaved;
+  if (how === "out" && !(await syncNow())) {
+    try {
+      return (await import("../lists/unsaved.ts")).unsaved(account) ?? say.leaving.unsaved;
+    } catch {
+      return say.leaving.unsaved;
+    }
+  }
   const { link } = ownList.state;
   if (link?.is === "in" && link.account !== account) return say.leaving.another;
   try {

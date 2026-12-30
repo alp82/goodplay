@@ -5,6 +5,7 @@ import type { StudioState } from "./studio";
 import { Art } from "./art";
 export function Editor({ state }: { state: StudioState }) {
   const { book, change, own, want, open, books, input, query, search, hits, add, answer, term, games, variant } = state;
+  const row = state.shelf.rows.find((r) => r.key === book.key);
   return (
     <aside aria-label={t.edit}>
       <input
@@ -62,7 +63,7 @@ export function Editor({ state }: { state: StudioState }) {
           })}
         </div>
       )}
-      <small>{!state.shelf.owner ? t.local : state.shelf.rows.some((r) => r.pending) ? t.waiting : t.saved}</small>
+      {!row?.refused && <small>{!state.shelf.owner ? t.local : row?.pending ? t.waiting : t.saved}</small>}
       <Rows state={state} />
     </aside>
   );

@@ -1,3 +1,5 @@
+export const SHARED_GAMES = 1000;
+
 export interface Entry {
   id: number;
   note: string;
