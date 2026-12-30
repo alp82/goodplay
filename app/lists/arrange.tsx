@@ -1,9 +1,33 @@
 import { useState } from "react";
 import { labels as t } from "../texts/custom-lists";
-import { Art, type Props } from "./art";
+import { Art, Caption, type Props } from "./art";
 import { dragCover } from "./flight";
 
+function VisitorCover({ game }: { game: Props["games"][number] }) {
+  const [open, show] = useState(false);
+  return (
+    <>
+      <button className="jacket" onClick={() => show(true)}>
+        <Art g={game} />
+      </button>
+      {open && (
+        <dialog
+          aria-label={game.name}
+          onCancel={() => show(false)}
+          ref={(el) => {
+            if (el && !el.open) el.showModal();
+          }}
+        >
+          <Caption g={game} />
+          <button onClick={() => show(false)}>{t.close}</button>
+        </dialog>
+      )}
+    </>
+  );
+}
+
 export function Board({ games, book, patch, edit, picture, shared }: Props) {
+  const [pages, turn] = useState<Record<number, number>>({});
   const [selected, pick] = useState(0);
   function assign(id: number, tier: number) {
     if (id) patch(id, { tier });
@@ -31,26 +55,42 @@ export function Board({ games, book, patch, edit, picture, shared }: Props) {
         const group = book.groups[n],
           items = games.filter((g) => g.tier === n);
         if (!group && !items.length) return null;
+        const per = 60;
+        const page = Math.min(pages[n] ?? 0, Math.max(0, Math.ceil(items.length / per) - 1));
         return (
           <div className="lane" data-drop={n} key={n} style={{ color: group?.colour }}>
             <button disabled={shared} className="letter" data-long={(group?.name.length ?? 10) > 2 || undefined} onClick={() => assign(selected, n)}>
               {group?.name ?? t.unsorted}
             </button>
             <div>
-              {items.map((g) => (
-                <button
-                  key={g.id}
-                  data-flight={g.id}
-                  disabled={shared}
-                  className="jacket movable"
-                  aria-pressed={g.id === selected}
-                  title={g.name + " " + g.note}
-                  onClick={() => pick(g.id === selected ? 0 : g.id)}
-                  onPointerDown={(e) => dragCover(e, (tier) => assign(g.id, tier))}
-                >
-                  <Art g={g} />
-                </button>
-              ))}
+              {items.slice(page * per, (page + 1) * per).map((g) =>
+                shared ? (
+                  <VisitorCover game={g} key={g.id} />
+                ) : (
+                  <button
+                    key={g.id}
+                    data-flight={g.id}
+                    className="jacket movable"
+                    aria-pressed={g.id === selected}
+                    title={g.name + " " + g.note}
+                    onClick={() => pick(g.id === selected ? 0 : g.id)}
+                    onPointerDown={(e) => dragCover(e, (tier) => assign(g.id, tier))}
+                  >
+                    <Art g={g} />
+                  </button>
+                ),
+              )}
+              {items.length > per && (
+                <div className="steps">
+                  <button disabled={!page} onClick={() => turn({ ...pages, [n]: page - 1 })}>
+                    {t.previous}
+                  </button>
+                  {page + 1} / {Math.ceil(items.length / per)}
+                  <button disabled={(page + 1) * per >= items.length} onClick={() => turn({ ...pages, [n]: page + 1 })}>
+                    {t.forward}
+                  </button>
+                </div>
+              )}
             </div>
             <small>{items.length || ""}</small>
           </div>
@@ -84,24 +124,27 @@ export function Grid({ games, book, change, picture, shared }: Props) {
           maxWidth: Math.min(cols * 180, Math.max(435, (cols * 422) / Math.ceil(chunk.length / cols))),
         }}
       >
-        {chunk.map((g, i) => (
-          <button
-            key={g.id}
-            disabled={shared}
-            className="jacket movable"
-            data-drop={offset + i}
-            data-flight={g.id}
-            title={g.name + " " + g.note}
-            aria-pressed={!picture && first === offset + i}
-            onPointerDown={(e) => dragCover(e, (b) => swap(offset + i, b))}
-            onClick={() => {
-              if (first < 0) set(offset + i);
-              else swap(first, offset + i);
-            }}
-          >
-            <Art g={g} />
-          </button>
-        ))}
+        {chunk.map((g, i) =>
+          shared ? (
+            <VisitorCover key={g.id} game={g} />
+          ) : (
+            <button
+              key={g.id}
+              className="jacket movable"
+              data-drop={offset + i}
+              data-flight={g.id}
+              title={g.name + " " + g.note}
+              aria-pressed={!picture && first === offset + i}
+              onPointerDown={(e) => dragCover(e, (b) => swap(offset + i, b))}
+              onClick={() => {
+                if (first < 0) set(offset + i);
+                else swap(first, offset + i);
+              }}
+            >
+              <Art g={g} />
+            </button>
+          ),
+        )}
       </div>
       {first >= 0 && !picture && (
         <button className="cancelpick" onClick={() => set(-1)}>

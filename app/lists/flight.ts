@@ -9,7 +9,7 @@ export function useFlight(layout: string) {
   const last = useRef(new Map<string, DOMRect>());
   useLayoutEffect(() => {
     const box = stage.current;
-    if (!box) return;
+    if (!box || !layout) return;
     const release = drops.get(box);
     drops.delete(box);
     const next = new Map<string, DOMRect>();

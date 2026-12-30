@@ -40,7 +40,7 @@ export function useLibrary() {
     // Keep the text cursor where it was while waiting for the browser lock.
     const optimistic = revise(shelf, books, next);
     set(optimistic);
-    void ownList.turn(() => {
+    void ownList.press(() => {
       if (!ownList.current(link)) return;
       try {
         store(revise(read(owner), books, next));

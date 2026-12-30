@@ -9,7 +9,7 @@ import "./lists.css";
 import "./designs.css";
 
 export function Presentation(props: Props & { plain: boolean }) {
-  const stage = useFlight(props.book.design+"|"+props.games.map(g=>g.id+"."+g.tier).join(","));
+  const stage = useFlight(props.book.design + "|" + props.games.map((g) => g.id + "." + g.tier).join(","));
   const { book, games, plain, picture, edit } = props;
   const View = [Board, Grid, Countdown, Horizon, Knockout][book.design]!;
   return (

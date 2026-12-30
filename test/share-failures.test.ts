@@ -46,3 +46,18 @@ test("database failure and unreadable art both return the start picture, missing
   expect(sharedGame).toHaveBeenCalledTimes(3);
   expect(pictures.get).toHaveBeenCalledTimes(4);
 });
+
+import { publicList } from "../core/accounts/shared-lists.ts";
+import { sharedPicture } from "../app/share/address.server.ts";
+vi.mock("../core/accounts/shared-lists.ts", () => ({ publicList: vi.fn<typeof publicList>() }));
+
+test("a withdrawn list has no picture, including at a previously valid address", async () => {
+  const token = "b".repeat(48);
+  const url = new URL("https://goodplay.example/shared-list/" + token);
+  const image = sharedPicture(url, null, "2")!;
+  expect(image.path).toBe(`/share/list/${token}/${version("list/"+token,null,Date.now(),"2")}.jpg`);
+  vi.mocked(publicList).mockResolvedValueOnce(null);
+  const answer = await pictureFor(new Request(new URL(image.path, url)));
+  expect(answer.status).toBe(404);
+  expect(answer.headers.get("cache-control")).toBe("no-store");
+});

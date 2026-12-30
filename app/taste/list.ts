@@ -105,7 +105,7 @@ export class OwnList {
     const { step, link } = this.state;
     if (number !== undefined && (!step || number !== step.number || step.undone)) return;
     if (step?.back && (number !== undefined || !this.#presses.size)) return step.back();
-    return this.#press(() => {
+    return this.press(() => {
       if (!this.current(link)) return this.reread(null);
       this.#undo();
     });
@@ -261,7 +261,7 @@ export class OwnList {
   // can finish early. A later lock callback must not perform them again.
   readonly #presses = new Set<() => void>();
 
-  #press(change: () => void) {
+  press(change: () => void) {
     const run = () => {
       if (!this.#presses.delete(run)) return;
       if (!this.#presses.size) globalThis.removeEventListener?.("beforeunload", this.finishPresses);
@@ -287,7 +287,7 @@ export class OwnList {
   /** Changes what somebody said, which can be taken back. */
   step(change: (before: TasteForm, at: number) => { form: TasteForm; says: Says }) {
     const { link } = this.state;
-    return this.#press(() => {
+    return this.press(() => {
       const now = this.#now();
       // The same visit can finish joining while the press waits its turn.
       const joined = link?.is === "joining" && link.visit && now.link?.is === "in" && link.visit === now.link.visit;

@@ -1,21 +1,94 @@
-import { expect, journey, open } from "../support/test.ts";
+import { anyMailbox, holdBack, signIn, expect, journey, open } from "../support/test.ts";
 
-journey("changing design preserves order, tiers and notes", ["lists"], async ({page})=>{
-  await open(page,"/lists");
+journey("changing design preserves order, tiers and notes", ["lists"], async ({ page }) => {
+  await open(page, "/lists");
   await page.getByLabel("List title").fill("Weekends");
-  const search=page.locator(".lp input[type=search]");
+  const search = page.locator(".lp input[type=search]");
   await search.fill("keep");
   await page.locator(".hits button").first().click();
   await page.locator(".rows input[placeholder]").first().fill("On Saturday");
   await page.locator(".rows select").first().selectOption("0");
-  const choose=page.getByLabel("Design",{exact:true});
-  for(const [index,name] of ["rankboard","tiles","premiere","dial","binary"].entries()){
+  const choose = page.getByLabel("Design", { exact: true });
+  for (const [index, name] of ["rankboard", "tiles", "premiere", "dial", "binary"].entries()) {
     await choose.selectOption(String(index));
-    await expect(page.locator("."+name)).toBeVisible();
+    await expect(page.locator("." + name)).toBeVisible();
   }
   await page.locator(".rows button").last().click();
   await page.locator(".lp .undo").click();
   await page.reload();
-  await page.getByRole("button",{name:"Plain list"}).click();
+  await page.getByRole("button", { name: "Plain list" }).click();
   await expect(page.locator(".lp .plain")).toContainText("S On Saturday");
+});
+
+journey("an unlisted address shows only the chosen list and stops immediately", ["lists", "shared-list"], async ({ page, stranger }) => {
+  await open(page, "/sign-in");
+  await signIn(page, anyMailbox());
+  await open(page, "/lists");
+  const title = "Sky </title><b>open</b>";
+  await page.getByLabel("List title").fill(title);
+  await page.locator(".lp input[type=search]").fill("keep");
+  await page.locator(".hits button").first().click();
+  const note = "https://example.com <b>next</b>";
+  await page.locator(".rows input[placeholder]").first().fill(note);
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Turn link on" }).click();
+  const field = page.getByRole("dialog").locator("input");
+  await expect(field).toBeVisible();
+  const url = await field.inputValue();
+  await stranger.goto(url);
+  await expect(stranger.locator(".lp h1")).toHaveText(title);
+  await expect(stranger.locator("meta[name=robots]")).toHaveAttribute("content", "noindex");
+  await stranger.getByRole("button", { name: "Plain list" }).click();
+  await expect(stranger.locator(".plain")).toContainText(note);
+  await expect(stranger.locator(".plain a, .plain b, .lp h1 b")).toHaveCount(0);
+  await expect(stranger.getByRole("link", { name: "Make your own" })).toBeVisible();
+  await page.getByRole("button", { name: "Turn link off" }).click();
+  await expect(field).toHaveCount(0);
+  expect((await stranger.request.get(url)).status()).toBe(404);
+});
+
+journey("a cover starts a list with that game", ["charts", "lists"], async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 962 });
+  await open(page, "/top-games");
+  await page.locator(".podium > li .cover").first().hover();
+  await page.getByRole("button", { name: "Add to a list" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator("h2")).not.toBeEmpty();
+  const name = await dialog.locator("h2").innerText();
+  await dialog.getByRole("button", { name: /New list/ }).click();
+  await expect(page.locator(".lp .rows li")).toHaveCount(1);
+  await expect(page.locator(".lp .rows li")).toContainText(name);
+});
+
+journey("an offline note and a rename on another device both survive", ["lists", "sign-in"], async ({ page, stranger }) => {
+  const email = anyMailbox();
+  await open(page, "/sign-in");
+  await signIn(page, email);
+  await open(page, "/lists");
+  await page.getByLabel("List title").fill("Weekend");
+  await page.locator(".lp input[type=search]").fill("keep");
+  await page.locator(".hits button").first().click();
+  await expect(page.getByText("Saved in your account", { exact: true })).toBeVisible();
+
+  await open(stranger, "/sign-in");
+  await signIn(stranger, email);
+  await open(stranger, "/lists");
+  await expect(stranger.locator(".lp h1")).toHaveText("Weekend");
+  const release = await holdBack(page, /account\/collections/);
+  const local = page.locator(".rows input[placeholder]").first();
+  await local.fill("Keep Saturday free");
+  await expect(page.getByText("Waiting to sync")).toBeVisible();
+  await stranger.getByLabel("List title").fill("Sunday");
+  await expect(stranger.getByText("Saved in your account", { exact: true })).toBeVisible();
+  await release();
+  await expect(page.locator(".lp h1")).toHaveText("Sunday");
+  await expect(page.getByText("Saved in your account", { exact: true })).toBeVisible();
+  await expect(local).toHaveValue("Keep Saturday free");
+
+  const tab = await page.context().newPage();
+  await open(tab, "/lists");
+  await expect(tab.locator(".lp h1")).toHaveText("Sunday");
+  await page.getByLabel("List title").fill("Next weekend");
+  await expect(tab.locator(".lp h1")).toHaveText("Next weekend");
+  await tab.close();
 });

@@ -23,7 +23,7 @@ interface AccountLine {
   joined: string[];
   ways: { id: string; way: string; their: string; password: string | null; created: string }[];
   revision: number;
-  collections?: {key:string; revision:number; changed:string; blocked:boolean; book:import("../lists.ts").Book|null}[];
+  collections?: { key: string; revision: number; changed: string; blocked: boolean; book: import("../lists.ts").Book | null }[];
   steam?: Imported[];
   steamRevision?: number;
   forgotten: { at: string; in: number } | null;
@@ -88,16 +88,7 @@ export function restoreAccounts(sql: Database, path: string): Promise<RestoredAc
         continue;
       }
       restored.accounts += 1;
-      for (const row of line.collections??[]) {
-        const [copy]=await tx`insert into account_collections(account_id,list_id,revision,changed_at,blocked,book)
-          values (${line.id},${row.key},${row.revision+NEWER_BY},${row.changed},${row.blocked},
-          ${row.book ? tx`jsonb_set(${tx.json(row.book as never)}::jsonb,'{items}',coalesce((
-            select jsonb_agg(jsonb_set(i.item,'{id}',to_jsonb(g.id)) order by i.n)
-            from jsonb_array_elements(${tx.json(row.book.items as never)}::jsonb) with ordinality as i(item,n) join games g on g.igdb_id=(i.item->>'id')::int
-          ),'[]'))` : null})
-          returning jsonb_array_length(book->'items') as kept`;
-        if(row.book) restored.missing+=row.book.items.length-Number(copy!.kept);
-      }
+      restored.missing += await restoreCollections(tx, line);
       await tx`
         insert into account_ways (id, account_id, way, their_id, password, created_at)
         select w.id, ${line.id}, w.way, w.their, w.password, w.created
@@ -148,3 +139,18 @@ export async function dropOldBackups(folder: string, now = new Date()): Promise<
 }
 export const backupName = (now = new Date()) => `accounts-${now.toISOString().slice(0, 19).replaceAll(":", "-")}.jsonl.gz`;
 export { keepSurvivors, leaveRoom } from "./expiry.ts";
+
+async function restoreCollections(tx: Transaction, line: AccountLine) {
+  let missing = 0;
+  for (const row of line.collections ?? []) {
+    const [copy] = await tx`insert into account_collections(account_id,list_id,revision,changed_at,blocked,book)
+      values (${line.id},${row.key},${row.revision+NEWER_BY},${row.changed},${row.blocked},
+      ${row.book ? tx`jsonb_set(${tx.json(row.book as never)}::jsonb,'{items}',coalesce((
+        select jsonb_agg(jsonb_set(i.item,'{id}',to_jsonb(g.id)) order by i.n)
+        from jsonb_array_elements(${tx.json(row.book.items as never)}::jsonb) with ordinality as i(item,n) join games g on g.igdb_id=(i.item->>'id')::int
+      ),'[]'))` : null})
+      returning jsonb_array_length(book->'items') as kept`;
+    if (row.book) missing += row.book.items.length - Number(copy?.kept ?? 0);
+  }
+  return missing;
+}

@@ -17,6 +17,8 @@ export default [
   route("which-game", "routes/which-game.tsx"),
   route("draw", "routes/draw.ts"),
   route("for-you", "routes/for-you.tsx"),
+  route("shared-list/:token", "routes/shared-list.tsx"),
+  route("report-list", "routes/report-list.ts"),
   route("lists", "routes/lists.tsx"),
   route("steam-games", "routes/steam-games.ts"),
   route("taste/:what", "routes/taste.ts"),

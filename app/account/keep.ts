@@ -1,4 +1,4 @@
-import {catalogKey} from "../taste/catalog.ts";
+import { catalogKey } from "../taste/catalog.ts";
 import { useEffect, useSyncExternalStore } from "react";
 import { hasChanges } from "../../core/taste/changes.ts";
 import type { Link } from "../taste/list.ts";
@@ -12,12 +12,15 @@ const LOOKS_EVERY = 20_000;
 export const sync = new Sync(ownList, askServer);
 export async function syncNow(last = false): Promise<boolean> {
   const { link } = ownList.state;
-  if(!link||link.is==="ended")return true;
-  const ok=await sync.now(last);
-  if(!ok||last)return ok;
-  try{
-    if(localStorage.getItem(catalogKey("goodplay.collections")))return (await import("../lists/sync.ts")).flush();
-  }catch{return false}
+  if (!link || link.is === "ended") return true;
+  const ok = await sync.now(last);
+  if (!ok || last) return ok;
+  try {
+    if (localStorage.getItem(catalogKey("goodplay.collections"))) return (await import("../lists/sync.ts")).flush();
+  } catch {
+    // When the browser offers no storage there are no saved lists to send.
+    return true;
+  }
   return true;
 }
 

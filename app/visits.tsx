@@ -25,7 +25,7 @@ function guard(counter: string, siteId: string): void {
   const send = window.fetch;
   const withoutSearch = (address: unknown) => String(address ?? "").split(/[?#]/)[0]!;
   const isBelowFeel = (path: string) => /^(?:\/+de)?\/+feel\/+[^/]/i.test(path);
-  const withoutWords = (path: string) => (isBelowFeel(path) ? `${/^\/+de\//i.test(path) ? "/de" : ""}/feel` : path);
+  const withoutWords = (path: string) => (/^\/+(?:de\/+)?(?:shared-list|share\/+list)\//i.test(path) ? "/shared-list" : isBelowFeel(path) ? `${/^\/+de\//i.test(path) ? "/de" : ""}/feel` : path);
   /** Where somebody comes from can be a page of ours as well. */
   const cameFrom = (address: string) => (address.startsWith(location.origin) ? location.origin + withoutWords(address.slice(location.origin.length)) : address);
   let last: string | undefined;
@@ -40,7 +40,7 @@ function guard(counter: string, siteId: string): void {
       last = pathname;
     } else if (said.type !== "outbound") return null;
     const from = [...new URLSearchParams(location.search)].filter(([name]) => name === "ref" || name.startsWith("utm_"));
-    const isPlain = document.documentElement.dataset.plain !== undefined && !isBelowFeel(location.pathname);
+    const isPlain = document.documentElement.dataset.plain !== undefined && !isBelowFeel(location.pathname) && pathname !== "/shared-list";
     return JSON.stringify({
       type: said.type,
       site_id: siteId,

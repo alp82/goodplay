@@ -1,6 +1,7 @@
-import { Turns } from "../../core/accounts/index.ts";
-import { exchange } from "../../core/accounts/collections.ts";
-import { question } from "../../core/collection-sync.ts";
+import { Turns, exchange, publish, revoke, validAddress } from "../../core/accounts/index.ts";
+
+import { isRecord } from "../../core/taste/verdicts.ts";
+import { isKey, question } from "../../core/collection-sync.ts";
 import { inCommon } from "../../core/in-common.ts";
 import { logFailure } from "../../core/log.ts";
 import { accountsFor, callerOf, isFromHere, own } from "../account/accounts.server";
@@ -21,9 +22,27 @@ export async function action({ request }: Route.ActionArgs) {
     const { somebody, headers } = await accounts.who(caller, { renew: true });
     if (!somebody) return refuse(401);
     const id = somebody.id;
-    if (await accounts.takeCollections(id, caller.network)) return refuse(429);
+    if (await accounts.limits.takeAll(["collections from", caller.network], ["list of", id])) return refuse(429);
     if (!(await sameCatalog(request))) return refuse(412);
     const raw = await readJson(request, JSON_BYTES["account/collections"]);
+    if (isRecord(raw) && (raw.action === "publish" || raw.action === "revoke")) {
+      const { action: task, account, key, revision, token } = raw;
+      if (account !== id || !isKey(key)) return refuse(409);
+      if (task === "publish" && (await accounts.limits.takeAll(["published by", id], ["published from", caller.network]))) return refuse(429);
+      return (
+        (await turns.take(id, async () => {
+          const ok =
+            task === "publish"
+              ? typeof revision === "number" &&
+                Number.isSafeInteger(revision) &&
+                revision > 0 &&
+                revision < 2147483647 &&
+                (await publish(sql, id, key, revision))
+              : validAddress(token) && (await revoke(sql, id, key, token));
+          return new Response(null, { status: ok ? 204 : 409, headers: own(headers) });
+        })) ?? refuse(429)
+      );
+    }
     const q = question(raw);
     if (!q) return refuse(400);
     if (q.account !== id) return refuse(409);

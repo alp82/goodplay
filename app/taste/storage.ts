@@ -118,22 +118,7 @@ export function keepIn(storage: Keeper, { form, link, steam = NO_STEAM }: Kept) 
   const of = signed?.account;
   if (form.games.length === 0 && Object.keys(form.traits).length === 0) storage.removeItem(FORM);
   else storage.setItem(FORM, JSON.stringify({ ...older, of }));
-  const key = catalogKey("goodplay.collections");
-  const raw = storage.getItem(key);
-  if (raw && link?.is !== "joining") {
-    try {
-      const data = JSON.parse(raw);
-      if (data.owner && data.owner !== of) {
-        const pending = link?.is === "ended" && data.owner === link.account
-          ? data.rows.filter((row: { pending?: unknown }) => row.pending) : [];
-        if (pending.length) storage.setItem(key, JSON.stringify({ owner: data.owner, rows: pending }));
-        else storage.removeItem(key);
-      } else if (of && !data.owner) storage.setItem(key, JSON.stringify({ ...data, owner: of }));
-    } catch (error) {
-      if (!(error instanceof SyntaxError)) throw error;
-      storage.removeItem(key);
-    }
-  }
+  keepCollections(storage, link, of);
   if (link === null) storage.removeItem(ACCOUNT);
   else storage.setItem(ACCOUNT, JSON.stringify({ ...withoutStates(link), visit: link.visit }));
   // The last one, because it is dropped when it belongs to an account that isn't there.
@@ -175,4 +160,42 @@ function readLink(from: unknown): Link | null {
   if (is === "ended" && mine) return { ...visit, is, ...mine };
   if (is === "in" && mine && Number.isInteger(revision)) return { ...visit, is, revision: revision as number, states: null, ...mine };
   return null;
+}
+
+// Only a change of visit needs to parse custom lists. Never mix a guest's
+// new work with an ended visit.
+function keepCollections(storage: Keeper, link: Link | null, of?: string) {
+  const key = catalogKey("goodplay.collections");
+  const waiting = key + ".waiting";
+  if (link?.is === "joining" || (!storage.getItem(key) && !storage.getItem(waiting))) return;
+  try {
+    if (sameOwner(storage, link, of)) return;
+    const data = JSON.parse(storage.getItem(key) ?? "null");
+    if (link?.is === "ended" && data?.owner === link.account) {
+      storage.removeItem(key);
+      const rows = data.rows.filter((row: { pending?: unknown }) => row.pending);
+      if (rows.length) storage.setItem(waiting, JSON.stringify({ owner: data.owner, rows }));
+    } else if (of) {
+      joinCollections(storage, key, waiting, of, data);
+    } else if (!link) {
+      if (data?.owner) storage.removeItem(key);
+      storage.removeItem(waiting);
+    }
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    storage.removeItem(key);
+    storage.removeItem(waiting);
+  }
+}
+
+function joinCollections(storage: Keeper, key: string, waiting: string, of: string, data: { owner: string | null; rows: unknown[] } | null) {
+  const left = JSON.parse(storage.getItem(waiting) ?? "null");
+  const rows = [...(left?.owner === of ? left.rows : []), ...(data && (!data.owner || data.owner === of) ? data.rows : [])];
+  storage.removeItem(waiting);
+  storage.setItem(key, JSON.stringify({ owner: of, rows }));
+}
+
+function sameOwner(storage: Keeper, link: Link | null, of?: string) {
+  const was = JSON.parse(storage.getItem(ACCOUNT) ?? "null");
+  return was?.is === link?.is && was?.account === of;
 }

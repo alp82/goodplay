@@ -5,7 +5,7 @@
 .lp .tools :is(select, button):not(.primary, [aria-pressed="true"]) {
   background: transparent;
 }
-.lp .tools :is(select, button):hover {
+.lp .tools :is(select, button):not(.primary):hover {
   background: var(--line);
 }
 .lp .tools select option {
@@ -101,6 +101,11 @@
   padding: 4px 0;
   min-height: calc(var(--size) * 4 / 3 + 8px);
   flex: 1;
+}
+.lp .lane .steps {
+  width: 100%;
+  margin: 0;
+  color: var(--ink);
 }
 .lp .lane .jacket {
   width: var(--size);

@@ -1,0 +1,78 @@
+import { useRef, useState } from "react";
+import { Link } from "react-router";
+import { ROOT } from "../../core/language.ts";
+import { labels as t, sharing as s } from "../texts/custom-lists";
+import { post } from "./ask";
+import { flush, read } from "./sync";
+import type { StudioState } from "./studio";
+
+export function Sharing({ state }: { state: StudioState }) {
+  const { shelf, book } = state;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [status, set] = useState<"busy" | "failed" | "copied" | null>(null);
+  const account = shelf.owner,
+    key = book.key;
+  const row = shelf.rows.find((r) => r.key === key);
+  const token = row?.link;
+  const url = token ? location.origin + ROOT + "/shared-list/" + token : "";
+  async function change() {
+    if (!account) return;
+    set("busy");
+    try {
+      if (!token && !(await flush())) return set("failed");
+      const current = read(account).rows.find((r) => r.key === key);
+      if (!current || (!token && (current.pending || current.revision !== (row?.revision ?? 0) + (row?.pending ? 1 : 0)))) return set("failed");
+      const result = await post({ action: token ? "revoke" : "publish", account, key, revision: current.revision, token });
+      const ok = await flush();
+      set(ok && result.ok ? null : "failed");
+    } catch {
+      set("failed");
+    }
+  }
+  return (
+    <>
+      <button
+        onClick={() => {
+          set(null);
+          dialog.current?.showModal();
+        }}
+      >
+        {token ? s.live : s.share}
+      </button>
+      <dialog ref={dialog} aria-label={s.share}>
+        <h2>{s.share}</h2>
+        {row?.blocked ? (
+          <p>{s.blocked}</p>
+        ) : (
+          <>
+            <p>{s.warning}</p>
+            {token && (
+              <>
+                <input aria-label={s.live} value={url} readOnly onFocus={(e) => e.target.select()} />
+                <button
+                  onClick={() =>
+                    navigator.clipboard
+                      ?.writeText(url)
+                      .then(() => set("copied"))
+                      .catch(() => dialog.current?.querySelector("input")?.select())
+                  }
+                >
+                  {status === "copied" ? s.copied : s.copy}
+                </button>
+              </>
+            )}
+            {account ? (
+              <button disabled={status === "busy"} onClick={change}>
+                {token ? s.stop : s.start}
+              </button>
+            ) : (
+              <Link to="/sign-in">{s.login}</Link>
+            )}
+            {status === "failed" && <p role="alert">{s.failed}</p>}
+          </>
+        )}
+        <button onClick={() => dialog.current?.close()}>{t.close}</button>
+      </dialog>
+    </>
+  );
+}

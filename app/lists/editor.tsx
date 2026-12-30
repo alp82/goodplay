@@ -62,7 +62,7 @@ export function Editor({ state }: { state: StudioState }) {
           })}
         </div>
       )}
-      <small>{!state.shelf.owner?t.local:state.shelf.rows.some(r=>r.pending)?t.waiting:t.saved}</small>
+      <small>{!state.shelf.owner ? t.local : state.shelf.rows.some((r) => r.pending) ? t.waiting : t.saved}</small>
       <Rows state={state} />
     </aside>
   );
@@ -104,7 +104,7 @@ function Rows({ state }: { state: StudioState }) {
                   }
                 }}
                 onPointerUp={() => {
-                  move(i, over);
+                  if (over >= 0) move(i, over);
                   hover(-1);
                 }}
                 onPointerCancel={() => hover(-1)}
@@ -130,8 +130,8 @@ function Rows({ state }: { state: StudioState }) {
               </div>
               <select aria-label={t.group + " " + g.name} value={g.tier} onChange={(e) => patch(g.id, { tier: +e.target.value })}>
                 <option value={-1}>{t.unsorted}</option>
-                {book.groups.map((v, j) => (
-                  <option key={j} value={j}>
+                {book.groups.map((v, index) => (
+                  <option key={index} value={index}>
                     {v.name}
                   </option>
                 ))}

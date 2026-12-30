@@ -17,7 +17,7 @@ async function put(tx: Transaction, owner: string, edit: Edit, clock: number) {
     const [size] = await tx<
       [{ bytes: number }]
     >`select coalesce(sum(pg_column_size(book)),0)::int as bytes from account_collections where account_id=${owner} and list_id<>${key}`;
-    if (size.bytes > 8_000_000) return null;
+    if (size.bytes + Buffer.byteLength(JSON.stringify(book)) > 8_000_000) return null;
   }
   if (!current) {
     if (!book) return true;
@@ -42,6 +42,12 @@ export function exchange(sql: Database, owner: string, q: Exchange): Promise<Res
     floor(extract(epoch from changed_at)*1000)::float8 as changed from account_collections
     where account_id=${owner} and (revision is distinct from (${tx.json(q.known)}::jsonb->>list_id::text)::int or list_id=${q.edit?.key ?? null})
     order by changed_at desc`;
-    return { accepted, rows, now: Date.now() };
+    // A device can return after the 90-day deletion marker has expired.
+    const [{ gone }] = await tx<[{ gone: Record<string, number> }]>`
+      select coalesce(jsonb_object_agg(k.key,k.value),'{}') as gone
+      from jsonb_each(${tx.json(q.known)}::jsonb) k
+      where k.value::int > 0 and not exists
+        (select from account_collections where account_id=${owner} and list_id=k.key::uuid)`;
+    return { accepted, rows, gone, now: Date.now() };
   });
 }

@@ -1,7 +1,9 @@
+import { publicList, networkOf } from "../../core/accounts/index.ts";
+import { sql } from "../database.server.ts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { type ChildProcess, fork } from "node:child_process";
-import { networkOf } from "../../core/accounts/index.ts";
+
 import { inCommon } from "../../core/in-common.ts";
 import { withoutRoot } from "../../core/language.ts";
 import { NETWORK_HEADER } from "../account/network.ts";
@@ -68,15 +70,20 @@ export async function pictureFor(request: Request) {
   const address = readAddress(withoutRoot(url.pathname));
   if (!address || url.search || !["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 404 });
   const network = networkOf(request.headers.get(NETWORK_HEADER));
-  const stale = address.page.kind !== "game" && version(address.key, null, Date.now(), listRevision()) !== address.stamp;
+  // Check visibility even on a hit. Private text must never reach the disk cache.
+  const list = address.page.kind === "list" ? await publicList(sql,address.page.token) : null;
+  if (address.page.kind === "list" && (!list || version(address.key,null,Date.now(),String(list.revision)) !== address.stamp)) {
+    return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
+  }
+  const stale = !list && address.page.kind !== "game" && version(address.key, null, Date.now(), listRevision()) !== address.stamp;
   const result = stale ? null : await line.get(url.pathname, network, async (signal) => {
-    const prepared = await prepare(address, signal);
+    const prepared = await prepare(address, signal, list?.book);
     if (!prepared) return null;
     const bytes = await draw(prepared.subject, signal);
-    return bytes && bytes.length < 300_000 ? { bytes, complete: prepared.complete } : null;
+    return bytes && bytes.length < 300_000 ? { bytes, complete: !list && prepared.complete } : null;
   });
   return new Response(request.method === "HEAD" ? null : result ? new Uint8Array(result.bytes) : fallback, { headers: {
     "Content-Type": result ? "image/jpeg" : "image/png",
-    "Cache-Control": result?.complete ? "public, max-age=86400" : "public, max-age=10",
+    "Cache-Control": list ? "no-store" : result?.complete ? "public, max-age=86400" : "public, max-age=10",
   } });
 }

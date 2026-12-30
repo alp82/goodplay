@@ -1,7 +1,7 @@
-import { ROOT } from "../../core/language.ts";
+import { post } from "./ask";
 import { rebase, type Edit, type Saved, type Result } from "../../core/collection-sync.ts";
 import type { Book } from "../../core/lists.ts";
-import { catalog, catalogKey } from "../taste/catalog.ts";
+import { catalogKey } from "../taste/catalog.ts";
 import { ownList } from "../taste/store.ts";
 import type { Link } from "../taste/storage.ts";
 
@@ -50,9 +50,15 @@ export function revise(data: Shelf, before: Book[], after: Book[]) {
   return { ...data, rows: [...all.values()] };
 }
 
+function expired(rows: Map<string, Local>, sent: Local | undefined, result: Result) {
+  if (sent && !result.rows.some((r) => r.key === sent.key) && rows.get(sent.key)?.pending?.stamp === sent.pending?.stamp) rows.delete(sent.key);
+  for (const [key, revision] of Object.entries(result.gone)) {
+    if (rows.get(key)?.revision === revision) rows.delete(key);
+  }
+}
 function receive(data: Shelf, sent: Local | undefined, result: Result) {
   const rows = new Map(data.rows.map((row) => [row.key, row]));
-  if (sent && !result.accepted && !result.rows.some((r) => r.key === sent.key)) rows.delete(sent.key);
+  expired(rows, sent, result);
   for (const saved of result.rows) {
     const local = rows.get(saved.key);
     if (local && local.revision >= saved.revision) continue;
@@ -68,20 +74,12 @@ function receive(data: Shelf, sent: Local | undefined, result: Result) {
   }
   return { ...data, rows: [...rows.values()] };
 }
-export async function post(body: unknown) {
-  return fetch(ROOT + "/account/collections", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goodplay-catalog": catalog },
-    cache: "no-store",
-    body: JSON.stringify(body),
-  });
-}
 async function send(link: Extract<Link, { is: "in" }>) {
   const account = link.account;
   while (ownList.current(link)) {
     const snapshot = read(account);
     const sent = snapshot.rows.find((row) => row.pending);
-    const edit: Edit | undefined = sent && { key: sent.key, revision: sent.revision, changed: sent.pending!.at, book: sent.book };
+    const edit: Edit | undefined = sent?.pending && { key: sent.key, revision: sent.revision, changed: sent.pending.at, book: sent.book };
     const known = Object.fromEntries(snapshot.rows.map((row) => [row.key, row.revision]));
     const response = await post({ account, edit, now: Date.now(), known });
     if (!response.ok) return false;
@@ -90,7 +88,7 @@ async function send(link: Extract<Link, { is: "in" }>) {
       if (!ownList.current(link)) return false;
       const current = read(account);
       const next = receive(current, sent, result);
-      if (sent || result.rows.length) store(next);
+      if (sent || result.rows.length || Object.keys(result.gone).length || !localStorage.getItem(storageKey)) store(next);
       return next.rows.some((r) => r.pending);
     });
     if (!again) return true;

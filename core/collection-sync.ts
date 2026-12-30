@@ -24,6 +24,7 @@ export interface Exchange {
 export interface Result {
   accepted: boolean;
   rows: Saved[];
+  gone: Record<string, number>;
   now: number;
 }
 export const isKey = (s: unknown): s is string => typeof s === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(s);
@@ -96,8 +97,10 @@ export function rebase(base: Book | null, mine: Book | null, theirs: Book | null
     const was = before.get(id),
       a = local.get(id),
       b = remote.get(id);
-    if (!was) items.push((later ? (a ?? b) : (b ?? a))!);
-    else if (a && b) items.push({ id, tier: take(was.tier, a.tier, b.tier), note: take(was.note, a.note, b.note) });
+    if (!was) {
+      const added = later ? (a ?? b) : (b ?? a);
+      if (added) items.push(added);
+    } else if (a && b) items.push({ id, tier: take(was.tier, a.tier, b.tier), note: take(was.note, a.note, b.note) });
   }
   const groups = base.groups.map(({ name, colour }, i) => ({
     name: take(name, mine.groups[i]!.name, theirs.groups[i]!.name),

@@ -8,9 +8,11 @@ import * as say from "../texts/pages.ts";
 import { ROOT, withoutRoot } from "../../core/language.ts";
 
 type Game = { id: number; name: string; coverImageId: string | null; erotic: boolean };
+export const sharedRevision = createContext<string | null>(null);
 export const sharedGame = createContext<Game | null>(null);
 
 export type Page =
+  | { kind: "list"; token: string }
   | { kind: "game"; id: number }
   | { kind: "all" | "you" }
   | { kind: "top"; words: Word[]; year?: number }
@@ -27,6 +29,12 @@ export function version(key: string, game?: Game | null, now = Date.now(), revis
   return createHash("sha256").update(JSON.stringify([DESIGN, key, Math.floor(now / DAY), identity ?? null, revision])).digest("hex").slice(0, 16);
 }
 
+function readYear(s: string): Page | null {
+  return /^\d{4}$/.test(s) && +s >= 1950 && +s <= 2100 ? { kind: "top", words: [], year: +s } : null;
+}
+function readListAddress(token: string): Page | null {
+  return /^[a-f0-9]{48}$/.test(token) ? { kind: "list", token } : null;
+}
 export function readKey(key: string): Page | null {
   if (key === "all" || key === "you") return { kind: key };
   if (key === "top") return { kind: key, words: [] };
@@ -38,8 +46,9 @@ export function readKey(key: string): Page | null {
     return { kind, words };
   }
   if (second !== undefined) return null;
-  if (kind === "game" && /^[1-9]\d{0,8}$/.test(first)) return { kind, id: Number(first) };
-  if (kind === "year" && /^\d{4}$/.test(first) && +first >= 1950 && +first <= 2100) return { kind: "top", words: [], year: +first };
+  if (kind === "list") return readListAddress(first);
+  if (kind === "game") return /^[1-9]\d{0,8}$/.test(first) ? { kind, id: Number(first) } : null;
+  if (kind === "year") return readYear(first);
   const land = kind === "group" && (landOnceCalled(first));
   if (land) return { kind: "group", land };
   const word = kind === "top" && wordCalled(first);
@@ -49,6 +58,7 @@ export function readKey(key: string): Page | null {
 function keyOf({ pathname, searchParams }: URL, game: Game | null): string {
   if (game) return `game/${game.id}`;
   const path = withoutRoot(pathname).toLowerCase().replace(/\/+$/, "");
+  if (path.startsWith("/shared-list/")) return path.slice(8);
   if (path === "/games") return "all";
   if (path === "/for-you") return "you";
   if (path === "/top-games") {
@@ -69,6 +79,7 @@ function keyOf({ pathname, searchParams }: URL, game: Game | null): string {
 
 function label(page: Page, game: Game | null) {
   switch (page.kind) {
+    case "list": return "GoodPlay";
     case "game": return game?.erotic ? say.veiledGame : game?.name;
     case "all": return say.pictureNames.all;
     case "you": return say.pictureNames.you;

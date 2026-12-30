@@ -23,6 +23,11 @@ const LIMITS = {
   "ways from": [60, 15 * MINUTE],
   /** Changes to one account's list, and looks at it. Every open page asks now and then. */
   "list of": [600, 5 * MINUTE],
+  "published by": [30, HOUR],
+  "published from": [100, HOUR],
+  "reported from": [5, HOUR],
+  "reports of all": [100, HOUR],
+  "reported list": [1, HOUR],
   "collections from": [1800, 5 * MINUTE],
   "apps from": [600, HOUR],
   "apps of all": [30_000, HOUR],

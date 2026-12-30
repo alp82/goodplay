@@ -158,6 +158,7 @@ const picturesFrom = (folder: string): RequestHandler => express.static(folder, 
 /** Below these stands which words somebody has opened. */
 const WITH_WORDS = /^\/+((?:de\/+)?(?:feel|planet\/+words))(?![\w-])/i;
 const withoutWords = (path: string) => {
+  if (/^\/+(?:de\/+)?(shared-list|share\/+list)(?:\/|$)/i.test(path)) return "/shared-list";
   const found = WITH_WORDS.exec(path)?.[1];
   return found ? `/${found.toLowerCase().replace(/\/+/g, "/")}` : path.slice(0, LONGEST_PATH);
 };

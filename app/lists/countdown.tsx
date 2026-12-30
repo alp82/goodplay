@@ -58,4 +58,3 @@ export function Countdown({ games, picture }: Props) {
     </div>
   );
 }
-

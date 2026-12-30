@@ -38,32 +38,27 @@ function useCards(book: Book, pending: number | undefined) {
 function useBooks({ own, want }: Source) {
   const nav = useNavigate(),
     location = useLocation();
-  const [start] = useState(() => location.state as { add?: number; source?: string } | null);
+  const [start] = useState(() => location.state as { add?: number; source?: string; copy?: Book } | null);
   const [pending, setPending] = useState(start?.add);
   const { books, write, failure, shelf } = useLibrary();
   const [draft, setDraft] = useState(() => make("", []));
   const [active, select] = useState(() => (start?.source ? draft.key : (books[0]?.key ?? draft.key)));
   const book = books.find((b) => b.key === active) ?? books[0] ?? draft;
-  const [created, begin] = useState(false);
+  const created = useRef(false);
   useEffect(() => {
-    if (start?.source && !created) {
+    if (start?.source && !created.current) {
       const mine = start.source === "own";
-      const seeded = { ...make(mine ? t.own : t.want, mine ? own : want), key: draft.key };
+      const seeded = { ...(start.copy ?? make(mine ? t.own : t.want, mine ? own : want)), key: draft.key };
       write([...books, seeded]);
-      begin(true);
+      created.current = true;
     }
-  }, [start, created, own, want, draft, books, write]);
+  }, [start, own, want, draft, books, write]);
   useEffect(() => {
     if (location.state) nav(location.pathname + location.search, { replace: true, state: null });
   }, [location, nav]);
   return { book, books, active, write, select, setDraft, start, pending, setPending, failure, shelf };
 }
-export function useStudio(source: Source) {
-  const { own, want } = source;
-  const { book, books, active, write, select, setDraft, start, pending, setPending, failure, shelf } = useBooks(source);
-  const [editing, edit] = useState(!!start?.source || !books.length);
-  const [plain, read] = useState(false),
-    [picture, show] = useState(false);
+function useHistory({ book, books, write, select, setDraft }: ReturnType<typeof useBooks>, edit: (on: boolean) => void) {
   type Removed = { key: string; item: Entry; at: number } | { book: Book; at: number };
   const [history, record] = useState<Removed[]>([]);
   function remember(v: Removed) {
@@ -100,10 +95,13 @@ export function useStudio(source: Source) {
     setDraft(make("", []));
     edit(!rest.length);
   }
+
+  return { undo: history.length ? undo : null, remember, discard };
+}
+function useFind() {
   const [query, search] = useState("");
   const [term, ask] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  const { cards, error, problem } = useCards(book, pending);
   useEffect(() => {
     const timer = setTimeout(() => ask(query.trim()), 140);
     return () => clearTimeout(timer);
@@ -111,6 +109,18 @@ export function useStudio(source: Source) {
   const answer = useAnswer("named", term.length >= 2 ? EMPTY_FORM : null, { text: term });
   const hits = answer.data?.text === query.trim() ? answer.data.games : [];
 
+  return { input, search, term, query, answer, hits };
+}
+export function useStudio(source: Source) {
+  const library = useBooks(source);
+  const { book, books, active, write, select, start, pending, setPending, failure, shelf } = library;
+  const [editing, edit] = useState(!!start?.source || !books.length);
+  const [plain, read] = useState(false),
+    [picture, show] = useState(false);
+  const history = useHistory(library, edit);
+  const find = useFind();
+  const { input, search } = find;
+  const { cards, error, problem } = useCards(book, pending);
   function change(update: Partial<Book>) {
     const next = { ...book, ...update };
     select(next.key);
@@ -152,14 +162,8 @@ export function useStudio(source: Source) {
   }
 
   return {
-    own,
-    want,
-    input,
-    term,
-    query,
-    search,
-    answer,
-    hits,
+    ...source,
+    ...find,
     open,
     add,
     move,
@@ -171,9 +175,7 @@ export function useStudio(source: Source) {
     change,
     patch,
     games,
-    undo: history.length ? undo : null,
-    remember,
-    discard,
+    ...history,
     pending,
     setPending,
     editing,

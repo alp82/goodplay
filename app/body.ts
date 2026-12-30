@@ -7,6 +7,7 @@ export const FORM_BYTES = 16_384;
 export const JSON_BYTES = {
   "taste/:what": 400_000,
   "account/list": 200_000,
+  "report-list": 256,
   "account/collections": 1_000_000,
   "account/leave": 1_000,
   mcp: 65_536,

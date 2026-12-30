@@ -61,3 +61,9 @@ export function own(headers = new Headers()): Headers {
   headers.set("cache-control", "no-store");
   return headers;
 }
+
+/** The address is validated by the report route. No user text enters a letter. */
+export function reportList(to: string, origin: string, token: string) {
+  const url = origin + "/shared-list/" + token;
+  kept.goodplayAccounts?.post?.add(async () => ({ to, subject: "GoodPlay · List report / Listenmeldung", text: url, html: url }));
+}

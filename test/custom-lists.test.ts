@@ -63,3 +63,92 @@ test("two devices, account isolation, backup, removal and deletion", async () =>
     await rm(dir, { recursive: true });
   }
 }, 60000);
+
+import { publicList, publish, revoke, takeDown } from "../core/accounts/shared-lists.ts";
+test("sharing only exposes the book. Old, withdrawn, blocked and deleted links stop resolving", async () => {
+  const owner = "share";
+  await sql`insert into accounts(id,email,email_verified) values(${owner},'share@example.com',true)`;
+  const [{ id }] = await sql<[{ id: number }]>`select id from games limit 1`;
+  const book = make("</title><script>x</script>", [id]);
+  book.items[0]!.note = "https://example.com <b>Hello</b>";
+  const q = { account: owner, now: Date.now(), known: {} };
+  const edit = { key: book.key, revision: 0, book, changed: q.now };
+  const mine = async () => (await exchange(sql, owner, q))!.rows.find((r) => r.key === book.key)!;
+  await exchange(sql, owner, { ...q, edit });
+  expect(await publish(sql, "two", book.key, 1)).toBe(false);
+  expect(await publicList(sql, book.key)).toBeNull();
+  expect(await publish(sql, owner, book.key, 1)).toBe(true);
+  const token = (await mine()).link!;
+  expect(token).toMatch(/^[a-f0-9]{48}$/);
+  expect(await publicList(sql, "e".repeat(48))).toBeNull();
+  const shown = await publicList(sql, token);
+  expect(shown?.book).toEqual({ ...book, key: undefined });
+  expect(shown?.book).not.toHaveProperty("key");
+  expect(await revoke(sql, "two", book.key, token)).toBe(false);
+  expect(await revoke(sql, owner, book.key, token)).toBe(true);
+  expect(await publicList(sql, token)).toBeNull();
+  expect(await publish(sql, owner, book.key, 1)).toBe(false);
+  expect(await publish(sql, owner, book.key, 3)).toBe(true);
+  const next = (await mine()).link!;
+  expect(next).not.toBe(token);
+  expect(await takeDown(sql, next)).toBe(true);
+  expect(await publicList(sql, next)).toBeNull();
+  expect(await publish(sql, owner, book.key, 5)).toBe(false);
+  const other = make("Other", [id]);
+  await exchange(sql, owner, { ...q, edit: { ...edit, book: other, key: other.key } });
+  await publish(sql, owner, other.key, 1);
+  const last = (await exchange(sql, owner, q))!.rows.find((r) => r.key === other.key)!.link!;
+  expect(await publicList(sql, last)).toBeTruthy();
+  await sql`delete from accounts where id=${owner}`;
+  expect(await publicList(sql, last)).toBeNull();
+});
+
+import { keepIn } from "../app/taste/storage.ts";
+import { EMPTY_FORM } from "../core/taste/verdicts.ts";
+import { NO_CHANGES } from "../core/taste/changes.ts";
+
+test("an ended visit keeps only unsent work for its owner, and leaving clears it", () => {
+  const data = new Map<string, string>();
+  const store = {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+    removeItem: (key: string) => data.delete(key),
+  };
+  const link = { account: "one", is: "in" as const, revision: 0, waiting: NO_CHANGES, states: null };
+  const form = EMPTY_FORM;
+  const key = "goodplay.collections";
+  data.set(key, JSON.stringify({ owner: null, rows: [{ key: "one", pending: true }, { key: "two" }] }));
+  keepIn(store, { form, link });
+  expect(JSON.parse(data.get(key)!).owner).toBe("one");
+  keepIn(store, { form, link: { ...link, is: "ended" } });
+  expect(data.has(key)).toBe(false);
+  data.set(key, JSON.stringify({ owner: null, rows: [{ key: "guest", pending: true }] }));
+  keepIn(store, { form, link });
+  expect(JSON.parse(data.get(key)!).rows.map((r: { key: string }) => r.key)).toEqual(["one", "guest"]);
+  keepIn(store, { form, link: null });
+  expect(data.has(key)).toBe(false);
+  expect(data.has(key + ".waiting")).toBe(false);
+});
+
+import { syncList } from "../core/accounts/list.ts";
+
+test("taking everything back withdraws the link, even when an older device comes back", async () => {
+  const owner = "forget";
+  await sql`insert into accounts(id,email,email_verified) values(${owner},'forget@example.com',true)`;
+  const [{ id }] = await sql<[{ id: number }]>`select id from games limit 1`;
+  const book = make("Weekend", [id]);
+  const now = Date.now();
+  const edit = { key: book.key, revision: 0, changed: now - 1000, book };
+  const q = { account: owner, now, known: {} };
+  await exchange(sql, owner, { ...q, edit });
+  await publish(sql, owner, book.key, 1);
+  const link = (await exchange(sql, owner, q))!.rows[0]!.link!;
+  expect(await publicList(sql, link)).not.toBeNull();
+  await syncList(sql, owner, { account: owner, now, since: 0, changes: { ...NO_CHANGES, forget: { changed: now, base: 0 } } });
+  expect(await publicList(sql, link)).toBeNull();
+  expect((await exchange(sql, owner, { ...q, edit: { ...edit, revision: 2 } }))!.accepted).toBe(false);
+  const stale = (await exchange(sql, owner, q))!.rows[0]!;
+  expect(stale.book).toBeNull();
+  await sql`delete from account_collections where account_id=${owner}`;
+  expect((await exchange(sql, owner, { ...q, known: { [book.key]: stale.revision } }))!.gone[book.key]).toBe(stale.revision);
+});

@@ -114,7 +114,6 @@
   border-radius: 30px;
 }
 
-
 .lp .undo {
   bottom: 76px;
 }
@@ -354,4 +353,51 @@
 .lp .print .plain li {
   content-visibility: auto;
   contain-intrinsic-size: auto 50px;
+}
+.lp .visitor .print .letter:disabled {
+  opacity: 1;
+}
+.lp .visitor > button {
+  margin: 36px auto 0;
+  display: block;
+  color: var(--ink-2);
+  background: none;
+  font-size: 14px;
+}
+.lp .tools a {
+  padding: 10px 16px;
+  border-radius: 22px;
+  background: var(--raise);
+  color: var(--ink);
+}
+.lp dialog input {
+  width: 100%;
+  background: var(--night);
+}
+.lp :is(h1, li, .lp-caption, .letter) {
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+.lp .visitor .tools span {
+  flex: 1;
+}
+.lp #list-actions {
+  margin: auto;
+  color: var(--ink);
+  background: var(--raise);
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 20px;
+}
+.lp #list-actions::backdrop {
+  background: #100a17c9;
+}
+.lp #list-actions button {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+}
+.lp .tools button.primary:hover {
+  background: #ffd3e7;
+  color: var(--night);
 }

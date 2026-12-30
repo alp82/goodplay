@@ -1,11 +1,14 @@
+import { readFileSync } from "node:fs";
+import { takeDown, BASE_PATH, readAccountSettings } from "../core/accounts/index.ts";
 import { dirname } from "node:path";
 import { backupName, dropOldBackups, KEEP_BACKUPS, restoreAccounts, writeAccounts } from "../core/accounts/backup.ts";
-import { BASE_PATH, readAccountSettings } from "../core/accounts/index.ts";
+
 import { OUTSIDE_WAYS } from "../core/accounts/ways.ts";
 import { readFlags, run } from "./run.ts";
 
 const usage = `npm run accounts -- <what>
 
+  unshare              Take down one shared list. Read its URL from standard input.
   status               Which ways to sign in are set up, and what is missing for the others
   backup [file.gz]     Everybody with an account in one compressed file. Only you can read it.
                        Ours that are older than ${KEEP_BACKUPS} days are thrown away then.
@@ -16,6 +19,13 @@ readFlags([]);
 const [what = "", file] = process.argv.slice(2);
 
 if (what === "status") status();
+else if (what === "unshare") {
+  const token = readFileSync(0, "utf8").trim().split("/").at(-1) ?? "";
+  await run(async ({ sql, log }) => {
+    if (!(await takeDown(sql, token))) throw new Error("No active link found.");
+    log("This list can no longer be shared.");
+  });
+}
 else if (what === "backup") {
   await run(async ({ sql, log }) => {
     const path = file ?? `backups/${backupName()}`;

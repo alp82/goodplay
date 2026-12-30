@@ -1,3 +1,4 @@
+import { Sharing } from "../lists/sharing";
 import { PageHead } from "../components/page-head";
 import { useTaste, ownerOf, useIsHere } from "../taste/store";
 import { catalogKey } from "../taste/catalog";
@@ -62,8 +63,27 @@ function Controls({ state }: { state: StudioState }) {
             </select>
           )}
           <button onClick={() => open(books.length, make("", []))}>＋ {t.new}</button>
-          {editing && books.length > 0 && <button onClick={() => download(books)}>{t.exportLists}</button>}
-          {editing && books.includes(book) && <button onClick={discard}>{t.discard}</button>}
+          {editing && books.length > 0 && (
+            <>
+              <button aria-label={t.manage} popoverTarget="list-actions">
+                •••
+              </button>
+              <div popover="auto" id="list-actions">
+                <button onClick={() => download(books)}>{t.exportLists}</button>
+                {books.includes(book) && (
+                  <button
+                    onClick={(event) => {
+                      event.currentTarget.parentElement?.hidePopover();
+                      discard();
+                    }}
+                  >
+                    {t.discard}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+          {count > 0 && <Sharing key={book.key} state={state} />}
           <span />
           <select aria-label={t.design} value={book.design} onChange={(e) => state.choose(+e.target.value)}>
             {t.names.map((name, i) => (

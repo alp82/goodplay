@@ -21,6 +21,10 @@ export const sections: (owner: Said) => Section[] = both(({ mailedBy }: Said): S
     "This browser remembers your last sign-in method, whether we offered you an account, and your best round of “Which game is it?”. The tab keeps your rounds and scroll position until closed. A cookie keeps app connection requests for 30 minutes. Another one keeps the language that you choose at the top of a page for a year. Until then pages open in the language that your browser asks for.",
     "Your computer choice stays in your browser until you press “Forget computer” or clear its data. To estimate which games will run, our server gets three numbers for your graphics card, processor and memory. It forgets them with the answer.",
   ] },
+  { title: "Your custom lists", text: [
+    "This browser stores your list titles, designs, tiers, games in order and notes. When you sign in, we also save them in your account to keep your devices in sync. You can export your lists, delete a list or delete your account.",
+    "Lists start private. Anyone with a link you turn on can see that list and its notes, including later changes, without your account details. Leave personal information out. A report sends the link to GoodPlay. Turning the link off or deleting the list or account stops access here. Copies and pictures saved by others may remain.",
+  ] },
   { title: "From Steam", text: [
     "Each press of “Connect Steam” reads your visible games and hours once. We discard Steam’s reply. For played games we match, we save the game, hours and import date in this browser and, if signed in, your account. Connected apps can’t see this import.",
     "In “Your games”, open the menu beside the import date and choose “Remove Steam games”. This clears the import from this browser and, if signed in, your account. Disconnecting Steam also clears the import. Your ratings stay. Signing out clears this browser’s copy. Other browsers update on your next visit there.",
@@ -47,6 +51,10 @@ export const sections: (owner: Said) => Section[] = both(({ mailedBy }: Said): S
     "Deine Meinungen und Spielstände bleiben in diesem Browser, bis du sie zurücknimmst oder seine Daten löschst. Damit verschwinden auch alte Listen des Katalogs. Unser Server schlägt dir Spiele zu deiner Liste vor und vergisst sie mit der Antwort.",
     "Dieser Browser merkt sich, wie du dich zuletzt angemeldet hast, ob wir dir ein Konto angeboten haben, und deine beste Runde von „Welches Spiel ist das?“. Der Tab behält deine Runden und wie weit du gescrollt hast, bis du ihn schließt. Ein Cookie behält Anfragen von Apps 30 Minuten lang. Ein weiteres behält ein Jahr lang die Sprache, die du oben auf einer Seite wählst. Bis dahin öffnen sich die Seiten in der Sprache, die dein Browser verlangt.",
     "Die Wahl deines Computers bleibt in deinem Browser, bis du „Computer vergessen“ drückst oder seine Daten löschst. Um zu schätzen, welche Spiele laufen, bekommt unser Server drei Zahlen zu Grafikkarte, Prozessor und Arbeitsspeicher. Er vergisst sie mit der Antwort.",
+  ] },
+  { title: "Deine eigenen Listen", text: [
+    "Dieser Browser speichert Titel, Ansicht, Stufen, die Reihenfolge deiner Spiele und Notizen. Wenn du dich anmeldest, speichern wir sie auch in deinem Konto und gleichen sie zwischen deinen Geräten ab. Du kannst deine Listen exportieren, einzelne Listen oder dein Konto löschen.",
+    "Listen sind zunächst privat. Wer einen freigegebenen Link hat, sieht diese Liste samt Notizen und späteren Änderungen. Deine Kontodaten bleiben privat. Schreib keine persönlichen Angaben hinein. Eine Meldung schickt den Link an GoodPlay. Sobald du den Link abschaltest, die Liste oder dein Konto löschst, endet der Zugriff hier. Andere können Kopien oder Bilder behalten.",
   ] },
   { title: "Von Steam", text: [
     "Mit jedem Druck auf „Steam verbinden“ lesen wir einmal deine sichtbaren Spiele und Stunden. Die Antwort von Steam verwerfen wir. Zu gespielten Spielen, die wir kennen, speichern wir das Spiel, die Stunden und das Datum in diesem Browser und, wenn du angemeldet bist, in deinem Konto. Verbundene Apps sehen davon nichts.",
