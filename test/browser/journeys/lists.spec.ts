@@ -247,9 +247,12 @@ journey("tiers, rank changes, previewing a drag and returning from a picture", [
   await page.keyboard.press("Escape");
   await page.mouse.up();
   await expect(rows.last().locator("strong")).toHaveText(original);
+  // Hovering a moving grip makes Playwright scroll it into view mid-animation.
+  await still(page);
   await grip.hover();
+  const destination = (await rows.first().boundingBox())!;
   await page.mouse.down();
-  await page.mouse.move(first.x + 10, first.y + 28, { steps: 5 });
+  await page.mouse.move(destination.x + 10, destination.y + 28, { steps: 5 });
   await page.mouse.up();
   await expect(rows.first().locator("strong")).toHaveText(original);
   await rows.first().locator(".grip").press("ArrowDown");
