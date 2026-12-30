@@ -2,7 +2,7 @@ import { takeTrip } from "./after-login";
 import type { Spot } from "./poster";
 import { fullLink } from "./sync";
 import { identified, MAX_TIERS, type Tier } from "../../core/lists.ts";
-import { useEffect, useState, useRef } from "react";
+import { startTransition, useEffect, useState, useRef } from "react";
 import { useLibrary } from "./library";
 import { useLocation, useNavigate } from "react-router";
 import { EMPTY_FORM } from "../../core/taste/verdicts.ts";
@@ -24,12 +24,15 @@ function useCards(book: Book) {
     askOnce("cards", EMPTY_FORM, { games }, stop.signal).then(
       (result) => {
         if (stop.signal.aborted) return;
-        setCards((old) => {
-          const next = new Map(old);
-          for (const id of games) next.set(id, { id, name: "#" + id, slug: "", coverImageId: null, releaseYear: null });
-          for (const g of result) next.set(g.id, g);
-          return next;
-        });
+        // An answer can arrive while a key press is on its way to the page. Drawn at once, it would put the old text back.
+        startTransition(() =>
+          setCards((old) => {
+            const next = new Map(old);
+            for (const id of games) next.set(id, { id, name: "#" + id, slug: "", coverImageId: null, releaseYear: null });
+            for (const g of result) next.set(g.id, g);
+            return next;
+          }),
+        );
       },
       () => {
         if (!stop.signal.aborted) problem(true);

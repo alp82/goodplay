@@ -472,3 +472,30 @@ test.describe("opening lists on a phone", () => {
     await expect(page.locator(".formats button")).toHaveCount(4);
   });
 });
+
+journey("a note stays when the game's name arrives during the key press", ["lists"], async ({ page }) => {
+  // It comes between the browser's change of the field and the page's own look at it.
+  await page.addInitScript(() => {
+    const ask = window.fetch;
+    let arrives = () => {};
+    window.fetch = async (...asked) => {
+      const answer = await ask(...asked);
+      if (!String(asked[0]).includes("/taste/cards")) return answer;
+      const text = await answer.text();
+      await new Promise<void>((done) => {
+        arrives = done;
+        document.documentElement.dataset.held = "";
+      });
+      return Object.assign(new Response(text, answer), { json: async () => JSON.parse(text) });
+    };
+    addEventListener("input", ({ target }) => target instanceof Element && target.matches(".rows input") && arrives(), true);
+  });
+  await open(page, "/lists");
+  await page.locator(".lp input[type=search]").fill("keep");
+  await page.locator(".hits button").first().click();
+  await expect(page.locator("html[data-held]")).toBeAttached();
+  const note = page.locator(".rows input[placeholder]");
+  await note.fill("On the phone");
+  await expect(page.locator(".rows strong")).toContainText("Ashfall");
+  await expect(note).toHaveValue("On the phone");
+});
