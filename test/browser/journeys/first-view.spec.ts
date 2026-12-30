@@ -211,7 +211,7 @@ test.describe("on a phone", () => {
 
   for (const [address, search, places] of [["/top-games", /^Search/, ["By feel", "All games", "Top games", "For you"]], ["/de/top-games", /^Suchen/, ["Nach Gefühl", "Alle Spiele", "Top-Spiele", "Für dich"]]] as const) journey(`the menu at ${address} is one line on every phone, also with large type, and each place in it takes a thumb`, ["charts"], async ({ page }) => {
     await open(page, address);
-    const all = header(page).locator("a:visible, search");
+    const all = header(page).locator("a:visible, search, .door");
     for (const type of ["100%", "130%"]) {
       for (const width of [360, 372, 390, 412]) {
         await page.setViewportSize({ width, height: 800 });

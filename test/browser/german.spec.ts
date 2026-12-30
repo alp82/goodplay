@@ -102,7 +102,7 @@ test("A link that somebody asks for in German comes in a German mail, and leads 
   expect(link).toContain("/de/sign-in/mail#");
   await page.goto(link);
   await expect(page).toHaveURL(/\/de\/games$/);
-  await expect(page.getByRole("link", { name: "Dein Konto" })).toBeVisible();
+  await expect(page.locator(".door")).toHaveAccessibleName("Dein Konto");
 });
 
 test("Whoever says what they loved on one page finds it on the other", { tag: ["@for-you", "@game"] }, async ({ page }) => {

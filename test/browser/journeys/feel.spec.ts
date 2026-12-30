@@ -197,6 +197,8 @@ journey("Atlas keeps a place in each area and one step in the history of the gam
   await open(page, game);
   const dive = page.getByRole("button", { name: "Explore all traits" });
   await dive.focus();
+  // WebKit scrolls to it only with the next frame.
+  await expect(dive).toBeInViewport({ ratio: 1 });
   const top = await page.evaluate(() => scrollY);
   await dive.press("Enter");
   const dialog = page.getByRole("dialog");
