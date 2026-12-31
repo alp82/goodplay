@@ -52,6 +52,7 @@ export function store(data: Shelf) {
 function dirty(row: Local, book: Book | null): Local {
   const { refused, pending, share, ...clean } = row;
   // Keep the destination across edits while signing in, never the consent.
+  if(share && !share.state && !row.revision && book) book={...book,audience:"private"};
   const destination = share && !row.revision ? { share: { ...share, state: "cancelled" as const } } : {};
   const base = pending && pending.base !== "creating" ? pending.base : row.book;
   // Until the next edit, row.book itself is the submitted snapshot. Preserve
@@ -150,7 +151,7 @@ function prepare(link: Visit) {
 async function refusalOf(response: Response): Promise<Refusal> {
   if (response.status === 413) return "size";
   const reason = (await response.json().catch(() => null))?.reason;
-  return reason === "count" || reason === "missing" || reason === "space" ? reason : "invalid";
+  return reason === "limit" || reason === "count" || reason === "missing" || reason === "space" ? reason : "invalid";
 }
 
 async function send(link: Visit) {

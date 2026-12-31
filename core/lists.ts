@@ -15,6 +15,7 @@ export interface Entry {
   tier: number;
 }
 export interface Book {
+  audience?: "public" | "private" | "link";
   key: string;
   title: string;
   items: Entry[];
@@ -33,4 +34,15 @@ export function make(title: string, ids: number[]): Book {
     })),
     items: [...new Set(ids)].map((id) => ({ id, note: "", tier: -1 })),
   };
+}
+
+// A deliberately short filter, also applied to tier names. Keep the draft
+// editable and never substitute or redact what the owner wrote.
+const abusive = /\b(?:nigg(?:er|a)s?|faggots?|kikes?|cunts?|arschloch|hurensohn|fotze|schwuchtel|neger|heil hitler|sieg heil)\b/iu;
+export function filtered(book: Book) {
+  const match = (text: string) => abusive.test(text.normalize("NFKC").replace(/\p{Cf}/gu, ""));
+  return match(book.title) || book.groups.some((g) => match(g.name)) || book.items.some((g) => match(g.note));
+}
+export function readyToShow(book: Book | null): book is Book {
+  return !!book && !!book.title.trim() && book.items.length > 0 && book.items.length <= SHARED_GAMES && !filtered(book);
 }

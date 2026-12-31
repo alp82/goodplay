@@ -44,7 +44,7 @@ export async function writeAccounts(sql: Database, path: string, now = new Date(
             from account_ways w where w.account_id = a.id), '[]') as ways,
           coalesce(l.revision, 0) as revision,
           coalesce((select jsonb_agg(jsonb_build_object('key', c.list_id, 'revision', c.revision, 'changed', c.changed_at, 'blocked', c.blocked,
-            'book', case when c.book is not null then jsonb_set(c.book, '{items}', coalesce((
+            'book', case when c.book is not null then jsonb_set(c.book - 'audience', '{items}', coalesce((
               select jsonb_agg(jsonb_set(i.item, '{id}', to_jsonb(g.igdb_id)) order by i.n)
               from jsonb_array_elements(c.book->'items') with ordinality as i(item,n) join games g on g.id=(i.item->>'id')::int
             ),'[]')) end) order by c.list_id) from account_collections c where c.account_id=a.id),'[]') as collections,

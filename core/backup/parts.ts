@@ -70,6 +70,8 @@ export const CANT_COME_AGAIN = () => [...TABLES.backup, "external_ids"];
 
 /** Where the rows of every table come from after a database was lost. A test compares this with the real tables. */
 export const TABLES = {
+  /** Only exists for live public links. A restore leaves lists private until their owners publish again. */
+  publication: ["account_list_places"],
   /** Only a backup has them. */
   backup: [
     "hidden_videos",

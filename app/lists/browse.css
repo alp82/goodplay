@@ -1,0 +1,120 @@
+.game-about .public-books {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.public-books {
+  padding-block: 24px 42px;
+  scroll-margin: 32px;
+}
+.public-books header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.public-books :is(h1, h2) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.public-books a {
+  color: var(--you);
+  display: inline-block;
+  min-height: 32px;
+  padding-block: 6px;
+}
+.public-books .public-book {
+  color: inherit;
+  text-decoration: none;
+  position: relative;
+  display: grid;
+  align-items: center;
+  padding: 16px 0;
+  border-top: 1px solid var(--edge);
+  grid-template-columns: 16% minmax(0, 1fr) 40%;
+  grid-template-rows: auto auto;
+  column-gap: 0;
+}
+.public-book strong {
+  font-size: clamp(20px, 2vw, 28px);
+  line-height: 1.13;
+  letter-spacing: -0.03em;
+  align-self: end;
+  overflow-wrap: anywhere;
+  padding-right: 15px;
+}
+.public-book small {
+  align-self: start;
+  color: #cdbed6;
+  font-size: 15px;
+  margin-top: 8px;
+}
+.public-book:hover strong,
+.public-book b {
+  color: var(--you);
+}
+.public-book span {
+  grid-row: 1/3;
+  font-weight: 850;
+  font-size: clamp(24px, 3.3vw, 54px);
+  letter-spacing: -0.05em;
+  color: #ffcb8f;
+  overflow-wrap: anywhere;
+  padding-right: 8px;
+}
+.public-book:nth-of-type(3n + 2) span {
+  color: #ff9bd1;
+}
+.public-book:nth-of-type(3n) span {
+  color: #a6e4da;
+}
+.public-book div {
+  grid-column: 3;
+  grid-row: 1/3;
+  display: flex;
+  gap: 1%;
+}
+.public-book img {
+  width: 15.8%;
+  aspect-ratio: 3/4;
+  object-fit: cover;
+  box-shadow: 0 6px 15px #110c1eaa;
+  border-radius: 6%;
+}
+.public-book:not(:has(span)) strong,
+.public-book:not(:has(span)) small {
+  grid-column: 1/3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .public-book img {
+    transition: transform 0.32s ease;
+  }
+  .public-book:is(:hover, :focus-visible) img {
+    transform: translateY(-6%);
+  }
+}
+@media (max-width: 740px) {
+  .public-books .public-book {
+    grid-template-columns: 26% minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+  }
+  .public-book div {
+    grid-column: 1/3;
+    grid-row: 3;
+    margin-top: 14px;
+  }
+  .public-book strong {
+    font-size: 19px;
+    padding: 0;
+  }
+  .public-book small {
+    font-size: 14px;
+  }
+  .public-books header a {
+    min-width: 80px;
+    text-align: right;
+  }
+  .public-books h1 {
+    font-size: 26px;
+  }
+}

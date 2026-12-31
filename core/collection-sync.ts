@@ -22,7 +22,7 @@ export interface Exchange {
   known: Record<string, number>;
   edit?: Edit;
 }
-export type Refusal = "linked" | "missing" | "space" | "count" | "size" | "invalid";
+export type Refusal = "limit" | "linked" | "missing" | "space" | "count" | "size" | "invalid";
 export interface Result {
   more?: boolean;
   refused?: Refusal;
@@ -32,7 +32,8 @@ export interface Result {
   now: number;
 }
 export const isKey = (s: unknown): s is string => typeof s === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(s);
-const text = (s: unknown, max: number): s is string => typeof s === "string" && s.length <= max && !s.includes(String.fromCharCode(0)) && s.isWellFormed();
+const text = (s: unknown, max: number): s is string =>
+  typeof s === "string" && s.length <= max && !s.includes(String.fromCharCode(0)) && s.isWellFormed();
 const number = (n: unknown, max: number, min = 0): n is number => typeof n === "number" && Number.isInteger(n) && n >= min && n <= max;
 
 function readGroups(values: unknown[]) {
@@ -48,6 +49,9 @@ function readGroups(values: unknown[]) {
 
 // Copy only fields belonging to the editor. In particular no account or sharing
 // information from a saved draft may become part of a public document.
+function validAudience(value: unknown) {
+  return value === undefined || value === "private" || value === "public" || value === "link";
+}
 export function readBook(raw: unknown): Book | null {
   if (
     !isRecord(raw) ||
@@ -69,7 +73,9 @@ export function readBook(raw: unknown): Book | null {
     ids.add(v.id);
     items.push({ id: v.id, note: v.note, tier: v.tier });
   }
-  return { key: raw.key, title: raw.title, items, groups, design: raw.design === 4 ? 1 : raw.design };
+  const audience = raw.audience;
+  if (!validAudience(audience)) return null;
+  return { ...(audience ? { audience } : {}), key: raw.key, title: raw.title, items, groups, design: raw.design === 4 ? 1 : raw.design };
 }
 export function question(raw: unknown): Exchange | null {
   if (!isRecord(raw) || !text(raw.account, 200) || !number(raw.now, Number.MAX_SAFE_INTEGER) || !isRecord(raw.known)) return null;
@@ -129,6 +135,7 @@ function mergeTiers(base: Book, mine: Book, theirs: Book, later: boolean, take: 
   return groups;
 }
 
+const audienceField = (audience: Book["audience"]) => (audience ? { audience } : {});
 const tier = (book: Book, entry: Entry) => book.groups[entry.tier]?.id ?? String(entry.tier);
 
 // Three-way merge after a version mismatch. A removal beats a stale edit.
@@ -176,5 +183,17 @@ export function rebase(base: Book | null, mine: Book | null, theirs: Book | null
       if (entry) items.push({ ...entry, tier: index(tier(a ? mine : theirs, entry)) });
     }
   }
-  return { key: mine.key, title: take(base.title, mine.title, theirs.title), design: take(base.design, mine.design, theirs.design), groups, items };
+  // A concurrent withdrawal must survive an offline content edit.
+  const audience = safeAudience(mine, theirs, take(base.audience, mine.audience, theirs.audience));
+  return {
+    ...audienceField(audience),
+    key: mine.key,
+    title: take(base.title, mine.title, theirs.title),
+    design: take(base.design, mine.design, theirs.design),
+    groups,
+    items,
+  };
+}
+function safeAudience(mine: Book, theirs: Book, chosen: Book["audience"]) {
+  return [mine.audience, theirs.audience].includes("private") ? "private" : chosen;
 }

@@ -12,7 +12,7 @@ const READERS = new Set([ROUTE, "app/taste/storage.ts", "core/taste/verdicts.ts"
 const SCREENS = allFiles().filter((file) => /^app\/.*\.tsx?$/.test(file));
 
 /** Requests that say nothing about anybody, so they may have an address and be kept. */
-const OPEN_QUESTIONS = new Set(["app/components/feel/use-answer.ts", "app/planet/bring.ts", "app/components/line/ask.ts"]);
+const OPEN_QUESTIONS = new Set(["app/lists/browse.tsx", "app/components/feel/use-answer.ts", "app/planet/bring.ts", "app/components/line/ask.ts"]);
 
 interface Definition {
   file: string;

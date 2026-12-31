@@ -1,4 +1,7 @@
 import { identified } from "../../core/lists.ts";
+import { filtered } from "../../core/lists.ts";
+import { Audience } from "./audience";
+import { audience as a } from "../texts/public-lists";
 import { Tiers } from "./tiers";
 import { useState } from "react";
 import { labels as t } from "../texts/custom-lists";
@@ -6,7 +9,7 @@ import { make } from "./model";
 import type { StudioState } from "./studio";
 import { useDrag } from "./reorder";
 import { Art } from "./art";
-export function Editor({ state }: { state: StudioState }) {
+export default function Editor({ state }: { state: StudioState }) {
   const { book, change, own, want, open, books, input, query, search, hits, add, answer, term, games, variant } = state;
   const row = state.shelf.rows.find((r) => r.key === book.key);
   return (
@@ -19,12 +22,13 @@ export function Editor({ state }: { state: StudioState }) {
         value={book.title}
         onChange={(e) => change({ title: e.target.value })}
       />
+      <Visibility state={state} />
       {!games.length && (own.length > 0 || want.length > 0) && (
         <div className="sources">
-          <button disabled={!own.length} onClick={() => open(books.length, make(t.own, own))}>
+          <button disabled={!own.length} onClick={() => open(books.length, { ...make(t.own, own), audience: book.audience ?? "private" })}>
             {t.own} · {own.length}
           </button>
-          <button disabled={!want.length} onClick={() => open(books.length, make(t.want, want))}>
+          <button disabled={!want.length} onClick={() => open(books.length, { ...make(t.want, want), audience: book.audience ?? "private" })}>
             {t.want} · {want.length}
           </button>
         </div>
@@ -60,6 +64,11 @@ export function Editor({ state }: { state: StudioState }) {
         </strong>
         {!row?.refused && <small>{!state.shelf.owner ? t.local : row?.pending ? t.waiting : t.saved}</small>}
       </div>
+      {!!games.length && (book.audience === "public" || row?.link) && (
+        <small className="notice" id="visible-notes">
+          {a.note}
+        </small>
+      )}
       <Rows state={state} />
     </aside>
   );
@@ -123,6 +132,7 @@ function Rows({ state }: { state: StudioState }) {
                 <strong title={g.name}>{g.name}</strong>
                 <input
                   aria-label={t.note + " " + g.name}
+                  aria-describedby={book.audience === "public" ? "visible-notes" : undefined}
                   placeholder={t.note}
                   maxLength={180}
                   value={g.note}
@@ -156,6 +166,29 @@ function Rows({ state }: { state: StudioState }) {
           );
         })}
       </ol>
+    </>
+  );
+}
+
+function Visibility({ state }: { state: StudioState }) {
+  const { book, change } = state;
+  const row = state.shelf.rows.find((r) => r.key === book.key);
+  return (
+    <>
+      {" "}
+      {row?.link && (book.audience === "link" || !book.audience) ? (
+        <div className="notice">
+          {a.link} <button onClick={() => change({ audience: "public" })}>{a.publish}</button>{" "}
+          <button onClick={() => change({ audience: "private" })}>{a.mine}</button>
+        </div>
+      ) : (
+        <Audience
+          guest={!state.shelf.owner}
+          privateList={book.audience !== "public"}
+          change={(hide) => change({ audience: hide ? "private" : "public" })}
+        />
+      )}
+      {book.audience === "public" && filtered(book) && <p role="alert">{a.restricted}</p>}
     </>
   );
 }

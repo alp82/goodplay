@@ -23,7 +23,8 @@ export const sections: (owner: Said) => Section[] = both(({ mailedBy }: Said): S
   ] },
   { title: "Your custom lists", text: [
     "This browser stores your list titles, designs, tiers, games in order and notes. When you sign in, we also save them in your account to keep your devices in sync. You can export your lists, delete a list or delete your account.",
-    "Lists start private. Anyone with a link you turn on can see that list and its notes, including later changes, without your account details. Leave personal information out. A report sends the link to GoodPlay. Turning the link off or deleting the list or account stops access here. Copies and pictures saved by others may remain.",
+    "New lists stay in this browser until you sign in. On your account, a new list with a title and 1 to 1,000 games is public by default unless you choose Only for me. Anyone can find it on game pages and in public lists, open it by link and see its title, design, games in order, tier labels, notes and later edits. No account details appear. Leave personal information out.",
+    "Earlier lists stay private or visible by their existing link until you publish them. Making a list private or deleting it or your account stops access here, including to the picture. Others may keep copies. We filter offensive language. A report sends the link to GoodPlay and increases a counter on the list. Three counted reports hide it pending review.",
   ] },
   { title: "From Steam", text: [
     "Each press of “Connect Steam” reads your visible games and hours once. We discard Steam’s reply. For played games we match, we save the game, hours and import date in this browser and, if signed in, your account. Connected apps can’t see this import.",
@@ -54,7 +55,8 @@ export const sections: (owner: Said) => Section[] = both(({ mailedBy }: Said): S
   ] },
   { title: "Deine eigenen Listen", text: [
     "Dieser Browser speichert Titel, Ansicht, Stufen, die Reihenfolge deiner Spiele und Notizen. Wenn du dich anmeldest, speichern wir sie auch in deinem Konto und gleichen sie zwischen deinen Geräten ab. Du kannst deine Listen exportieren, einzelne Listen oder dein Konto löschen.",
-    "Listen sind zunächst privat. Wer einen freigegebenen Link hat, sieht diese Liste samt Notizen und späteren Änderungen. Deine Kontodaten bleiben privat. Schreib keine persönlichen Angaben hinein. Eine Meldung schickt den Link an GoodPlay. Sobald du den Link abschaltest, die Liste oder dein Konto löschst, endet der Zugriff hier. Andere können Kopien oder Bilder behalten.",
+    "Neue Listen bleiben bis zur Anmeldung in diesem Browser. Sobald eine neue Liste in deinem Konto einen Titel und 1 bis 1.000 Spiele hat, ist sie öffentlich, außer du wählst „Nur für mich“. Alle können sie auf Spielseiten und unter den öffentlichen Listen finden und per Link öffnen. Sichtbar sind Titel, Ansicht, Reihenfolge der Spiele, Stufennamen, Notizen und spätere Änderungen. Deine Kontodaten bleiben privat. Lass persönliche Angaben weg.",
+    "Frühere Listen bleiben privat oder nur über ihren bisherigen Link sichtbar, bis du sie veröffentlichst. Stellst du eine Liste auf privat oder löschst du sie oder dein Konto, endet der Zugriff hier auch auf das Bild. Andere können Kopien behalten. Wir filtern beleidigende Wörter. Eine Meldung schickt den Link an GoodPlay und erhöht einen Zähler an der Liste. Nach drei gezählten Meldungen bleibt sie bis zur Prüfung verborgen.",
   ] },
   { title: "Von Steam", text: [
     "Mit jedem Druck auf „Steam verbinden“ lesen wir einmal deine sichtbaren Spiele und Stunden. Die Antwort von Steam verwerfen wir. Zu gespielten Spielen, die wir kennen, speichern wir das Spiel, die Stunden und das Datum in diesem Browser und, wenn du angemeldet bist, in deinem Konto. Verbundene Apps sehen davon nichts.",

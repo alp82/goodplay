@@ -37,7 +37,7 @@ export async function action({ request }: Route.ActionArgs) {
                 Number.isSafeInteger(revision) &&
                 revision > 0 &&
                 revision < 2147483647 &&
-                (await publish(sql, id, key, revision))
+                (await publish(sql, id, key, revision, raw.discover === true))
               : validAddress(token) && (await revoke(sql, id, key, token));
           return new Response(null, { status: ok ? 204 : 409, headers: own(headers) });
         })) ?? refuse(429)
@@ -48,7 +48,13 @@ export async function action({ request }: Route.ActionArgs) {
     if (q.account !== id) return refuse(409);
     return (
       (await turns.take(id, async () => {
-        const result = await exchange(sql, id, q);
+        const result = await exchange(
+          sql,
+          id,
+          q,
+          async (tx) =>
+            !((await accounts.limits.take("published by", id, 1, tx)) || (await accounts.limits.take("published from", caller.network, 1, tx))),
+        );
         if (result?.refused) return Response.json({ reason: result.refused }, { status: 400, headers: own(headers) });
         return result ? Response.json(result, { headers: own(headers) }) : refuse(400);
       })) ?? refuse(429)

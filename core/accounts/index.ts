@@ -16,4 +16,5 @@ export { FRESH_FOR, readSteamAnswer, steamAddress } from "./steam.ts";
 export { type Grant, scopes } from "./oauth.ts";
 export { batchList, entry, gameNumber, listPage } from "./batches.ts";
 export { exchange } from "./collections.ts";
-export { publish, publicList, revoke, takeDown, validAddress } from "./shared-lists.ts";
+export { restoreList, recordReport, publish, publicList, revoke, takeDown, validAddress } from "./shared-lists.ts";
+export { discover } from "./discovery.ts";

@@ -27,6 +27,7 @@ const SHARED = [
   { name: "groups", test: /\/app\/(?:word-planet\/(?:groups|spoilers)\.ts|texts\/areas\.ts|components\/feel\/area\.tsx)$/ },
   { name: "account-fields", test: /\/app\/(?:account\/(?:words|last-way)|texts\/fields|components\/account\/field)\.tsx?$/ },
   { name: "own-lists", test: /\/app\/taste\/(?:ask|own-lists)\.ts$/ },
+  { name: "public-reads", test: /\/app\/(?:components\/feel\/use-answer|planet\/bring)\.ts$/ },
   { name: "air", test: /\/app\/(?:planet\/(?:can-fly|lost|comes-back|spot|ghost)|texts\/planet)\.tsx?$/ },
   { name: "ways", test: /\/app\/(?:planet\/(?:newest|motion)|components\/line\/ask|computer\/(?:lazy|store)|texts\/computer)\.tsx?$/ },
   { name: "logos", test: /\/app\/components\/(?:steam-icon|account\/logos)\.tsx$/ },

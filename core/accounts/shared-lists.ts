@@ -1,38 +1,60 @@
 import { randomBytes } from "node:crypto";
 import type { Database } from "../db/client.ts";
-import { SHARED_GAMES, type Book } from "../lists.ts";
+import { readyToShow, type Book } from "../lists.ts";
 
 export function validAddress(token: unknown): token is string {
   return typeof token === "string" && /^[0-9a-f]{48}$/.test(token);
 }
 
-/** Publishing must refer to the revision just seen, including its notes.
- * Revoking addresses one specific link, even while other edits are waiting. */
-export async function publish(sql: Database, owner: string, key: string, revision: number) {
+// Older clients can still request an unlisted link. Only a client which
+// disclosed discovery to the owner can explicitly upgrade it to public.
+export async function publish(sql: Database, owner: string, key: string, revision: number, discover = false) {
+  const [row] = await sql<
+    { book: Book }[]
+  >`select book from account_collections where account_id=${owner} and list_id=${key} and revision=${revision} and not blocked`;
+  if (!readyToShow(row?.book ?? null)) return false;
   const token = randomBytes(24).toString("hex");
-  const changed = await sql`update account_collections set public_key=${token}, revision=revision+1
-    where account_id=${owner} and list_id=${key} and revision=${revision} and not blocked and public_key is null
-    and jsonb_array_length(book->'items') between 1 and ${SHARED_GAMES}`;
+  const changed = await sql`update account_collections set public_key=${token}, revision=revision+1,
+    book=case when ${discover} then jsonb_set(book,'{audience}','"public"') else book - 'audience' end
+    where account_id=${owner} and list_id=${key} and revision=${revision} and not blocked and public_key is null`;
   return changed.count === 1;
 }
 
 export async function revoke(sql: Database, owner: string, key: string, token: string) {
-  const changed = await sql`update account_collections set public_key=null, revision=revision+1
+  const changed = await sql`update account_collections set public_key=null, revision=revision+1, book=jsonb_set(book,'{audience}','"private"')
     where account_id=${owner} and list_id=${key} and public_key=${token}`;
   return changed.count === 1;
 }
 
 export async function takeDown(sql: Database, token: string) {
   if (!validAddress(token)) return false;
-  const changed = await sql`update account_collections set blocked=true, public_key=null, revision=revision+1 where public_key=${token}`;
+  const changed =
+    await sql`update account_collections set blocked=true, hidden_key=public_key, public_key=null, revision=revision+1 where public_key=${token}`;
+  return changed.count === 1;
+}
+
+export async function restoreList(sql: Database, token: string) {
+  if (!validAddress(token)) return false;
+  const [row] = await sql<{ book: Book; revision: number }[]>`select book,revision from account_collections where hidden_key=${token} and blocked`;
+  if (!row || !readyToShow(row.book)) return false;
+  const result =
+    await sql`update account_collections set blocked=false, public_key=case when book->>'audience' is distinct from 'private' then hidden_key end,
+    hidden_key=null,reports=0,revision=revision+1 where hidden_key=${token} and revision=${row.revision} and blocked`;
+  return result.count === 1;
+}
+
+export async function recordReport(sql: Database, token: string) {
+  const changed = await sql`update account_collections set reports=reports+1,
+    blocked=reports>=2, hidden_key=case when reports>=2 then public_key end,
+    public_key=case when reports<2 then public_key end, revision=revision+case when reports>=2 then 1 else 0 end
+    where public_key=${token} and not blocked`;
   return changed.count === 1;
 }
 
 /** Never return the account, private list ID, edit history or other books. */
 export async function publicList(sql: Database, token: string) {
   if (!validAddress(token)) return null;
-  const [found] = await sql<{ book: Omit<Book, "key">; revision: number }[]>`
-    select book-'key' as book,revision from account_collections where public_key=${token} and not blocked
-      and jsonb_array_length(book->'items') between 1 and ${SHARED_GAMES}`;
-  return found ?? null;
+  const [found] = await sql<{ book: Book; revision: number }[]>`
+    select book-'key'-'audience' as book,revision from account_collections where public_key=${token} and not blocked`;
+  return found && readyToShow(found.book) ? found : null;
 }

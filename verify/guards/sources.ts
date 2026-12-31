@@ -30,6 +30,7 @@ const REQUESTS_FROM = new Set([
   // Both ask our own server, about the account that somebody is signed in to.
   "app/account/sync.ts", "app/account/leave.ts",
   "app/lists/ask.ts", // Custom lists and reports go to our own server only.
+  "app/lists/browse.tsx", // Anonymous public list previews, on this site.
   // Both ask a site that they have started themselves.
   "cli/load.ts", "cli/container.ts",
 ]);

@@ -1,4 +1,4 @@
-import { publicList, validAddress } from "../../core/accounts/index.ts";
+import { publicList, validAddress, recordReport } from "../../core/accounts/index.ts";
 import { isRecord } from "../../core/taste/verdicts.ts";
 import { readOwner } from "../../core/config.ts";
 import { accountsFor, callerOf, isFromHere, own, reportList } from "../account/accounts.server";
@@ -19,8 +19,9 @@ export async function action({ request }: Route.ActionArgs) {
   if (!(await publicList(sql, raw.token))) return answer(404);
   const owner = readOwner();
   if (!owner || !accounts.ways.mail) return answer(503);
-  if (await accounts.limits.take("reported list", raw.token)) return answer(202);
+  if (await accounts.limits.take("reported list", raw.token + callerOf(request).network)) return answer(202);
   if (await accounts.limits.take("reports of all", "")) return answer(429);
+  if (!(await recordReport(sql, raw.token))) return answer(404);
   reportList(owner.mail, accounts.origin, raw.token);
   return answer(202);
 }

@@ -38,7 +38,7 @@ export function Poster({ game, children, position, onClick, ...rest }: PosterPro
         if (event.defaultPrevented || !staysHere(event)) return;
         const left = event.currentTarget.closest(".print")?.querySelector(".ranks")?.scrollLeft;
         const spot = { ...reading, ...position, top: scrollY, left };
-        history.replaceState({ ...history.state, usr: { spot } }, "");
+        history.replaceState({ ...history.state, usr: { ...history.state?.usr, spot } }, "");
       }}
     >
       {children ?? <Art g={game} />}

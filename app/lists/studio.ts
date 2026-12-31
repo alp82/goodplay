@@ -10,7 +10,7 @@ import { askOnce, useAnswer } from "../taste/ask";
 import { labels as t } from "../texts/custom-lists";
 import { make, type Game, type Book, type Entry } from "./model";
 
-export type Source = { own: number[]; want: number[] };
+export type Source = { hidden?: boolean; own: number[]; want: number[] };
 export type StudioState = ReturnType<typeof useStudio>;
 function useCards(book: Book) {
   const [cards, setCards] = useState(new Map<number, Pick<Game, "id" | "slug" | "name" | "coverImageId" | "releaseYear">>());
@@ -42,10 +42,12 @@ function useCards(book: Book) {
   }, [missing, error]);
   return { cards, error, problem };
 }
-function useBooks({ own, want }: Source) {
+function useBooks({ own, want, hidden }: Source) {
   const nav = useNavigate(),
     location = useLocation();
-  const [start] = useState(() => location.state as { source?: string; copy?: Book; spot?: Spot; list?: string; cancel?: string } | null);
+  const [start] = useState(
+    () => location.state as { source?: string; game?: number; copy?: Book; spot?: Spot; list?: string; cancel?: string } | null,
+  );
   const { books, write, failure, shelf } = useLibrary();
   const [draft, setDraft] = useState(() => make("", []));
   const [trip] = useState(() => new URLSearchParams(location.search).get("share"));
@@ -58,11 +60,15 @@ function useBooks({ own, want }: Source) {
   useEffect(() => {
     if (start?.source && !created.current) {
       const mine = start.source === "own";
-      const seeded = { ...(start.copy ?? (start.source === "new" ? draft : make(mine ? t.own : t.want, mine ? own : want))), key: draft.key };
+      const seeded: Book = {
+        ...(start.copy ?? (start.source === "new" ? make("", start.game ? [start.game] : []) : make(mine ? t.own : t.want, mine ? own : want))),
+        audience: hidden ? "private" : "public",
+        key: draft.key,
+      };
       write([...books, seeded]);
       created.current = true;
     }
-  }, [start, own, want, draft, books, write]);
+  }, [start, hidden, own, want, draft, books, write]);
   useEffect(() => {
     if (!location.state?.cancel && !location.state?.source && !location.search) return;
     if (start?.cancel && !shelf.owner) void takeTrip(start.cancel, null).catch(() => {});
@@ -70,7 +76,7 @@ function useBooks({ own, want }: Source) {
       void nav(location.pathname, { replace: true, state: { list: start?.source ? draft.key : active } });
     }
   }, [nav, shelf.owner, start, trip, location, active, draft.key]);
-  const sharing = location.search && resume?.share?.state !== "cancelled" ? trip : null;
+  const sharing = resume?.share?.state !== "cancelled" ? trip : null;
   return { trip: sharing, book, books, active, write, select, setDraft, start, failure, shelf };
 }
 function useHistory({ book, books, write, select, setDraft, shelf }: ReturnType<typeof useBooks>, edit: (on: boolean) => void) {
@@ -188,6 +194,10 @@ export function useStudio(source: Source) {
   function change(update: Partial<Book>) {
     const next = { ...book, ...update };
     select(next.key);
+    if (!books.length && update.audience) {
+      library.setDraft(next);
+      return;
+    }
     write(books.includes(book) ? books.map((b) => (b === book ? next : b)) : [...books, next]);
   }
   function patch(id: number, p: Partial<Entry>) {
@@ -222,6 +232,7 @@ export function useStudio(source: Source) {
   }
   return {
     ...source,
+    write,
     trip: library.trip,
     spot: start?.spot,
     ...find,

@@ -1,3 +1,4 @@
+@import "./audience.css";
 .lp {
   padding-block: 18px 98px;
   min-height: 92svh;
@@ -519,3 +520,9 @@
   background: #ffd3e7;
   color: var(--night);
 }
+.lp .prior {max-width:640px;margin:12px auto 28px;padding:20px;border:1px solid var(--edge);border-radius:18px;overflow-wrap:anywhere}
+.lp .prior>div{max-height:34svh;overflow:auto;margin-block:12px}
+.lp .prior>div>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid var(--edge);gap:8px;padding:5px 0}
+.lp .prior bdi{flex:1;min-width:100px}
+.lp .discover{display:block;color:var(--you);margin:0 auto 16px;width:fit-content;min-height:32px;text-align:center}
+.lp .notice{font-size:14px;display:block;margin:10px 0;line-height:1.4}

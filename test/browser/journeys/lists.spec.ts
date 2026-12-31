@@ -21,7 +21,7 @@ journey("changing design preserves order, tiers and notes", ["lists"], async ({ 
   await expect(page.locator(".lp .plain")).toContainText("S On Saturday");
 });
 
-journey("an unlisted address shows only the chosen list and stops immediately", ["lists", "shared-list"], async ({ page, stranger }) => {
+journey("a public address shows only the chosen list and stops immediately", ["lists", "shared-list"], async ({ page, stranger }) => {
   await open(page, "/sign-in");
   await signIn(page, anyMailbox());
   await open(page, "/lists");
@@ -31,8 +31,7 @@ journey("an unlisted address shows only the chosen list and stops immediately", 
   await page.locator(".hits button").first().click();
   const note = "https://example.com <b>next</b>";
   await page.locator(".rows input[placeholder]").first().fill(note);
-  await page.getByRole("button", { name: "Share", exact: true }).click();
-  await page.getByRole("button", { name: "Turn link on" }).click();
+  await page.getByRole("button", { name: "Link active", exact: true }).click();
   const field = page.getByRole("dialog").locator("input");
   await expect(field).toBeVisible();
   const url = await field.inputValue();

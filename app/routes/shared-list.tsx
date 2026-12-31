@@ -1,4 +1,5 @@
-import { data, Link, useLocation } from "react-router";
+import { audience as a } from "../texts/public-lists";
+import { data, Link, useLocation, useNavigate } from "react-router";
 import { useState, useRef } from "react";
 import { post } from "../lists/ask";
 import { publicList } from "../../core/accounts/index.ts";
@@ -54,6 +55,8 @@ function Report({ token }: { token: string }) {
 }
 const noop = () => {};
 export default function Shared({ loaderData: { book, cards }, params }: Route.ComponentProps) {
+  const navigate = useNavigate();
+  const gallery = useLocation().state?.gallery;
   const spot = useLocation().state?.spot;
   const [plain, set] = useState(!!spot?.plain);
   const byId = new Map(cards.map((g) => [g.id, g]));
@@ -63,6 +66,7 @@ export default function Shared({ loaderData: { book, cards }, params }: Route.Co
       <PageHead title={book.title.trim() || s.fallback} path={null} />
       <div className="studio visitor">
         <div className="tools">
+          {gallery && <button onClick={() => void navigate(-1)}>‹ {a.back}</button>}
           <button aria-pressed={plain} onClick={() => set(!plain)}>
             {plain ? (t.names[book.design] ?? t.names[1]) : t.plain}
           </button>

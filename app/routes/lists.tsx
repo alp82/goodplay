@@ -1,7 +1,11 @@
-import { useEffect } from "react";
+import { audience as visibility } from "../texts/public-lists";
+import { Earlier } from "../lists/earlier";
+import { Audience } from "../lists/audience";
+import { Link, useLocation } from "react-router";
+import { useState, lazy, Suspense, useEffect } from "react";
 import { retry } from "../lists/sync";
 import { refusal } from "../texts/list-refusal";
-import { Sharing } from "../lists/sharing";
+import { again } from "../components/again.ts";
 import { PageHead } from "../components/page-head";
 import { useTaste, ownerOf, useIsHere } from "../taste/store";
 import { catalogKey } from "../taste/catalog";
@@ -11,9 +15,14 @@ import { labels as t } from "../texts/custom-lists";
 import { make } from "../lists/model";
 import { useStudio, type Source, type StudioState } from "../lists/studio";
 import { designs, Formats } from "../lists/formats";
-import { Editor } from "../lists/editor";
 import { Presentation } from "../lists/presentation";
+const Editor = lazy(again(() => import("../lists/editor")));
+const Sharing = lazy(again(() => import("../lists/sharing")));
+const Browse = lazy(again(() => import("../lists/browse")));
 export default function Lists() {
+  const location = useLocation();
+  const browse = new URLSearchParams(location.search).has("browse");
+
   const here = useIsHere();
   const { link, form, steam } = useTaste();
   const store = catalogKey("goodplay.lists." + ownerOf(link));
@@ -21,11 +30,35 @@ export default function Lists() {
   return (
     <main id="content" className="lp">
       <PageHead title={t.lists} path={null} />
-      {here && link?.is !== "joining" && <Studio key={store} own={own} want={wantedIn(form)} />}
+      {here &&
+        link?.is !== "joining" &&
+        (browse ? (
+          <Suspense>
+            <Browse />
+          </Suspense>
+        ) : (
+          <Start key={store} own={own} want={wantedIn(form)} guest={link?.is !== "in"} />
+        ))}
     </main>
   );
 }
 
+function Start({ own, want, guest }: Source & { guest: boolean }) {
+  const source = useLocation().state?.source;
+  const [hidden, hide] = useState(false);
+  const [ready, set] = useState(false);
+  if (source && source !== "new" && !ready)
+    return (
+      <div className="prior">
+        <h1>{t.new}</h1>
+        <Audience guest={guest} privateList={hidden} change={hide} />
+        <button className="primary" onClick={() => set(true)}>
+          {visibility.proceed}
+        </button>
+      </div>
+    );
+  return <Studio own={own} want={want} hidden={hidden} />;
+}
 function Controls({ state }: { state: StudioState }) {
   const { books, open, picture, book, discard, edit, editing, count, show } = state;
   const refused = new Set(state.shelf.rows.filter((r) => r.refused).map((r) => r.key));
@@ -76,7 +109,11 @@ function Controls({ state }: { state: StudioState }) {
             </div>
           </>
         )}
-        {count > 0 && <Sharing key={book.key} state={state} />}
+        {count > 0 && (
+          <Suspense>
+            <Sharing key={book.key} state={state} />
+          </Suspense>
+        )}
         {!editing && !state.shelf.owner && <small>{t.local}</small>}
         <span />
         {count > 0 && <Views state={state} />}
@@ -161,16 +198,24 @@ function Studio(props: Source) {
   const starting = editing && !state.count && !picture;
   return (
     <div className="studio" data-picture={picture || undefined}>
+      {!picture && (
+        <Link className="discover" to="/lists?browse=0">
+          {visibility.browse}
+        </Link>
+      )}
+      {!picture && <Earlier state={state} />}
       {!starting && <Controls state={state} />}
       <Alerts state={state} />
       <div className={starting ? "starting" : editing && !picture ? "split" : ""}>
-        {starting && (
-          <>
-            <h1>{book.title.trim() || t.new}</h1>
-            <Formats state={state} />
-          </>
-        )}
-        {editing && <Editor key={book.key} state={state} />}
+        <Suspense>
+          {starting && (
+            <>
+              <h1>{book.title.trim() || t.new}</h1>
+              <Formats state={state} />
+            </>
+          )}
+          {editing && <Editor key={book.key} state={state} />}
+        </Suspense>
         {!starting && <Presentation {...state} />}
       </div>
       {starting && state.books.length > 0 && <Controls state={state} />}
