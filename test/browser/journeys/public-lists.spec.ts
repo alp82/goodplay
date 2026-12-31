@@ -15,20 +15,18 @@ journey(
     await page.setViewportSize({ width: 320, height: 752 });
     const title = "Fireside " + Date.now();
     await open(page, "/lists");
-    const privacy = page.getByRole("switch", { name: "Only for me" });
-    await expect(privacy).not.toBeChecked();
-    await privacy.check();
+    await expect(page.getByRole("switch", { name: "Only for me" })).toHaveCount(0);
     await create(page, title);
     await open(page, "/sign-in?to=%2Flists");
     await signIn(page, anyMailbox());
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     await saved(page);
-    await expect(privacy).toBeChecked();
+    await expect(page.getByText("Draft until you publish.")).toBeVisible();
     const names = async () => (await (await stranger.request.get("/public-lists?game=1")).json()).lists.map((l: { title: string }) => l.title);
     expect(await names()).not.toContain(title);
-    await privacy.uncheck();
     await page.locator(".rows input[placeholder]").fill("Available to all");
     await saved(page);
+    await publish(page);
     await expect.poll(names).toContain(title);
     await open(stranger, "/game/1-ashfall-keep");
     const section = stranger.locator(".public-books");
@@ -51,19 +49,30 @@ journey(
     await still(stranger);
     const top = await stranger.evaluate(() => Number(sessionStorage.getItem("at-press")));
     await expect.poll(() => stranger.evaluate(() => scrollY)).toBeCloseTo(top, 0);
-    await privacy.check();
+    await page.getByRole("button", { name: "Link active" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Move to drafts" }).click();
+    await expect(page.getByRole("dialog").locator("input")).toHaveCount(0);
     await saved(page);
     await expect.poll(names).not.toContain(title);
     expect((await stranger.request.get(url)).status()).toBe(404);
   },
 );
 
-journey("a new guest list appears after ordinary sign-in, and shows its owner mark", ["lists", "sign-in"], async ({ page }) => {
+async function publish(page: Page) {
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(dialog.locator("input")).toBeVisible();
+  await dialog.getByRole("button", { name: "Close" }).click();
+}
+
+journey("a guest draft requires publication after ordinary sign-in, and shows its owner mark", ["lists", "sign-in"], async ({ page }) => {
   const title = "Launch " + Date.now();
   await open(page, "/lists");
   await create(page, title);
   await open(page, "/sign-in?to=%2Flists");
   await signIn(page, anyMailbox());
+  await publish(page);
   await expect(page.getByRole("button", { name: "Link active" })).toBeVisible();
   await page.getByRole("link", { name: "Browse public lists" }).click();
   const card = page.locator(".public-book").filter({ hasText: title });

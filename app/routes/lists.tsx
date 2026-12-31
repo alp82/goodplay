@@ -1,8 +1,7 @@
 import { audience as visibility } from "../texts/public-lists";
 import { Earlier } from "../lists/earlier";
-import { Audience } from "../lists/audience";
 import { Link, useLocation } from "react-router";
-import { useState, lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { retry } from "../lists/sync";
 import { refusal } from "../texts/list-refusal";
 import { again } from "../components/again.ts";
@@ -37,28 +36,12 @@ export default function Lists() {
             <Browse />
           </Suspense>
         ) : (
-          <Start key={store} own={own} want={wantedIn(form)} guest={link?.is !== "in"} />
+          <Studio key={store} own={own} want={wantedIn(form)} />
         ))}
     </main>
   );
 }
 
-function Start({ own, want, guest }: Source & { guest: boolean }) {
-  const source = useLocation().state?.source;
-  const [hidden, hide] = useState(false);
-  const [ready, set] = useState(false);
-  if (source && source !== "new" && !ready)
-    return (
-      <div className="prior">
-        <h1>{t.new}</h1>
-        <Audience guest={guest} privateList={hidden} change={hide} />
-        <button className="primary" onClick={() => set(true)}>
-          {visibility.proceed}
-        </button>
-      </div>
-    );
-  return <Studio own={own} want={want} hidden={hidden} />;
-}
 function Controls({ state }: { state: StudioState }) {
   const { books, open, picture, book, discard, edit, editing, count, show } = state;
   const refused = new Set(state.shelf.rows.filter((r) => r.refused).map((r) => r.key));

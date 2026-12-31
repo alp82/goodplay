@@ -31,7 +31,8 @@ journey("a public address shows only the chosen list and stops immediately", ["l
   await page.locator(".hits button").first().click();
   const note = "https://example.com <b>next</b>";
   await page.locator(".rows input[placeholder]").first().fill(note);
-  await page.getByRole("button", { name: "Link active", exact: true }).click();
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click();
   const field = page.getByRole("dialog").locator("input");
   await expect(field).toBeVisible();
   const url = await field.inputValue();
@@ -43,7 +44,7 @@ journey("a public address shows only the chosen list and stops immediately", ["l
   await expect(stranger.locator(".plain a")).toHaveAttribute("href", /^\/game\/\d+-/);
   await expect(stranger.locator(".plain em a, .plain b, .lp h1 b")).toHaveCount(0);
   await expect(stranger.getByRole("link", { name: "Make your own" })).toBeVisible();
-  await page.getByRole("button", { name: "Turn link off" }).click();
+  await page.getByRole("button", { name: "Move to drafts" }).click();
   await expect(field).toHaveCount(0);
   expect((await stranger.request.get(url)).status()).toBe(404);
 });

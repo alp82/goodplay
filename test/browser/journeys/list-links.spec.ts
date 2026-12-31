@@ -55,12 +55,12 @@ journey(
     await button(page, "Done").click();
     await expect(page.getByText("Only in this browser")).toBeVisible();
     await button(page, "Share").click();
-    await button(page, "Sign up and turn link on").click();
+    await button(page, "Sign up and publish").click();
     await expect(page).toHaveURL(/sign-up\?/);
     await page.goBack();
     await shows(page, "Weekend");
     await button(page, "Share").click();
-    await button(page, "Sign in and turn link on").click();
+    await button(page, "Sign in and publish").click();
     await page.getByLabel("Email", { exact: true }).fill(email);
     await page.getByLabel("Email", { exact: true }).press("Enter");
     await shows(page, "Check your mail");
@@ -94,7 +94,7 @@ journey("only the chosen guest revision is eligible for automatic sharing", ["li
   await button(page, "+ New list").click();
   await makeList(page, "Weekend");
   await button(page, "Share").click();
-  await button(page, "Sign in and turn link on").click();
+  await button(page, "Sign in and publish").click();
   await expect(page).toHaveURL(/sign-in\?/);
   const other = await page.context().newPage();
   await open(other, "/lists");

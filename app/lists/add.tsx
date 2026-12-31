@@ -1,7 +1,6 @@
 import { fullLink } from "./sync";
-import { Audience } from "./audience";
 import { audience as a } from "../texts/public-lists";
-import { useState, useRef, useLayoutEffect } from "react";
+import { useRef, useLayoutEffect } from "react";
 import type { Sayable } from "../corners/held.ts";
 import { labels } from "../texts/list-links";
 import { labels as t } from "../texts/custom-lists";
@@ -12,7 +11,6 @@ import "./add.css";
 export type Picked = Sayable & { tile?: HTMLElement | null | undefined };
 
 export default function Add({ game, close }: { game: Picked; close: () => void }) {
-  const [hidden, hide] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLInputElement>(null);
   const { books, write, failure, shelf } = useLibrary();
@@ -39,11 +37,11 @@ export default function Add({ game, close }: { game: Picked; close: () => void }
         onSubmit={(event) => {
           event.preventDefault();
           const name = title.current?.value.trim();
-          if (name) write([...books, { ...make(name, [game.id]), audience: hidden ? "private" : "public" }], done);
+          if (name) write([...books, make(name, [game.id])], done);
         }}
       >
         <input ref={title} aria-label={t.title} placeholder={t.title} maxLength={100} required pattern=".*\S.*" />
-        <Audience privateList={hidden} guest={!shelf.owner} change={hide} />
+        <small>{shelf.owner ? a.hidden : a.guest}</small>
         <button className="button">{t.new}</button>
       </form>
       {failure && <p role="alert">{t.failed}</p>}

@@ -10,7 +10,7 @@ import { askOnce, useAnswer } from "../taste/ask";
 import { labels as t } from "../texts/custom-lists";
 import { make, type Game, type Book, type Entry } from "./model";
 
-export type Source = { hidden?: boolean; own: number[]; want: number[] };
+export type Source = { own: number[]; want: number[] };
 export type StudioState = ReturnType<typeof useStudio>;
 function useCards(book: Book) {
   const [cards, setCards] = useState(new Map<number, Pick<Game, "id" | "slug" | "name" | "coverImageId" | "releaseYear">>());
@@ -42,7 +42,7 @@ function useCards(book: Book) {
   }, [missing, error]);
   return { cards, error, problem };
 }
-function useBooks({ own, want, hidden }: Source) {
+function useBooks({ own, want }: Source) {
   const nav = useNavigate(),
     location = useLocation();
   const [start] = useState(
@@ -62,13 +62,13 @@ function useBooks({ own, want, hidden }: Source) {
       const mine = start.source === "own";
       const seeded: Book = {
         ...(start.copy ?? (start.source === "new" ? make("", start.game ? [start.game] : []) : make(mine ? t.own : t.want, mine ? own : want))),
-        audience: hidden ? "private" : "public",
+        audience: "private",
         key: draft.key,
       };
       write([...books, seeded]);
       created.current = true;
     }
-  }, [start, hidden, own, want, draft, books, write]);
+  }, [start, own, want, draft, books, write]);
   useEffect(() => {
     if (!location.state?.cancel && !location.state?.source && !location.search) return;
     if (start?.cancel && !shelf.owner) void takeTrip(start.cancel, null).catch(() => {});
@@ -194,10 +194,6 @@ export function useStudio(source: Source) {
   function change(update: Partial<Book>) {
     const next = { ...book, ...update };
     select(next.key);
-    if (!books.length && update.audience) {
-      library.setDraft(next);
-      return;
-    }
     write(books.includes(book) ? books.map((b) => (b === book ? next : b)) : [...books, next]);
   }
   function patch(id: number, p: Partial<Entry>) {

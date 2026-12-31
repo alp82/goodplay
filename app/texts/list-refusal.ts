@@ -2,7 +2,7 @@ import { both } from "../../core/language.ts";
 
 export const refusal = both(
   {
-    limit: "Publication limit reached. Retry in an hour or choose Only for me.",
+    limit: "Publication limit reached. Try again in an hour.",
     linked: "Trim to 1,000 games or turn the link off.",
     size: "Over 1 MB. Split the list or shorten the notes.",
     count: "999 lists maximum, including lists deleted within 90 days.",
@@ -13,7 +13,7 @@ export const refusal = both(
     leave: "Before signing out, fix or export and remove it in My lists.",
   },
   {
-    limit: "Zu viele Veröffentlichungen. Versuche es in einer Stunde erneut oder wähle „Nur für mich“.",
+    limit: "Zu viele Veröffentlichungen. Versuche es in einer Stunde erneut.",
     linked: "Behalte höchstens 1.000 Spiele oder schalte den Link ab, um mehr zu speichern.",
     size: "Über 1 MB. Teile die Liste auf oder kürze die Notizen.",
     count: "Dein Konto fasst 999 Listen. In den letzten 90 Tagen gelöschte Listen zählen mit.",

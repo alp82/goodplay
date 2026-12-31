@@ -1,6 +1,5 @@
 import { identified } from "../../core/lists.ts";
 import { filtered } from "../../core/lists.ts";
-import { Audience } from "./audience";
 import { audience as a } from "../texts/public-lists";
 import { Tiers } from "./tiers";
 import { useState } from "react";
@@ -25,10 +24,10 @@ export default function Editor({ state }: { state: StudioState }) {
       <Visibility state={state} />
       {!games.length && (own.length > 0 || want.length > 0) && (
         <div className="sources">
-          <button disabled={!own.length} onClick={() => open(books.length, { ...make(t.own, own), audience: book.audience ?? "private" })}>
+          <button disabled={!own.length} onClick={() => open(books.length, make(t.own, own))}>
             {t.own} · {own.length}
           </button>
-          <button disabled={!want.length} onClick={() => open(books.length, { ...make(t.want, want), audience: book.audience ?? "private" })}>
+          <button disabled={!want.length} onClick={() => open(books.length, make(t.want, want))}>
             {t.want} · {want.length}
           </button>
         </div>
@@ -179,14 +178,10 @@ function Visibility({ state }: { state: StudioState }) {
       {row?.link && (book.audience === "link" || !book.audience) ? (
         <div className="notice">
           {a.link} <button onClick={() => change({ audience: "public" })}>{a.publish}</button>{" "}
-          <button onClick={() => change({ audience: "private" })}>{a.mine}</button>
+          <button onClick={() => change({ audience: "private" })}>{a.withdraw}</button>
         </div>
       ) : (
-        <Audience
-          guest={!state.shelf.owner}
-          privateList={book.audience !== "public"}
-          change={(hide) => change({ audience: hide ? "private" : "public" })}
-        />
+        <small className="notice">{row?.link ? a.visible : state.shelf.owner ? a.hidden : a.guest}</small>
       )}
       {book.audience === "public" && filtered(book) && <p role="alert">{a.restricted}</p>}
     </>

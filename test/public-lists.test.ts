@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from "vitest";
 import { make, type Book } from "../core/lists.ts";
-import { make as newList } from "../app/lists/model.ts";
+import { make as draft } from "../app/lists/model.ts";
 import { readBook, rebase } from "../core/collection-sync.ts";
 import { exchange } from "../core/accounts/collections.ts";
 import { discover } from "../core/accounts/discovery.ts";
@@ -8,6 +8,7 @@ import { recordReport, publish, publicList, restoreList, takeDown } from "../cor
 import { testDatabase } from "./support/database.ts";
 import { loadMadeUpCatalog } from "../made-up/load.ts";
 
+const newList = (title: string, ids: number[]): Book => ({ ...draft(title, ids), audience: "public" });
 const sql = await testDatabase();
 beforeAll(async () => {
   await loadMadeUpCatalog(sql);
@@ -22,6 +23,9 @@ async function save(book: Book, revision = 0) {
 const matches = async (token: string, game = 1) => (await discover(sql, game, 0)).lists.find((l) => l.token === token);
 
 test("only complete, explicitly public books are discoverable, and an older link stays unlisted", async () => {
+  const fresh = draft("Not published", [1]);
+  expect(fresh.audience).toBe("private");
+  expect((await save(fresh)).link).toBeNull();
   const legacy = make("Earlier", [1]);
   expect((await save(legacy)).link).toBeNull();
   expect(await publish(sql, "maker", legacy.key, 1)).toBe(true);
