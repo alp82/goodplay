@@ -114,9 +114,10 @@ const landed = new Set<number>();
 function Page({ videos, game, sources, critics, awards, ways, offered, reader, facts, releases, platforms, shops, message, elsewhere, folded, versions, mods, similar, areas, region }: Route.ComponentProps["loaderData"]) {
   // Always the same piece. When the page draws anew before the script of the videos is there, React would take them away and bring them back.
   const film = useMemo(() => videos.length > 0 && <Suspense fallback={null}><GameVideos clips={videos} art={game.scene?.imageId} cover={game.coverImageId} /></Suspense>, [videos, game]);
-  const ofKind = (kind: string) => folded.filter((entry) => entry.kind === kind);
   const [isNew] = useState(() => !landed.has(game.id));
   useEffect(() => void landed.add(game.id), [game.id]);
+  const globe = region && <Piece game={game} region={region} on="phone" />;
+  const reviews = <Reviews awards={awards} sources={sources} critics={critics} scored={game.scoreState === "complete"} separate={!!areas} />;
   const score = useRef<HTMLSpanElement>(null);
   useWaitUntilSeen(score);
   const own = useOwnMatch(game.id);
@@ -155,7 +156,6 @@ function Page({ videos, game, sources, critics, awards, ways, offered, reader, f
             {platforms && <p className="runs-on">{say.runsOn(platforms)}</p>}
             <Shops shops={shops} message={message} />
             <OnYourComputer game={game.id} />
-            {areas && <OwnFeel game={game} areas={areas} match={own.data} />}
             <section aria-labelledby="score-heading" className="game-score" data-new={isNew || undefined}>
               <h2 id="score-heading" className="visually-hidden">{say.score}</h2>
               <div className="score-row">
@@ -168,13 +168,15 @@ function Page({ videos, game, sources, critics, awards, ways, offered, reader, f
               </div>
               <Verdict game={game} />
               <HowToPlay ways={ways} offered={offered} forReader={reader} />
-              {region && <Piece game={game} region={region} on="phone" />}
-              <Awards awards={awards} />
-              <Sources sources={sources} scored={game.scoreState === "complete"} />
-              <Critics critics={critics} />
+              {!areas && <>{globe}{reviews}</>}
             </section>
           </div>
         </header>
+        {areas && <>
+          <OwnFeel game={game} {...areas} match={own.data} />
+          <div className="game-more following">{reviews}</div>
+          {globe}
+        </>}
         {region && <Piece game={game} region={region} on="desk" />}
 
         {film}
@@ -217,23 +219,30 @@ function Page({ videos, game, sources, critics, awards, ways, offered, reader, f
           <section data-later="">
             <h2>{say.mods}</h2>
             {mods.total > mods.games.length && (
-              <p>
-                {say.bestKnown(mods.games.length, mods.total)}
-              </p>
+              <p>{say.bestKnown(mods.games.length, mods.total)}</p>
             )}
             <Strip games={mods.games} name="mods" />
           </section>
         )}
         <div className="game-more" data-later="">
           <Releases releases={releases} />
-          <Folded says={say.editions} games={ofKind("edition")} />
-          <Folded says={say.addons} games={ofKind("addon")} />
+          <Folded says={say.editions} games={folded.filter((entry) => entry.kind === "edition")} />
+          <Folded says={say.addons} games={folded.filter((entry) => entry.kind === "addon")} />
           <Elsewhere links={elsewhere} />
         </div>
       </article>
       <WayRound game={game} region={region} />
     </main>
   );
+}
+
+function Reviews({ awards, sources, critics, scored, separate }: Pick<Route.ComponentProps["loaderData"], "awards" | "sources" | "critics"> & { scored: boolean; separate: boolean }) {
+  const links = sources.length > 0 && <Sources sources={sources} scored={scored} />;
+  return <>
+    <Awards awards={awards} />
+    {separate && links ? <div>{links}</div> : links}
+    <Critics critics={critics} />
+  </>;
 }
 
 /** "Sudden insight and humor, too. More fighting." */

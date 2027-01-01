@@ -1,4 +1,4 @@
-import { both } from "../../core/language.ts";
+import { both, inDigits } from "../../core/language.ts";
 
 /** How a game fits somebody, on its page. */
 /** What this game is to somebody. */
@@ -16,7 +16,10 @@ export const butAlso = both("But also", "Aber auch");
 export const littleToDo = both("It has little to do with the games you know.", "Es hat wenig mit den Spielen zu tun, die du kennst.");
 /** The signs on a cover. */
 export const youAndThis = both("You and this game", "Du und dieses Spiel");
-export const whatFeel = both("What it feels like", "Wie es sich anfühlt");
+export const gameplay = both("Gameplay", "Gameplay");
 export const putsOff = both(" (puts you off)", " (stört dich)");
 export const goesFor = both(" (you go for it)", " (dein Ding)");
-export const explore = both("Explore all traits", "Alle Merkmale entdecken");
+export const explore = both(
+  (count: number) => count === 1 ? "Explore one trait" : `Explore all ${inDigits(count)} traits`,
+  (count) => count === 1 ? "Merkmal entdecken" : `Alle ${inDigits(count)} Merkmale entdecken`,
+);

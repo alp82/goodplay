@@ -166,21 +166,25 @@ journey("a word opens its own detail in Atlas and Escape retraces the steps", ["
   const asked: string[] = [];
   page.on("request", (request) => {
     const path = new URL(request.url()).pathname;
-    if (path.includes("/feel/atlas/") || path.endsWith(".data")) asked.push(path);
+    if ((request.method() === "GET" && path.includes("/feel/atlas/")) || path.endsWith(".data")) asked.push(path);
   });
   await open(page, "/game/1-ashfall-keep");
   const word = page.locator(".own-areas a").first();
+  await word.scrollIntoViewIfNeeded();
+  await expect(page.getByRole("button", { name: "Pause illustrations" })).toBeVisible();
+  await word.focus();
+  await expect(word.locator(".at-clock")).toHaveCount(1);
   expect(asked).toEqual([]);
   await word.press("Enter");
-  const dialog = page.getByRole("dialog", { name: /What it feels like/ });
-  await expect(dialog.getByRole("button", { name: /Ashfall Keep .*All areas/ })).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: /Gameplay/ });
+  await expect(dialog.getByRole("button", { name: /Ashfall Keep .*Back to the game/ })).toBeVisible();
   const selected = dialog.getByRole("button", { pressed: true }).filter({ hasNot: page.locator("svg") });
   await expect(selected).toBeFocused();
   await expect(selected).toHaveAccessibleDescription(/of .* games/);
   await page.keyboard.press("Escape");
   await expect(dialog.getByRole("complementary")).toBeHidden();
   await page.keyboard.press("Escape");
-  await expect(dialog.getByRole("region", { name: "What it feels like" })).toBeVisible();
+  await expect(dialog.getByRole("region", { name: "Gameplay" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(word).toBeFocused();
@@ -189,6 +193,29 @@ journey("a word opens its own detail in Atlas and Escape retraces the steps", ["
   await page.goBack();
   await expect(word).toBeFocused();
   expect(asked).toEqual(["/feel/atlas/1"]);
+});
+
+journey("Atlas shows the games it counted and the game name goes straight back", ["game"], async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, "/game/1-ashfall-keep");
+  const area = page.locator(".own-areas h3 button").first();
+  await area.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await dialog.locator(".gp-word").first().press("Enter");
+  const find = dialog.getByRole("button", { name: "Find games" });
+  await expect(find).toBeEnabled();
+  const detail = await dialog.getByRole("status").innerText();
+  const total = Number(/(\d+) of/.exec(detail)![1]);
+  await find.press("Enter");
+  const results = dialog.getByRole("region", { name: "Matching games" });
+  await expect(results.getByRole("link")).toHaveCount(Math.min(total, 24));
+  await page.keyboard.press("Escape");
+  await expect(results).toBeHidden();
+  await expect(find).toBeFocused();
+  await dialog.getByRole("button", { name: /Back to the game/ }).press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(area).toBeFocused();
 });
 
 for (const [width, height] of [[1978, 2037], [2560, 1440]] as const) {
@@ -229,7 +256,7 @@ journey("Atlas keeps a place in each area and one step in the history of the gam
   await page.setViewportSize({ width: 320, height: 568 });
   const game = "/game/1-ashfall-keep?side=critics";
   await open(page, game);
-  const dive = page.getByRole("button", { name: "Explore all traits" });
+  const dive = page.getByRole("button", { name: /Gameplay Explore all \d+ traits/ });
   await dive.focus();
   // WebKit scrolls to it only with the next frame.
   await expect(dive).toBeInViewport({ ratio: 1 });

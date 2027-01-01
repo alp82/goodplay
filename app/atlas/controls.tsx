@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { inDigits } from "../../core/language.ts";
 import { LEVEL_WORDS } from "../taste/words.ts";
 import { goesFor, putsOff } from "../texts/fits.ts";
 import * as say from "../texts/atlas.ts";
@@ -75,24 +74,6 @@ export function Taste({ match, words, go }: { match: OwnMatch | null | undefined
         </div>
       )}
     </div>
-  );
-}
-
-export function Note({ word, match, clear }: { word: Trait; match: OwnMatch | null | undefined; clear: () => void }) {
-  const text = word.graded ? say.asStrong : say.present;
-  const feeling = match?.off.includes(word.key) ? putsOff : match?.yours.includes(word.key) ? goesFor : "";
-  return (
-    <aside className="gp-note">
-      <p id="atlas-detail" aria-live="polite" aria-atomic="true">
-        <strong>{word.text}</strong>
-        {word.graded && <b>{word.strong ? say.prominent : say.lighter}</b>}
-        {feeling && <b className="gp-mark">{feeling}</b>}
-        <span>{text(inDigits(word.count), inDigits(word.known))}</span>
-      </p>
-      <button onClick={clear} aria-label={say.closeDetail}>
-        ×
-      </button>
-    </aside>
   );
 }
 

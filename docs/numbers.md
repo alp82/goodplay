@@ -316,7 +316,7 @@ The short description starts at `PLENTY` in [the fingerprints](../core/feel/fing
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `MOST_AREAS`, `MOST_WORDS` | 4 · 3 | Columns on a game's page, and words in each. They are read in three seconds, and the score stays on the first screen | eye |
+| `MOST_AREAS`, `MOST_WORDS` | 4 · 3 | Areas in Gameplay and words in each. Two rows of two areas leave room on a phone for the illustration | eye |
 | `ALWAYS`, `STRONG` | 2 · 0.4 | So many areas always stand there, and any other one only when this share of all games has less of it | eye |
 | `POWER` | 2.5 | One thing done fully beats five that are only there | eye |
 

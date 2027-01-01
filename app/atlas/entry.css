@@ -1,53 +1,247 @@
-.gp-dive {
+.game #traits {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  margin: 30px 0 0 calc(-1 * var(--begin));
+  width: 100vw;
+  scroll-margin-top: max(76px, (100svh - 376px) / 2);
+  padding: 44px max(5%, (100vw - 1250px)/2);
+  z-index: 2;
+}
+.following {
+  margin-top: 20px;
+}
+.following :is(.sources, .awards) {
+  margin-top: 30px;
+}
+.following .magazines {
+  grid-column: 1/-1;
+}
+.game #traits button {
+  font: inherit;
   cursor: pointer;
   background: none;
   border: 0;
   color: inherit;
-  font: inherit;
+  padding: 0;
+  text-align: left;
+}
+.game #traits .gp-dive:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.game #traits .gp-dive,
+.at-call {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 16px;
+  gap: 12px;
+  flex-direction: column;
+  text-align: center;
+  letter-spacing: -0.03em;
+}
+.at-call strong {
+  font-size: clamp(34px, 3.8vw, 60px);
+  font-stretch: 117%;
+  font-weight: 850;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+}
+.at-call > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(17px, 1.42vw, 24px);
+  letter-spacing: -0.025em;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.at-call i {
+  width: 1.35em;
+  height: 1.35em;
+  flex: none;
+}
+.at-mascot {
+  display: block;
+  width: min(17vw, 248px);
+  height: min(12vw, 176px);
+}
+.game #traits:where(:has(ul)) {
+  grid-template-columns: 40% 60%;
+}
+.game #traits .own-areas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 4vw;
+  width: 100%;
+  pointer-events: none;
+}
+.game #traits .own-areas > li {
+  min-width: 0;
+  --tone: color-mix(in srgb, var(--area) 78%, white);
+}
+.game #traits .own-areas > li:only-child {
+  grid-column: 1/-1;
+  justify-self: center;
+}
+.game #traits .own-areas :is(button, a) {
+  pointer-events: auto;
+  position: relative;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.game #traits h3 {
+  display: flex;
+  align-items: center;
+  margin: 0 0 5px;
+  color: var(--tone);
   font-weight: 720;
-  padding: 8px 0;
-  min-height: 44px;
+  font-size: clamp(17px, 1.43vw, 23px);
+  line-height: 1.25;
 }
-.gp-dive i {
-  width: 7px;
-  height: 7px;
-  transform: rotate(45deg);
-  background: #bb74f7;
-  box-shadow:
-    6px -6px #faee5a,
-    -6px 6px #6ff6ee,
-    0 12px #3db35a;
-  margin: 0 6px 0 11px;
-  transition: rotate 0.24s;
+.game #traits h3 button > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
 }
-.gp-dive:hover i {
-  rotate: 90deg;
+.game #traits h3 i {
+  font-size: 1.3em;
+  font-style: normal;
+  line-height: 1;
 }
-.gp-dive span {
-  font-size: 21px;
+.own-areas h3 .sign {
+  width: 22px;
+  height: 22px;
 }
-dialog.atlas-opening {
-  border: none;
-  padding: 18px;
-  background: #15111d;
-  color: white;
-  border-radius: 20px;
+.own-areas a {
+  display: inline-block;
+  padding: 4px 0;
+  font-weight: 560;
+  line-height: 1.2;
 }
-.atlas-opening button {
-  background: none;
-  color: inherit;
-  font-size: 24px;
-  border: none;
-  cursor: pointer;
-  width: 44px;
-  height: 44px;
+.game #traits .own-areas:lang(de) li li:first-child a {
+  font-stretch: 92%;
 }
-@media (prefers-reduced-motion: reduce) {
-  .gp-dive i {
-    transition: none;
+.game #traits li li:first-child a {
+  font-weight: 790;
+  letter-spacing: -0.028em;
+  font-stretch: 110%;
+  font-size: clamp(19px, 1.65vw, 27px);
+}
+.game #traits li li + li a {
+  font-size: clamp(16px, 1.28vw, 21px);
+}
+@media (max-width: 850px) {
+  .game #traits {
+    grid-template-columns: 1fr;
+    padding: 26px 5vw;
+    gap: 14px;
   }
+  .game #traits .own-areas {
+    gap: 14px 18px;
+    width: min(100%, 560px);
+  }
+  .game #traits h3 {
+    font-size: 16px;
+    margin: 0;
+  }
+  .game #traits h3 button > span {
+    min-height: 31px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .game #traits h3 .sign {
+    height: 18px;
+    width: 18px;
+  }
+  .game #traits li li:first-child a {
+    font-size: clamp(16px, 4.6vw, 20px);
+  }
+  .game #traits li li + li a {
+    font-size: clamp(14px, 4vw, 17px);
+  }
+  .game #traits .own-areas:has(> li:nth-child(3)) li :is(li:nth-child(3), [data-long] + li, [data-long]:not(:first-child)) {
+    display: none;
+  }
+  .game #traits .gp-dive {
+    gap: 4px;
+  }
+  .at-call {
+    gap: 6px;
+  }
+  .at-call strong {
+    font-size: clamp(27px, 7vw, 34px);
+  }
+  .at-call > span {
+    font-size: clamp(15px, 4vw, 18px);
+  }
+  .at-mascot {
+    width: 130px;
+    height: 90px;
+  }
+}
+
+.at-call i {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fffaf6;
+  color: #24172a;
+  font: 700 1em/1 system-ui;
+  text-shadow: none;
+}
+
+.own-mark {
+  position: absolute;
+  inset: 0 auto 0 calc(100% + 5px);
+  display: grid;
+  align-content: center;
+  color: var(--you);
+}
+.own-mark .icon {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+.own-mark[data-kind="off"] {
+  color: var(--off);
+}
+.own-mark[data-kind="off"] .icon {
+  fill: none;
+  stroke-width: 3.4;
+}
+
+@media (max-width: 850px) {
+  .own-mark {
+    left: calc(100% + 3px);
+  }
+  .own-mark .icon {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+.game #traits .own-areas a {
+  text-decoration: none;
+  color: #e6dfee;
+}
+.game #traits .own-areas li li:first-child a {
+  color: var(--ink);
+}
+.game #traits .own-areas a > span:first-child {
+  text-decoration: underline 1.5px color-mix(in srgb, var(--tone) 50%, transparent);
+  text-underline-offset: 4px;
+}
+.game #traits .own-areas a:is(:hover, :focus-visible) > span:first-child {
+  text-decoration-color: var(--tone);
+  text-decoration-thickness: 2.5px;
+}
+
+.game #traits :focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+  border-radius: 6px;
 }

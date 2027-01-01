@@ -6,7 +6,7 @@ const FEELS = new Set([...words, ...said, ...groups].filter(({ en, text }) => en
 /** People who play say these in German too, and the rest are names. */
 const SAME = new Set([
   "Deutsch", "English", "GoodPlay", "Steam", "Wikipedia", "Wikidata", "IGDB.com", "GoodWatch", "alperortac", "Fandom", "PCGamingWiki", "StrategyWiki", "Humble Store", "GamesRadar+", "IGN", "Google", "Discord",
-  "Computer", "Genre", "Genres", "Name", "Publisher", "Remaster", "Add-ons", "Story", "Action", "Fantasy", "Horror", "Adventure", "Indie", "Arcade", "Shooter", "Simulation", "Sandbox", "Survival", "Thriller", "Drama", "Comedy", "Mystery", "Point-and-click", "Visual Novel", "Anna Example", "Some Street 1", "12345 Some Town", "Germany", "anna@goodplay.example",
+  "Computer", "Genre", "Genres", "Name", "Publisher", "Remaster", "Add-ons", "Gameplay", "Story", "Action", "Fantasy", "Horror", "Adventure", "Indie", "Arcade", "Shooter", "Simulation", "Sandbox", "Survival", "Thriller", "Drama", "Comedy", "Mystery", "Point-and-click", "Visual Novel", "Anna Example", "Some Street 1", "12345 Some Town", "Germany", "anna@goodplay.example",
 ].map((text) => text.toLowerCase()));
 
 /**

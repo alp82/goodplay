@@ -22,3 +22,12 @@ export const present = both(
 );
 export const close = both("Close", "Schließen");
 export const credit = both("IGDB", "IGDB");
+export const findGames = both("Find games", "Spiele finden");
+export const backToTraits = both("Back to traits", "Zu den Merkmalen");
+export const removeTrait = both((word: string) => "Remove " + word, (word) => word + " entfernen");
+export const clearTraits = both("Clear selection", "Auswahl löschen");
+export const nextGames = both("Next games", "Nächste Spiele");
+export const previousGames = both("Previous games", "Vorige Spiele");
+export const matchingGames = both("Matching games", "Passende Spiele");
+export const pause = both("Pause illustrations", "Illustrationen anhalten");
+export const resume = both("Play illustrations", "Illustrationen abspielen");

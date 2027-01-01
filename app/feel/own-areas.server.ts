@@ -1,9 +1,9 @@
 import type { Database } from "../../core/db/client.ts";
 import { pickTelling } from "../../core/feel/index.ts";
-import { type Feel, type Fingerprints, NOTICED, PLENTY, readFeel } from "../../core/feel/memory.ts";
+import { type Fingerprints, PLENTY, readFeel } from "../../core/feel/memory.ts";
 import { type Area, AREAS, areaOf } from "./areas.ts";
 import { wordAt } from "../word-planet/words.ts";
-import { hasChapter } from "./atlas.server.ts";
+import { entriesOf } from "./atlas.server.ts";
 import { judgedAs } from "./judged.server.ts";
 import { traitName } from "./names.server.ts";
 import { WORDS } from "./words.ts";
@@ -21,6 +21,7 @@ export interface OwnWord {
 export interface FeltWord extends OwnWord {
   /** Its name in the address of its place on the planet, or null for a word that isn't there. */
   slug: string | null;
+  sign: string;
 }
 
 /** One area of a game's feel, with its own words for it. */
@@ -42,16 +43,34 @@ const POWER = 2.5;
 const STRENGTH = Float32Array.from({ length: 21 }, (_, halves) => (halves / 20) ** POWER);
 
 /** What makes a game what it is: its strongest areas, each with a few words. Null without any safe traits, an empty list if there are only details. */
-export async function ownAreas(sql: Database, gameId: number): Promise<OwnArea[] | null> {
+export async function ownAreas(sql: Database, gameId: number) {
   const feel = await readFeel(sql);
   if (!feel) return null;
   const row = feel.prints.row.get((await judgedAs(sql, [gameId]))(gameId));
   if (row === undefined) return null;
-  const felt = feltIn(feel, row);
-  if (!felt.length) {
-    return feel.prints.aspects.some(({ address }, col) => (feel.prints.value(row, col) ?? 0) >= NOTICED && hasChapter(address)) ? [] : null;
-  }
-  const strengthOf = strengthIn(feel.prints);
+  const entries = entriesOf(feel.prints, row);
+  const first = entries[0];
+  if (!first) return null;
+  const felt = entries.flatMap(({ key, kind, col: column, value, label, where }) => {
+    if (kind !== "score" || value < PLENTY || SAYS_NOTHING.has(key)) return [];
+    const area = areaOf(key);
+    // How long a game takes is no feeling.
+    if (WORDS.has(key) && !area) return [];
+    const word = { key, area, sign: where[1], text: traitName(key, label), slug: wordAt(key)?.slug ?? null };
+    return [{ word, column, weight: feel.likeness.standsOut(row, column) * (value / 10) ** 1.5 }];
+  });
+  return { count: entries.length, sign: first.where[1], areas: strongestAreas(feel.prints, row, felt) };
+}
+
+interface Candidate {
+  word: FeltWord;
+  column: number;
+  weight: number;
+}
+
+function strongestAreas(prints: Fingerprints, row: number, felt: Candidate[]): OwnArea[] {
+  if (!felt.length) return [];
+  const strengthOf = strengthIn(prints);
   // A list whose groups have no areas, such as the one of the demo, has all of its words in one.
   const strongest = [...new Set(felt.map(({ word }) => word.area))]
     .map((area) => ({ area, strength: area ? strengthOf(row, area) : 0 }))
@@ -60,21 +79,9 @@ export async function ownAreas(sql: Database, gameId: number): Promise<OwnArea[]
     .slice(0, MOST_AREAS);
   const said: number[] = [];
   return strongest.flatMap(({ area }) => {
-    const words = pickTelling(feel.prints, felt.filter(({ word }) => word.area === area), { count: MOST_WORDS, perGroup: MOST_WORDS, said });
+    const words = pickTelling(prints, felt.filter(({ word }) => word.area === area), { count: MOST_WORDS, perGroup: MOST_WORDS, said });
     said.push(...words.map(({ column }) => column));
-    return words.length > 0 ? [{ area, words: words.map(({ word }) => ({ ...word, slug: wordAt(word.key)?.slug ?? null })) }] : [];
-  });
-}
-
-/** Everything that a game clearly has, and how much it tells about it. A 10 tells more than a 7 that is just as rare. */
-function feltIn({ prints, likeness }: Feel, row: number) {
-  return prints.aspects.flatMap(({ address, label, kind }, column) => {
-    const score = prints.value(row, column);
-    if (kind !== "score" || !score || score < PLENTY || SAYS_NOTHING.has(address) || !hasChapter(address)) return [];
-    const [own, area] = [WORDS.get(address), areaOf(address)];
-    // How long a game takes is no feeling.
-    if (own && !area) return [];
-    return [{ word: { key: address, text: traitName(address, label), area }, column, weight: likeness.standsOut(row, column) * (score / 10) ** 1.5 }];
+    return words.length > 0 ? [{ area, words: words.map(({ word }) => word) }] : [];
   });
 }
 

@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, onTestFinished, test } from "vitest";
+import { atlasOf } from "../app/feel/atlas.server.ts";
 import { ownAreas } from "../app/feel/own-areas.server.ts";
 import { PLAY_MENU, PLAYS } from "../core/catalog/query.ts";
 import { madeUpDatabase } from "./support/database.ts";
@@ -213,16 +214,17 @@ describe("a game's own feel", () => {
 
   test("leaves working links without scripts and the full set of traits for later", async () => {
     const judged = await sql<{ id: number }[]>`select game_id as id from fingerprints order by game_id`;
-    const all = await Promise.all(judged.map(async ({ id }) => ({ id, words: (await ownAreas(sql, id) ?? []).flatMap((own) => own.words) })));
+    const all = await Promise.all(judged.map(async ({ id }) => ({ id, words: ((await ownAreas(sql, id))?.areas ?? []).flatMap((own) => own.words) })));
     const { id, words } = all.find((own) => own.words.length > 1)!;
     const html = await pageOf(id);
-    // Below the name and before the score, because that is what the first screen shows.
-    const places = ["<h1", "What it feels like", 'id="score-heading"', "Facts</h2>"].map((part) => html.indexOf(part));
+    // One way into Gameplay below the score.
+    const places = ["<h1", 'id="score-heading"', 'id="traits"', "Gameplay", "Facts</h2>"].map((part) => html.indexOf(part));
     expect(places).toEqual(places.toSorted((a, b) => a - b));
     expect(places).not.toContain(-1);
     expect(linksIn(html)).toEqual(expect.arrayContaining([`/feel?like=${id}&side=critics`, ...words.slice(0, 1).map(({ key, slug }) => (slug ? `/feel/${slug}?side=critics` : `/feel?lots=${key}&side=critics`))]));
     const body = await (await request(`/feel/atlas/${id}`)).json() as { words: { key: string }[] };
     expect(body.words.map(({ key }) => key)).toEqual(expect.arrayContaining(words.map(({ key }) => key)));
+    expect(html).toContain(`Explore all ${body.words.length} traits`);
     expect(html).not.toContain("gp-scene");
     expect(html).not.toContain("gp-rail");
   });
@@ -231,8 +233,20 @@ describe("a game's own feel", () => {
     const [unknown] = await sql<{ id: number }[]>`
       select game_id as id from catalog c where not exists (select from fingerprints f where f.game_id = c.game_id)
         and not exists (select from fingerprint_families f where f.game_id = c.game_id) order by game_id limit 1`;
-    expect(await pageOf(unknown!.id)).not.toContain("What it feels like");
+    expect(await pageOf(unknown!.id)).not.toContain('id="traits"');
     expect(await (await request(`/feel/atlas/${unknown!.id}`)).json()).toEqual({ words: [] });
+  });
+
+  test("only the words offered for this game can ask for matching covers", async () => {
+    const [first] = await sql<{ id: number }[]>`select game_id as id from fingerprints order by game_id limit 1`;
+    const id = first!.id;
+    const word = (await atlasOf(sql, id))[0]!.key;
+    const matches = (keys: string[], page = 0) => request(`/feel/atlas/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ keys, page }) });
+    const answer = await matches([word]);
+    expect(answer.headers.get("cache-control")).toBe("no-store");
+    expect(await answer.json()).toMatchObject({ games: expect.arrayContaining([expect.objectContaining({ id })]) });
+    for (const invalid of [[], [word, word], ["no.such.word"], ["story.ending.happy"], Array<string>(13).fill(word)]) expect((await matches(invalid)).status).toBe(400);
+    for (const page of [-1, 0.1, 100000]) expect((await matches([word], page)).status).toBe(400);
   });
 
   test("a bad id never reaches the database", async () => {

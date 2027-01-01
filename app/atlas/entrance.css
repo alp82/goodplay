@@ -1,0 +1,154 @@
+dialog.atlas-opening {
+  border: none;
+  padding: 18px;
+  background: #15111d;
+  color: white;
+  border-radius: 20px;
+}
+.atlas-opening button {
+  background: none;
+  color: inherit;
+  font-size: 24px;
+  border: none;
+  cursor: pointer;
+  width: 44px;
+  height: 44px;
+}
+
+.game #traits .at-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.27;
+  mask-image: linear-gradient(transparent, #000 28%, #000 73%, transparent);
+}
+.game #traits .at-back[data-cover] {
+  opacity: 0.21;
+}
+.game #traits {
+  text-shadow: 0 1px 5px #130e21;
+}
+.game #traits button {
+  text-shadow: inherit;
+}
+.game #traits canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 5px 5px #10081970);
+  pointer-events: none;
+}
+.game #traits .gp-dive:is(:hover, :focus-visible) .at-call i {
+  scale: 1.12;
+  rotate: 7deg;
+}
+.game #traits li:is(:hover, :focus-within) h3 {
+  color: color-mix(in srgb, var(--tone) 65%, white);
+}
+.game #traits li:is(:hover, :focus-within) i {
+  translate: 4px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .game #traits :is(canvas, svg, i) {
+    transition:
+      scale 0.22s,
+      rotate 0.22s,
+      translate 0.22s;
+  }
+  .game #traits .at-mascot canvas {
+    animation: at-appear 0.31s cubic-bezier(0.15, 0.83, 0.23, 1);
+  }
+  .game #traits .at-back {
+    animation: at-fade 0.32s ease-out;
+  }
+}
+@keyframes at-appear {
+  from {
+    transform: translateY(12px) scale(0.93);
+    opacity: 0.2;
+  }
+}
+@keyframes at-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.game #traits .own-areas .at-clock {
+  display: block;
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  min-height: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tone) 32%, transparent);
+  pointer-events: none;
+}
+.at-clock > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--tone);
+  border-radius: 4px;
+  transform-origin: left;
+}
+.game #traits a:has(> .at-clock) {
+  color: color-mix(in srgb, var(--tone) 60%, white);
+}
+.game #traits a:has(> .at-clock):before {
+  content: "";
+  position: absolute;
+  inset: 0 -7px -1px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--area) 22%, #1610205c);
+  border-radius: 6px;
+}
+.game #traits a:has(.at-clock) > span:first-child {
+  text-decoration: none;
+}
+.game #traits .at-pause {
+  position: absolute;
+  bottom: 15px;
+  right: max(1vw, 12px);
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  color: #ddd2e7;
+}
+.game #traits .at-pause:hover {
+  color: white;
+}
+.game #traits .at-pause svg {
+  width: 15px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .at-clock > span {
+    animation: at-time 4s linear both;
+  }
+}
+@keyframes at-time {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game #traits .at-pause {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .game #traits .at-pause {
+    bottom: 0;
+    right: 0;
+  }
+}

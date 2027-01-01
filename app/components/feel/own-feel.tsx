@@ -1,12 +1,10 @@
-import { createPortal } from "react-dom";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useIsAsleep } from "../../back/pages";
-import type { Trait } from "../../feel/atlas.server.ts";
 import type { OwnMatch } from "../../taste/answers.server.ts";
 import { useIsHere } from "../../taste/store.ts";
+import { again } from "../again.ts";
 import { useLate } from "../late.ts";
-import { ask } from "./use-answer.ts";
 import { type Side, withSide } from "../../../core/catalog/query.ts";
 import { AREA } from "../../feel/areas.ts";
 import type { FeltWord, OwnArea } from "../../feel/own-areas.server.ts";
@@ -19,110 +17,102 @@ import { staysHere } from "./press.ts";
 import "../../atlas/entry.css";
 import * as say from "../../texts/fits.ts";
 
-interface OwnFeelProps {
+export interface OwnFeelProps {
   game: { id: number; name: string; coverImageId: string | null; scene: { imageId: string } | null };
   areas: OwnArea[];
+  count: number;
+  sign: string;
   match?: OwnMatch | null;
 }
 
-const load = () => import("../../atlas/inside");
+const load = again(() => import("../../atlas/entrance"));
 
 /** One entry in this tab, however far someone goes inside Atlas. Only the
  * hash travels with a shared link. The short words still work without JS. */
-export function OwnFeel({ game, areas, match }: OwnFeelProps) {
+export function OwnFeel({ game, areas, match, count, sign }: OwnFeelProps) {
   const side = useSide();
   const here = useIsHere();
   const asleep = useIsAsleep();
   const { pathname, search, hash, state } = useLocation();
   const navigate = useNavigate();
   const open = here && !asleep && hash === "#atlas";
-  const { Part, bring } = useLate(load);
-  const [traits, setTraits] = useState<Trait[] | null>();
-  const cache = useRef<Trait[]>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const entry = useRef<HTMLButtonElement>(null);
+  const { Part: Entrance, bring } = useLate(load);
+  const [stage, mount] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!stage || !here || asleep || Entrance) return;
+    if (open) {
+      void bring();
+      return;
+    }
+    const watch = new IntersectionObserver(([hit]) => {
+      if (!hit?.isIntersecting) return;
+      watch.disconnect();
+      void bring();
+    });
+    watch.observe(stage);
+    return () => watch.disconnect();
+  }, [here, asleep, Entrance, open, bring, stage]);
   const from = useRef<HTMLElement>(null);
 
   function enter(element: HTMLElement, atlas = "") {
     from.current = element;
+    stage?.setAttribute("data-in-flight", "");
     void navigate({ pathname, search, hash: "#atlas" }, { preventScrollReset: true, state: { ...state, atlas } });
   }
-  function leave() {
-    if (typeof state?.atlas === "string") void navigate(-1);
-    else void navigate({ pathname, search }, { preventScrollReset: true, replace: true, state });
-  }
-
-  // Measure a direct jump only after showModal, even on a repeat visit.
-  useLayoutEffect(() => {
-    if (!open) return;
-    const modal = dialog.current!;
-    const opener = from.current ?? entry.current;
-    const control = new AbortController();
-    modal.showModal();
-    const data = cache.current ? { words: cache.current } : ask<{ words: Trait[] }>("/feel/atlas/" + game.id, control.signal);
-    void Promise.all([bring(), data]).then(([loaded, answer]) => {
-      if (control.signal.aborted) return;
-      cache.current = answer?.words ?? null;
-      setTraits(loaded ? cache.current : null);
-    });
-    return () => {
-      control.abort();
-      modal.close();
-      setTraits(undefined);
-      opener?.focus({ preventScroll: true });
-    };
-  }, [game.id, bring, open, cache, entry, from]);
-
   const { yours = [], off = [] } = match ?? {};
   return (
-    <section className="own-feel" aria-labelledby="feel-heading">
+    <section id="traits" ref={mount} className="own-feel" aria-labelledby="feel-heading">
       <h2 id="feel-heading" className="visually-hidden">
-        {say.whatFeel}
+        {say.gameplay}
       </h2>
-      {areas.length > 0 && <ul className="own-areas">
-        {areas.map(({ area, words }) => (
-          <li key={area} style={colorOf(area)}>
-            {area && (
-              <h3>
-                <Sign area={area} />
-                {AREA[area].name}
-              </h3>
-            )}
-            <ul>
-              {words.map((word, index) => (
-                <li key={word.key} data-long={word.text.length > (index === 0 ? FIRST_LINE : LINE) || undefined}>
-                  <Link to={allWith(word, side)} aria-haspopup="dialog" onClick={(event) => {
-                    if (!staysHere(event)) return;
-                    event.preventDefault();
-                    enter(event.currentTarget, word.key);
-                  }} data-stop="">
-                    <span>{word.text}</span>
-                    {off.includes(word.key) ? <Mark kind="off" /> : yours.includes(word.key) && <Mark kind="yours" />}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ul>}
-      {here && <button className="gp-dive" ref={entry} aria-haspopup="dialog" onClick={(e) => enter(e.currentTarget)}>
-        <i aria-hidden="true" />
-        {say.explore} <span aria-hidden="true">↗</span>
-      </button>}
-      {open && createPortal(
-        <dialog ref={dialog} className={Part && traits?.length ? "gp-deep" : "atlas-opening"} aria-label={game.name + " · " + say.whatFeel}
-          onCancel={(event) => { event.preventDefault(); leave(); }}
-          onClose={(event) => { if (!event.currentTarget.open) leave(); }}>
-          {Part && traits?.length ? (
-            <Part game={game} match={match} words={traits} start={state?.atlas} close={leave} />
-          ) : (
-            <>
-              <output>{traits === undefined ? say.whatFeel + " …" : traits === null ? say.answerMissing : say.gameNotDescribed}</output>
-              <button onClick={leave} aria-label={say.backToGame}>×</button>
-            </>
-          )}
-        </dialog>, document.body,
+      <button className="gp-dive" aria-label={say.gameplay + " " + say.explore(count)} aria-haspopup="dialog" onClick={(e) => enter(e.currentTarget)}>
+        <span className="at-call">
+          <strong>{say.gameplay}</strong>{" "}
+          <span>
+            {say.explore(count)} <i aria-hidden="true">↗</i>
+          </span>
+        </span>
+        <span className="at-mascot" />
+      </button>
+      {areas.length > 0 && (
+        <ul className="own-areas">
+          {areas.map(({ area, words }) => (
+            <li data-land={area} key={area} style={colorOf(area)}>
+              {area && (
+                <h3>
+                  <button aria-haspopup="dialog" onClick={(e) => enter(e.currentTarget, "area:" + area)}>
+                    <span>
+                      <Sign area={area} />
+                      {AREA[area].name} <i aria-hidden="true">›</i>
+                    </span>
+                  </button>
+                </h3>
+              )}
+              <ul>
+                {words.map((word, index) => (
+                  <li key={word.key} data-long={word.text.length > (index === 0 ? FIRST_LINE : LINE) || undefined}>
+                    <Link
+                      data-sign={word.sign}
+                      to={allWith(word, side)}
+                      aria-haspopup="dialog"
+                      onClick={(event) => {
+                        if (!staysHere(event)) return;
+                        event.preventDefault();
+                        enter(event.currentTarget, word.key);
+                      }}
+                      data-stop=""
+                    >
+                      <span>{word.text}</span>
+                      {off.includes(word.key) ? <Mark kind="off" /> : yours.includes(word.key) && <Mark kind="yours" />}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
       )}
+      {here && !asleep && stage && Entrance && <Entrance game={game} match={match} stage={stage} sign={sign} open={open} opener={from} />}
     </section>
   );
 }

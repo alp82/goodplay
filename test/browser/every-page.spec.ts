@@ -14,7 +14,7 @@ const THUMB = 40;
 const TARGET = 24;
 /** What Tab may pass by, because the keys 1 to 7 do the same on every cover. test/browser/journeys/taste.spec.ts presses them. */
 const KEYS_DO_IT = ".corners";
-/** The words of a game stand close, so that its score is on the first screen of a phone, as docs/look.md asks. */
+/** The short lists of words stay together in two columns on a phone. */
 const TIGHT = ".own-areas";
 /** When something is too wide, nearly everything around it sticks out as well. */
 const MOST_NAMED = 3;

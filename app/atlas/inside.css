@@ -730,44 +730,6 @@ dialog.gp-deep {
   border-radius: 100%;
   background: var(--tone);
 }
-.gp-note {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 24px;
-  padding: 10px 24px;
-  align-self: center;
-  animation: gp-rise 0.2s var(--ease-out);
-  border-radius: 16px;
-  background: #282330;
-}
-.gp-note p {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 7px 16px;
-  margin: 0;
-  font-size: 15px;
-}
-.gp-note strong {
-  font-size: 22px;
-  letter-spacing: -0.04em;
-}
-.gp-note b {
-  color: var(--bright);
-}
-.gp-note span {
-  color: #e4dfea;
-}
-.gp-note .gp-mark {
-  color: #ffacd3;
-}
-.gp-note button {
-  width: 42px;
-  height: 40px;
-  font-size: 28px;
-  flex: none;
-}
 @media (min-width: 761px) and (max-width: 1099px) {
   .gp-rail {
     gap: 1.2vw;
@@ -881,23 +843,6 @@ dialog.gp-deep {
     bottom: 4px;
     left: 8px;
     line-height: 12px;
-  }
-  .gp-note {
-    gap: 6px;
-    width: 94%;
-    box-sizing: border-box;
-    padding: 10px 10px 10px 15px;
-  }
-  .gp-note p {
-    gap: 2px 9px;
-    font-size: 13px;
-    flex: 1;
-  }
-  .gp-note p span {
-    width: 100%;
-  }
-  .gp-note strong {
-    font-size: 18px;
   }
 }
 @media (max-width: 760px) and (max-height: 730px) {
@@ -1062,14 +1007,102 @@ dialog.gp-deep {
     display: none;
   }
 }
-.gp-note strong {
-  overflow-wrap: anywhere;
-}
-.gp-note p {
-  min-width: 0;
-}
 .gp-deep .gp-taste section button {
   max-width: 100%;
   height: auto;
   overflow-wrap: anywhere;
+}
+
+/* The title and columns occupy one continuous space below the navigation. */
+.gp-reading {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-block: auto;
+}
+.gp-reading .gp-scroll {
+  flex: 0 1 auto;
+}
+.gp-view:has(.gp-scroll) .gp-head {
+  height: 60px;
+}
+.gp-rail {
+  padding: 6px 0 20px;
+  gap: clamp(16px, 3vw, 54px);
+}
+.gp-reading .gp-title {
+  margin: clamp(20px, 4dvh, 72px) 0 0;
+}
+.gp-scroll .gp-spread {
+  margin: 0 auto;
+  padding-block: clamp(26px, 4dvh, 65px);
+}
+.gp-reading .gp-title canvas {
+  height: clamp(63px, 9dvh, 102px);
+}
+.gp-view:has(.gp-scroll) + .gp-credit {
+  left: 12px;
+  bottom: 6px;
+}
+.gp-view:has(.gp-scroll) .gp-scroll {
+  margin-bottom: 20px;
+}
+@media (min-width: 1200px) and (min-height: 980px) and (max-aspect-ratio: 25/22) {
+  .gp-scroll .gp-spread[data-columns="2"] {
+    max-width: min(84vw, 1520px);
+    gap: 7vw;
+  }
+  .gp-scroll .gp-column {
+    --sign: clamp(74px, 5.75vw, 115px);
+    --gap: clamp(36px, 3.8vh, 92px);
+  }
+  .gp-scroll .gp-chapter h3 {
+    font-size: clamp(30px, 2.1vw, 46px);
+  }
+  .gp-scroll .gp-chapter p {
+    font-size: clamp(21px, 1.65vw, 34px);
+  }
+  .gp-scroll .gp-chapter .gp-minor {
+    font-size: clamp(19px, 1.4vw, 27px);
+  }
+}
+@media (max-height: 780px) {
+  .gp-rail {
+    padding-block: 3px 13px;
+  }
+  .gp-reading .gp-title {
+    margin-top: 15px;
+  }
+  .gp-scroll .gp-spread {
+    padding-block: 18px;
+  }
+  .gp-reading .gp-title canvas {
+    height: 52px;
+    width: 62px;
+  }
+}
+@media (max-width: 799px) {
+  .gp-view:has(.gp-scroll) .gp-head {
+    height: 50px;
+  }
+  .gp-rail {
+    gap: 0;
+    padding: 4px 0 11px;
+  }
+  .gp-reading .gp-title {
+    margin-top: 8px;
+  }
+  .gp-scroll .gp-spread {
+    padding-block: 20px;
+  }
+  .gp-reading .gp-title canvas {
+    height: 46px;
+    width: 50px;
+  }
+  .gp-reading .gp-title h2 {
+    font-size: clamp(26px, 7vw, 34px);
+  }
+  .gp-reading .gp-title {
+    gap: 8px;
+  }
 }

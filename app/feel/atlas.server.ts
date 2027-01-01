@@ -20,18 +20,27 @@ function chapter(key: string) {
   if (land) return [land.area, land.en, land.en === "People" ? people : land.name] as const;
 }
 
-/** Cheap enough for the short description. A game with only small details may still have an Atlas. */
+/** Whether a word belongs in Atlas at all, regardless of its strength. */
 export function hasChapter(key: string): boolean {
   return chapter(key) !== undefined;
 }
 
-export async function traitsOf(prints: Fingerprints, row: number) {
-  const frequency = await frequenciesOf(prints);
-  const words = prints.aspects.flatMap(({ address: key, label, kind }, col) => {
+/** One definition of what can be shown, shared by the entrance, Atlas and exact matches.
+ * The short description never needs frequencies, sorting or the full texts. */
+export function entriesOf(prints: Fingerprints, row: number) {
+  const available = prints.aspects.flatMap(({ address: key, label, kind }, col) => {
     const value = prints.value(row, col);
     if (value === null || value < NOTICED) return [];
     const where = chapter(key);
-    if (!where) return [];
+    return where ? [{ key, col, kind, value, label, where }] : [];
+  });
+  const keys = new Set(available.map((w) => w.key));
+  return available.filter((w) => !(w.key === "theme.subjects.sport" && keys.has("play.sport")) && !(w.key === "theme.subjects.love_life" && keys.has("people.dating")));
+}
+
+export async function traitsOf(prints: Fingerprints, row: number) {
+  const frequency = await frequenciesOf(prints);
+  const words = entriesOf(prints, row).map(({ key, label, kind, col, value, where }) => {
     const [area, sign, group] = where;
     const word = wordAt(key);
     const time = key.startsWith("shape.sitting.") ? times.indexOf(key.split(".")[2]!) : -1;
@@ -40,13 +49,10 @@ export async function traitsOf(prints: Fingerprints, row: number) {
     const strong = value >= PLENTY;
     // A yes/no choice is simply present. Only scores can stand out further.
     const weight = kind === "score" ? value : PLENTY;
-    return [{ key, area, group, sign, text, count, known, strong, graded: kind === "score", time, weight, lead: Boolean(word?.isFirst) }];
+    return { key, area, group, sign, text, count, known, strong, graded: kind === "score", time, weight, lead: Boolean(word?.isFirst) };
   });
   words.sort((a, b) => b.weight - a.weight || Number(b.lead) - Number(a.lead) || a.count - b.count);
-  const keys = new Set(words.map((w) => w.key));
-  return words
-    .filter((w) => !(w.key === "theme.subjects.sport" && keys.has("play.sport")) && !(w.key === "theme.subjects.love_life" && keys.has("people.dating")))
-    .map(({ weight: _weight, lead: _lead, ...w }) => w);
+  return words.map(({ weight: _weight, lead: _lead, ...w }) => w);
 }
 
 export async function atlasOf(sql: Database, id: number) {

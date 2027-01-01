@@ -41,3 +41,14 @@ export function useAnswer<Answer>(path: string | null, wait = 0): { answer: Answ
   }, [path, wait]);
   return { answer, hurry: useCallback(async () => asking.current?.(), []) };
 }
+
+/** Only Atlas asks for an exact combination. */
+export function askForMatches(id: number, body: string, signal: AbortSignal) {
+  return fetch(ROOT + "/feel/atlas/" + id, {
+    method: "POST",
+    body,
+    cache: "no-store",
+    headers: { "content-type": "application/json" },
+    signal,
+  });
+}

@@ -303,23 +303,22 @@ Mood, action, brains, building, story and world. Each has a color, a sign and a 
 
 ### What a game feels like
 
-On its own page, right below its name and in front of its wide picture: up to four of the six areas beside each other, each with its sign, its name and up to three words ([`own-areas.server.ts`](../app/feel/own-areas.server.ts)). The strongest area comes first, and in each the most telling word.
+One **Gameplay** section spans the game page below the score and above the reviews. Its background comes from the game’s own picture. On a wide screen the invitation to explore stands on the left, above a single moving sign. The [most telling words](../app/feel/own-areas.server.ts) stand in two columns on the right. On a phone the invitation and sign sit above the columns.
 
-- **Only what is strong stands there.** Two areas always do, and a third or a fourth one only when the game has more of it than many others.
-- **A word is a link, and looks like one.** The line below it has the color of its area. A heart or a cross behind it takes no room, because it comes later than the page.
-- **A press on a word opens it in Atlas.** “Explore all traits” below the words opens the whole map. Without scripts the words lead to [the planet](#the-planet-of-words).
-- **All of that is on the first screen, with the score after it.** The picture above the name (`--clear`), the ring and, on a phone, the cover are a little smaller there than on a page without the words. Look at a window of 1366 by 700 points, and at a phone of 390 by 664, which is what Safari's bars leave of an iPhone, before you change any of these sizes.
-- **On a phone two areas stand beside each other**, and from three areas on each has two lines of words. So the score begins at the same height however long the words are.
+- **Lead with what stands out.** Up to four areas have a sign and a name in their color. The strongest comes first. Each leads with its most telling word, followed by up to two others. On a phone make room for a long word by leaving out a weaker one.
+- **One word at a time gets the spotlight.** The line under it fills while its illustration plays. Then a random visible word takes over, from another area when possible. Pointing or tabbing to a word holds it. Pause stops the illustrations. With reduced motion the picture and line stand still.
+- **The whole section opens Atlas.** Pressing an area opens it directly. Pressing a word also selects it. Without scripts or in a new tab a word leads to [the planet](#the-planet-of-words) or its search. Hearts and crosses still mark what somebody likes or dislikes.
+- **Leave out empty places.** When no word stands out, the invitation alone leads to the details. Without a safe word there is no section. Its count includes only words that can be shown.
 
 ### Atlas
 
-[Atlas](../app/atlas/inside.tsx) belongs to one game. Its cover stands on its scene, surrounded by the signs of its areas. On a phone the cover sits above two columns of signs. “Tonight” has its own place below them for such things as how long a sitting takes and when one can save. No other game comes into this view.
+[Atlas](../app/atlas/inside.tsx) belongs to one game. Its cover stands on its scene, surrounded by the signs of its areas. On a phone the cover sits above two columns of signs. “Tonight” has its own place below them for such things as how long a sitting takes and when one can save.
 
-- **The map stands in the middle below the game’s name.** The cover, signs and “Tonight” grow together while there is room on both sides. Inside an area the columns stand together in the middle between the title and the signs below. When they need more room, reading starts at the top.
-- **Leave out empty places.** With only a few traits the signs and words grow. Without a safe word there is no way in. When there are details but none is strong enough for the short description, only the way in stands there.
-- **The sign leads into its area.** Groups follow the dotted path, in reading order. Small details follow the main ones in lighter type. A word opens a note about how common it is among games with a known answer. A heart and a cross mean the same as in the short description. The fit above leads to those very words.
-- **Each area remembers where somebody stopped.** The signs below, a sideways swipe and the arrow keys change areas. Escape closes the detail, then the area, then Atlas. Closing it or going back returns to the same word and place on the game page. A shared link ending in `#atlas` opens the map.
-- **Only the short description comes with the game.** On opening, the page asks for [the traits](../app/feel/atlas.server.ts) and loads the view. Words that give away the story are left out before either answer leaves the server. The signs use the same pictures as the planet, drawn on small 2D canvases. With reduced motion they stand still.
+- **The map stands in the middle below the game’s name.** The cover, signs and “Tonight” grow together while there is room on both sides. Inside an area the columns stand together below the title. When they need more room, reading starts at the top.
+- **The signs stay at the top inside an area.** Groups follow the dotted path, in reading order. Small details follow the main ones in lighter type. A sideways swipe and the arrow keys change areas. Each remembers where somebody stopped.
+- **Choose words across areas.** The count and “Find games” use [the same games](../app/feel/atlas-matches.server.ts). Every word must be known and at least as strong as here. The game itself comes first when it qualifies. Each cover opens its page in a new tab.
+- **The game’s name takes you straight back.** Closing Atlas or going back returns to the same word and place. Escape retraces the steps through the matching games, selection, area and map. A shared link ending in `#atlas` opens the map.
+- **Only the short description comes with the game.** The illustration loads when Gameplay comes into view. Opening Atlas brings [the traits](../app/feel/atlas.server.ts) and the view. Words that give away the story are left out before either answer leaves the server. The signs use the same pictures as the planet, drawn on small 2D canvases. With reduced motion they stand still.
 
 ### Which game is it?
 
@@ -530,7 +529,8 @@ Something moves when it answers a person or when the score lands. Only position,
 | "Something else" | The card flies off and the next one comes up from the stack | 0.4 s |
 | Asking for more or less of a word | The words after it make room at once. The wall follows when the answer is there | 0.3 s |
 | Taking an idea | Its word flies from the row into the sentence, and the next ideas come one after the other | 0.4 s, and 0.3 s for the ideas |
-| Opening Atlas, then an area | The cover or sign flies to its place. The groups follow the path | 0.38 s, then 0.31 s staggered by 0.028 s |
+| Gameplay in view | The line fills below one word while its sign plays | 4 s per word |
+| Opening Atlas, then an area | Gameplay opens out to the full window. The signs fly to their places. The groups follow the path | 0.41 s, then 0.31 s staggered by 0.028 s |
 | Turning over a card on `/which-game` | It rises a little and turns | 0.5 s |
 | A wrong guess | The cover shakes and goes dark, and the next card turns over | 0.34 s |
 | The right guess | The cover comes forward with a burst, bigger for fewer cards, and the other cards turn over one after the other | 0.46 s, and the cards 90 ms apart |

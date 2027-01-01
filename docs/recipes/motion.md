@@ -4,7 +4,7 @@
 
 ## When something may move
 
-- **It answers a person**, or a score lands. Nothing moves to be noticed, and nothing moves on its own for long.
+- **It answers a person**, or a score lands. The [Gameplay illustration](../../app/atlas/entrance.tsx) is the exception. It changes only while the section is in view, has a pause button, and stands still with reduced motion.
 - **It says where something went:** a cover flies to its page, a loved game to the others.
 - **Nobody waits for it.** The next press works while it is still moving.
 

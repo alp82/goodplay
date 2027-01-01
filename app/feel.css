@@ -203,164 +203,6 @@
   background: rgb(255 255 255 / 0.14);
   box-shadow: 0 0 0 3px var(--ink);
 }
-/*
- * A game's own feel, on its page: between its name and its score, inside the
- * game's wide art and all of it on the first screen.
- */
-
-.own-feel {
-  position: relative;
-  z-index: 2;
-  margin-top: 22px;
-}
-/* The words need room on the first screen. The art above the name and the ring give some of theirs. */
-.page:has(.own-feel) {
-  --clear: clamp(84px, 42dvh - 200px, 250px);
-}
-.own-feel + .game-score {
-  margin-top: 26px;
-}
-.own-feel + .game-score .score-big {
-  --ring: clamp(132px, min(16vw, 23dvh), 236px);
-}
-/* Here an area's color lies on the game's picture, and that may be bright. So it is a little lighter on this page, by as much for each area. */
-.own-areas > li {
-  --tone: color-mix(in srgb, var(--area) 78%, white);
-}
-/* The strongest areas beside each other, as wide as their words. */
-.own-areas {
-  display: flex;
-  gap: 12px clamp(20px, 3.6cqw, 40px);
-}
-.own-areas > li {
-  min-width: 0;
-}
-.own-areas h3 {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0 0 3px;
-  color: var(--tone);
-  font-size: 1.0625rem;
-  font-weight: 720;
-  line-height: 1.4;
-}
-.own-areas h3 .sign {
-  width: 22px;
-  height: 22px;
-}
-.own-areas a {
-  position: relative;
-  display: inline-block;
-  padding: 4px 0;
-  color: #e6dfee;
-  font-size: 1.0625rem;
-  font-weight: 560;
-  line-height: 1.2;
-  text-decoration: none;
-}
-/* The most telling word of each. */
-.own-areas li li:first-child a {
-  color: var(--ink);
-  font-size: 1.375rem;
-  font-stretch: 110%;
-  font-weight: 790;
-  letter-spacing: -0.028em;
-}
-/* "Schwertkampf" is one word, and would run into the next column. */
-.own-areas:lang(de) {
-  flex-wrap: wrap;
-  > li {
-    min-width: min-content;
-  }
-  li li:first-child a {
-    font-stretch: 92%;
-  }
-}
-/* With four of them, most stay on one line then. */
-@container (min-width: 610px) {
-  .own-areas:has(> li:nth-child(4)) li li:first-child a {
-    font-size: 1.25rem;
-  }
-}
-/* So that one sees that they can be pressed. */
-.own-areas a > span:first-child {
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--tone) 50%, transparent);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 4px;
-}
-.own-areas a:focus-visible > span:first-child {
-  text-decoration-color: var(--tone);
-  text-decoration-thickness: 2.5px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .own-areas a:hover > span:first-child {
-    text-decoration-color: var(--tone);
-    text-decoration-thickness: 2.5px;
-  }
-}
-/* Behind its word and out of the row, because it comes later and must not push the other columns. */
-.own-mark {
-  position: absolute;
-  inset: 0 auto 0 calc(100% + 5px);
-  display: grid;
-  align-content: center;
-  color: var(--you);
-}
-.own-mark .icon {
-  width: 15px;
-  height: 15px;
-  fill: currentColor;
-}
-.own-mark[data-kind="off"] {
-  color: var(--off);
-}
-.own-mark[data-kind="off"] .icon {
-  fill: none;
-  stroke-width: 3.4;
-}
-
-/* Two beside each other wherever four have no room. */
-@container (max-width: 609px) {
-  .own-areas {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 16px;
-  }
-  .own-areas h3 {
-    margin: 0;
-    font-size: 0.875rem;
-    line-height: 17px;
-  }
-  .own-areas h3 .sign {
-    width: 17px;
-    height: 17px;
-  }
-  .own-areas li li {
-    display: flex;
-  }
-  .own-areas a {
-    padding: 3px 0;
-    font-size: 0.9375rem;
-  }
-  .own-areas li li:first-child a {
-    font-size: 1.0625rem;
-  }
-  /* A word can be as wide as its column. Then this still fits between the column and the edge of the screen. */
-  .own-mark {
-    left: calc(100% + 3px);
-  }
-  .own-mark .icon {
-    width: 12px;
-    height: 12px;
-  }
-  /* The score has to stay on the first screen: two lines of words for each, however long they are. */
-  .own-areas:has(> li:nth-child(3)) li :is(li:nth-child(3), [data-long] + li, [data-long]:not(:first-child)) {
-    display: none;
-  }
-}
-
 @media (max-width: 760px) {
   .field[data-alone] input {
     height: 48px;
@@ -391,41 +233,15 @@
     border-radius: 9px;
     font-size: 1rem;
   }
-  .own-feel {
-    margin-top: 12px;
-  }
-  .own-feel + .game-score .score-row {
-    margin-top: 10px;
-  }
-  .own-feel + .game-score .score-big {
-    --ring: 116px;
-  }
-  /*
-   * Cover and name leave room for the words, more of it on a low screen. In
-   * svh, because the other heights change while Safari's bars go away, and the
-   * page would jump under the finger.
-   */
-  .game-head:has(.own-feel) .game-cover {
-    width: clamp(100px, 28svh - 72px, 46%);
-  }
-  [data-scene] .game-head:has(.own-feel) {
-    gap: 10px;
-    /* The way back stands above the cover, and takes a thumb. */
-    padding-top: 42px;
-  }
-  [data-scene] .game-head:has(.own-feel) .game-cover {
-    width: clamp(92px, 15.5svh, 36%);
-  }
-  .game-words:has(.own-feel) h1 {
-    font-size: min(2.5rem, 100cqw / (var(--letters) * 0.66));
-  }
-  .game-words:has(.own-feel) h1[data-long] {
-    font-size: min(9.2cqw, var(--most), 100cqw / (var(--letters) * 0.66));
-  }
+
 }
 
 @media (prefers-reduced-motion: reduce) {
   .line-menu {
     animation: none;
   }
+}
+
+.page:has(.own-feel) {
+  --clear: clamp(84px, 42dvh - 200px, 250px);
 }

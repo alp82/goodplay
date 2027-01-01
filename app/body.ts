@@ -6,6 +6,7 @@ export const MOST_BYTES = 1_000_000;
 export const FORM_BYTES = 16_384;
 export const JSON_BYTES = {
   "taste/:what": 400_000,
+  "feel/atlas/:id": 2048,
   "account/list": 200_000,
   "report-list": 256,
   "account/collections": 1_000_000,
