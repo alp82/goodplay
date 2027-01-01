@@ -14,7 +14,8 @@
   font-size: clamp(34px, 4vw, 58px);
   letter-spacing: -0.05em;
 }
-.lp .mine :is(header, .mine-actions) a,
+.lp .mine header a,
+.lp .mine .mine-actions a,
 .lp .mine .mine-actions button {
   background: var(--raise);
   color: var(--ink);
@@ -84,5 +85,32 @@
   .lp .mine .mine-actions :is(a, button) {
     padding: 10px 14px;
     font-size: 15px;
+  }
+}
+
+.lp .mine header a {
+  background: var(--you);
+  color: var(--night);
+  white-space: nowrap;
+}
+.lp .mine header a:hover {
+  background: #ffbfdf;
+}
+.lp .mine .export-all {
+  display: block;
+  margin: 32px auto 0;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+@media (max-width: 368px) {
+  .lp .mine header {
+    gap: 6px;
+  }
+  .lp .mine h1 {
+    font-size: clamp(22px, 7.3vw, 27px);
+  }
+  .lp .mine header a {
+    padding-inline: 10px;
+    font-size: 14px;
   }
 }

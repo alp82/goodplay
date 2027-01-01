@@ -104,23 +104,24 @@ function Rows({ state }: { state: StudioState }) {
                 <strong title={g.name}>{g.name}</strong>
                 <small>{g.releaseYear}</small>
               </div>
-              <select
-                data-unranked={(g.tier === -1 && book.design === 0) || undefined}
-                title={book.groups[g.tier]?.name ?? t.unsorted}
-                style={{ color: book.groups[g.tier]?.colour }}
-                aria-label={t.group + " " + g.name}
-                value={g.tier}
-                onChange={(e) => patch(g.id, { tier: +e.target.value })}
-              >
-                <option value={-1} aria-label={t.unsorted}>
-                  {book.design === 0 ? "?" : "–"}
-                </option>
-                {book.groups.map((v, index) => (
-                  <option key={index} value={index}>
-                    {v.name}
+              <span className="tier-picker" style={{ color: book.groups[g.tier]?.colour }}>
+                <select
+                  data-unranked={(g.tier === -1 && book.design === 0) || undefined}
+                  title={book.groups[g.tier]?.name ?? t.unsorted}
+                  aria-label={t.group + " " + g.name}
+                  value={g.tier}
+                  onChange={(e) => patch(g.id, { tier: +e.target.value })}
+                >
+                  <option value={-1} aria-label={t.unsorted}>
+                    {book.design === 0 ? "?" : "–"}
                   </option>
-                ))}
-              </select>
+                  {book.groups.map((v, index) => (
+                    <option key={index} value={index}>
+                      {v.name}
+                    </option>
+                  ))}
+                </select>
+              </span>
               <button
                 aria-label={t.remove + " " + g.name}
                 onClick={() => {

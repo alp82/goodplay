@@ -178,7 +178,12 @@ function useMode(library: ReturnType<typeof useBooks>) {
   const location = useLocation(),
     nav = useNavigate();
   const query = new URLSearchParams(location.search);
-  const fresh = !!location.state?.source || (!books.length && !query.has("mine") && !query.has("share") && !location.state?.list);
+  // A first sync may fill an empty library before the router has replaced
+  // this entry with ?edit. Keep the editor open throughout that transition.
+  const [openedEmpty] = useState(() => (!books.length ? location.key : null));
+  const fresh =
+    !!location.state?.source ||
+    ((!books.length || location.key === openedEmpty) && !query.has("mine") && !query.has("share") && !location.state?.list);
   const editing = query.has("edit") || fresh;
   useEffect(() => {
     if (!fresh) return;

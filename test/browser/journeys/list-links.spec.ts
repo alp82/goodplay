@@ -12,8 +12,8 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 journey("only editing changes a list, and a game remembers the second list after reloading", ["game", "lists"], async ({ page }) => {
   await open(page, "/lists");
   await makeList(page, "First");
-  await page.locator(".tools .manage").click();
-  await button(page, "+ New list").click();
+  await page.locator(".list-bar > a").click();
+  await page.getByRole("link", { name: "+ New list" }).click();
   await makeList(page, "Second");
   for (const [design, selector] of [".rankboard", ".tiles", ".premiere", ".dial"].entries()) {
     await page.getByLabel("Design", { exact: true }).selectOption(String(design));
@@ -50,8 +50,8 @@ journey(
     await expect(stranger.getByText("Saved in your account", { exact: true })).toBeVisible();
     await open(page, "/lists");
     await makeList(page, "Private");
-    await page.locator(".tools .manage").click();
-    await button(page, "+ New list").click();
+    await page.locator(".list-bar > a").click();
+    await page.getByRole("link", { name: "+ New list" }).click();
     await makeList(page, "Weekend");
     await page.locator(".rows select").selectOption("0");
     await page.getByLabel("Design",{exact:true}).selectOption("1");
@@ -98,8 +98,8 @@ journey(
 journey("only the chosen guest revision is eligible for automatic sharing", ["lists", "sign-in", "open-mail"], async ({ page }) => {
   await open(page, "/lists");
   await makeList(page, "Keep this private");
-  await page.locator(".tools .manage").click();
-  await button(page, "+ New list").click();
+  await page.locator(".list-bar > a").click();
+  await page.getByRole("link", { name: "+ New list" }).click();
   await makeList(page, "Weekend");
   await button(page, "Publish").click();
   await button(page, "Sign in and publish").click();
@@ -115,7 +115,7 @@ journey("only the chosen guest revision is eligible for automatic sharing", ["li
   await shows(page, "Private draft");
   await expect(button(page, "Publish")).toBeVisible();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
-  if (await page.locator(".tools .manage").isVisible()) await page.locator(".tools .manage").click();
+  if (await button(page, "Done").isVisible()) await button(page, "Done").click();
   await button(page, "Plain list").click();
   await expect(page.locator(".plain")).toContainText("A");
 });

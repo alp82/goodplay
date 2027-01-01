@@ -92,8 +92,8 @@ journey("a guest draft requires publication after ordinary sign-in, and shows it
 journey("an earlier library waits for a decision, supports one or all, and remembers it", ["lists", "sign-in"], async ({ page }) => {
   await open(page, "/lists");
   await create(page, "Before");
-  await page.locator(".tools .manage").click();
-  await page.getByRole("button", { name: "+ New list" }).click();
+  await page.locator(".list-bar > a").click();
+  await page.getByRole("link", { name: "+ New list" }).click();
   await create(page, "Earlier still");
   await expect
     .poll(() =>
@@ -207,4 +207,85 @@ journey("editor history and incomplete boards keep a guest out of sign-in until 
   await expect(page.getByLabel("List title")).toHaveCount(0);
   await page.goForward();
   await expect(page.getByLabel("List title")).toHaveValue("Rank these");
+});
+
+journey("Options stays under its button and only acts on the open list", ["lists"], async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 752 });
+  await open(page, "/lists");
+  await create(page, "First");
+  await page.locator(".list-bar > a").click();
+  const add = page.getByRole("link", { name: "+ New list" });
+  await expect(add).toBeInViewport();
+  await add.click();
+  await create(page, "Second");
+  const trigger = page.locator(".manage summary");
+  const menu = page.locator(".list-actions");
+  await expect(trigger).toHaveText("Options");
+  await trigger.press("Enter");
+  await expect(menu.getByRole("button")).toHaveText(["Export this list", "Delete list"]);
+  await expect(page.getByRole("button", { name: /Plain list|Picture|New list|Export all/ })).toHaveCount(0);
+  const target = (await trigger.boundingBox())!,
+    box = (await menu.boundingBox())!;
+  expect(box.y - target.y - target.height).toBeGreaterThanOrEqual(0);
+  expect(box.y - target.y - target.height).toBeLessThan(14);
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  await page.keyboard.press("Tab");
+  await expect(menu.getByRole("button").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await page.getByLabel("List title").click({ position: { x: 12, y: 12 } });
+  await expect(menu).toBeHidden();
+  async function titles(name: string) {
+    const waiting = page.waitForEvent("download");
+    await page.getByRole("button", { name }).click();
+    const file = await waiting;
+    const { readFile } = await import("node:fs/promises");
+    return JSON.parse(await readFile(await file.path(), "utf8")).map((book: { title: string }) => book.title);
+  }
+  await trigger.click();
+  expect(await titles("Export this list")).toEqual(["Second"]);
+  await expect(menu).toBeHidden();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(trigger).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Picture" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Plain list" })).toBeVisible();
+  await page.locator(".list-bar > a").click();
+  expect((await titles("Export all lists")).sort()).toEqual(["First", "Second"]);
+});
+
+journey("an earlier save cannot interrupt typing a list title", ["lists"], async ({ page }) => {
+  await open(page, "/lists");
+  const title = page.getByLabel("List title");
+  await title.fill("Rank");
+  // While the next press is waiting, another tab tells us to reread the earlier title.
+  await page.evaluate(
+    () =>
+      new Promise<void>((ready) => {
+        void navigator.locks.request(
+          "goodplay.taste",
+          () =>
+            new Promise<void>((release) => {
+              window.addEventListener("release-title", () => release(), { once: true });
+              ready();
+            }),
+        );
+      }),
+  );
+  await title.press("End");
+  await title.press("s");
+  const during = await title.evaluate(async (input: HTMLInputElement) => {
+    window.dispatchEvent(new StorageEvent("storage", { key: "goodplay.collections" + document.documentElement.dataset.catalog }));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const value = input.value;
+    window.dispatchEvent(new Event("release-title"));
+    return value;
+  });
+  expect(during).toBe("Ranks");
+  await title.pressSequentially(" today");
+  await page.evaluate(() => navigator.locks.request("goodplay.taste", () => true));
+  await page.reload();
+  await expect(title).toHaveValue("Ranks today");
 });

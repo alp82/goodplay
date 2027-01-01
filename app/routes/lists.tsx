@@ -10,7 +10,8 @@ import { catalogKey } from "../taste/catalog";
 import { ownLists, wantedIn } from "../taste/own-lists";
 import { fromSteam } from "../taste/imported";
 import { labels as t } from "../texts/custom-lists";
-import { make } from "../lists/model";
+import { useHeaderMenu } from "../components/languages";
+import { download } from "../lists/download";
 import { useStudio, type Source, type StudioState } from "../lists/studio";
 import { designs, Formats } from "../lists/formats";
 import { Presentation } from "../lists/presentation";
@@ -65,16 +66,18 @@ function Controls({ state }: { state: StudioState }) {
     <div className="tools list-bar" data-writing={editing || undefined}>
       <Link to="/lists?mine">← {t.lists}</Link>
       {editing && !!state.count && (
-        <select aria-label={t.design} value={state.variant} onChange={(e) => state.choose(+e.target.value)}>
-          {designs.map((i) => (
-            <option key={i} value={i}>
-              {t.names[i]}
-            </option>
-          ))}
-        </select>
+        <div className="design-picker">
+          <select aria-label={t.design} value={state.variant} onChange={(e) => state.choose(+e.target.value)}>
+            {designs.map((i) => (
+              <option key={i} value={i}>
+                {t.names[i]}
+              </option>
+            ))}
+          </select>
+        </div>
       )}
       {editing ? (
-        <Actions state={state} />
+        state.books.includes(book) && <Actions state={state} />
       ) : (
         <div className="reading-modes">
           <Views state={state} />
@@ -103,7 +106,6 @@ function Views({ state }: { state: StudioState }) {
         aria-pressed={state.plain}
         onClick={() => {
           state.read(!state.plain);
-          state.edit(false);
         }}
       >
         {t.plain}
@@ -120,46 +122,37 @@ function Views({ state }: { state: StudioState }) {
   );
 }
 function Actions({ state }: { state: StudioState }) {
-  const { books, book, open, discard } = state;
+  const menu = useHeaderMenu();
+  function close() {
+    const details = menu.current!;
+    details.removeAttribute("open");
+    details.querySelector("summary")?.focus();
+  }
   return (
-    <>
-      <button className="manage" aria-label={t.manage} title={t.manage} popoverTarget="list-actions">
-        •••
-      </button>
-      <div popover="auto" id="list-actions">
+    <details ref={menu} className="manage">
+      <summary>{t.manage}</summary>
+      <div className="list-actions">
         <button
-          onClick={(e) => {
-            e.currentTarget.parentElement?.hidePopover();
-            open(books.length, make("", []));
+          onClick={() => {
+            close();
+            download([state.book]);
           }}
         >
-          + {t.new}
+          {t.exportList}
         </button>
-        {!!state.count && <Views state={state} />}
-        {!!books.length && (
-          <button
-            onClick={(e) => {
-              e.currentTarget.parentElement?.hidePopover();
-              download(books);
-            }}
-          >
-            {t.exportLists}
-          </button>
-        )}
-        {books.includes(book) && (
-          <button
-            onClick={(e) => {
-              e.currentTarget.parentElement?.hidePopover();
-              discard();
-            }}
-          >
-            {t.discard}
-          </button>
-        )}
+        <button
+          onClick={() => {
+            close();
+            state.discard();
+          }}
+        >
+          {t.discard}
+        </button>
       </div>
-    </>
+    </details>
   );
 }
+
 function Alerts({ state }: { state: StudioState }) {
   const { book, failure, error, problem, picture } = state;
   const { owner, rows } = state.shelf;
@@ -224,12 +217,4 @@ function Workspace({ state }: { state: StudioState }) {
       )}
     </div>
   );
-}
-
-function download(books: StudioState["books"]) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(books, null, 2)], { type: "application/json" }));
-  a.download = "goodplay.json";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

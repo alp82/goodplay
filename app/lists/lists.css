@@ -89,9 +89,6 @@
   justify-content: start;
   color: var(--ink-2);
 }
-.lp .tools select:first-child {
-  max-width: 250px;
-}
 .lp .tools span {
   flex: 1;
 }
@@ -345,7 +342,14 @@
   background: var(--raise);
   color: var(--ink);
 }
-.lp .rows select {
+.lp .rows .tier-picker {
+  position: relative;
+  --caret-inset: 10px;
+}
+.lp .rows .tier-picker select {
+  appearance: none;
+  width: 100%;
+  padding-inline: 5px 20px;
   font-weight: 800;
   text-overflow: ellipsis;
   color-scheme: dark;
@@ -420,9 +424,6 @@
     padding: 6px 9px;
     min-height: 36px;
   }
-  .lp .tools select:first-child {
-    max-width: 34%;
-  }
   .lp .tools span {
     flex: 0 0 100%;
     height: 0;
@@ -432,9 +433,6 @@
   }
   .lp .rows li {
     font-size: 13px;
-  }
-  .lp .rows select {
-    padding-inline: 1px;
   }
 }
 .lp .print .lp-caption small {
@@ -498,22 +496,6 @@
 }
 .lp .visitor .tools span {
   flex: 1;
-}
-.lp #list-actions {
-  margin: auto;
-  color: var(--ink);
-  background: var(--raise);
-  border: 1px solid var(--line);
-  padding: 12px;
-  border-radius: 20px;
-}
-.lp #list-actions::backdrop {
-  background: #100a17c9;
-}
-.lp #list-actions button {
-  display: block;
-  width: 100%;
-  font-size: 16px;
 }
 .lp .tools button.primary:hover {
   background: #ffd3e7;
@@ -620,10 +602,10 @@
   color: var(--you);
   text-decoration: underline;
 }
-.lp .list-bar > select {
+.lp .list-bar > .design-picker {
   margin-left: 12px;
 }
-.lp .studio .list-bar > :is(button, select) {
+.lp .studio .list-bar > button {
   min-height: var(--control);
   padding-inline: 16px;
   white-space: nowrap;
@@ -651,10 +633,98 @@
   color: var(--night);
   order: 3;
 }
-.lp .tools button.manage {
-  font-size: 15px;
-  letter-spacing: 1px;
+.lp .manage,
+.lp .design-picker {
+  position: relative;
+  color: var(--ink);
+  --caret-inset: 16px;
 }
+.lp .tier-picker::after,
+.lp .design-picker::after,
+.lp .manage summary::after {
+  content: "";
+  position: absolute;
+  right: var(--caret-inset);
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  box-sizing: border-box;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+.lp .manage[open] summary::after {
+  transform: translateY(-30%) rotate(225deg);
+}
+.lp .list-bar .design-picker select,
+.lp .manage summary {
+  display: block;
+  min-height: var(--control);
+  padding: 0 calc(var(--caret-inset) + 18px) 0 var(--caret-inset);
+  font-weight: 640;
+  border-radius: 24px;
+  cursor: pointer;
+  line-height: var(--control);
+  white-space: nowrap;
+}
+.lp .list-bar .design-picker select {
+  appearance: none;
+  text-overflow: ellipsis;
+  height: var(--control);
+}
+.lp .manage summary {
+  list-style: none;
+  color: var(--ink-2);
+}
+.lp .manage summary::-webkit-details-marker {
+  display: none;
+}
+.lp .manage summary:hover,
+.lp .manage[open] summary {
+  color: var(--ink);
+  background: var(--raise);
+}
+.lp .list-actions {
+  position: absolute;
+  z-index: 25;
+  inset: calc(100% + 6px) 0 auto auto;
+  width: max-content;
+  min-width: 195px;
+  max-width: calc(100vw - 40px);
+  background: var(--raise);
+  border: 1px solid var(--edge);
+  padding: 6px;
+  border-radius: 16px;
+  box-shadow: 0 12px 32px #0005;
+}
+.lp .list-actions button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  min-height: 44px;
+  padding-inline: 14px;
+  border-radius: 10px;
+}
+.lp .list-actions button:last-child {
+  color: var(--you);
+}
+.lp .list-bar[data-writing]:not(:has(.manage)) > .finish {
+  margin-left: auto;
+}
+@media (max-width: 850px) {
+  .lp .manage,
+  .lp .design-picker {
+    --caret-inset: 12px;
+  }
+}
+@media (max-width: 368px) {
+  .lp .manage,
+  .lp .design-picker {
+    --caret-inset: 9px;
+  }
+}
+
 .lp .studio .list-bar .unfinished,
 .lp .mine .unfinished {
   flex: 0 0 100%;
@@ -722,18 +792,6 @@
   color: inherit;
   text-decoration: underline;
 }
-.lp #list-actions {
-  min-width: min(280px, 90vw);
-  padding: 10px;
-}
-.lp #list-actions button {
-  text-align: left;
-  padding: 12px 20px;
-  min-height: 44px;
-}
-.lp #list-actions button:last-child:not(:first-child) {
-  color: var(--you);
-}
 @media (max-width: 368px) {
   .lp .reading-modes button {
     padding-inline: 3px;
@@ -747,7 +805,7 @@
     gap: 6px;
     margin: 0 auto 15px;
   }
-  .lp .studio .list-bar > :is(button, select) {
+  .lp .studio .list-bar > button {
     padding-inline: 10px;
   }
   .lp .split .print h1 {
@@ -785,7 +843,7 @@
   .lp .list-bar[data-writing]:has(.share-link) > a {
     grid-column: 1;
   }
-  .lp .studio .list-bar > select {
+  .lp .studio .list-bar > .design-picker {
     margin: 0;
     justify-self: start;
     min-width: 0;
@@ -834,9 +892,6 @@
   .lp .list-bar:not([data-writing]):has(.withdraw) > .finish {
     grid-column: 3;
   }
-  .lp .studio .list-bar[data-writing]:not(:has(select)) {
-    display: flex;
-  }
   .lp .studio .list-bar .unfinished {
     grid-column: 1/-1;
     text-align: left;
@@ -868,7 +923,7 @@
   text-overflow: ellipsis;
 }
 @media (max-width: 368px) {
-  .lp .studio .tools :is(button, select) {
+  .lp .studio .tools > button {
     padding-inline: 5px;
   }
   .lp .studio .list-bar {

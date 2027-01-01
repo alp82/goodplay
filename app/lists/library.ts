@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Book } from "./model";
 import { ownList, useTaste } from "../taste/store";
 import { eventName, flush, read, revise, soon, storageKey, store, visible } from "./sync";
@@ -15,9 +15,12 @@ export function useLibrary() {
     }
   });
   const books = visible(shelf);
+  const writing = useRef(0);
   useEffect(() => {
     function update() {
-      if (!ownList.current(link)) return;
+      // An earlier press or another tab can notify us while newer text
+      // is still queued. The last write merges the latest storage and notifies again.
+      if (writing.current || !ownList.current(link)) return;
       try {
         set(read(owner));
       } catch {
@@ -40,7 +43,9 @@ export function useLibrary() {
     // Keep the text cursor where it was while waiting for the browser lock.
     const optimistic = revise(shelf, books, next);
     set(optimistic);
+    writing.current++;
     void ownList.press(() => {
+      writing.current--;
       if (!ownList.current(link)) return;
       try {
         store(revise(read(owner), books, next));

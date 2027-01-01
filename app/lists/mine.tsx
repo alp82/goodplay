@@ -7,6 +7,7 @@ import { audience as a } from "../texts/public-lists";
 import { labels as t } from "../texts/custom-lists";
 import type { StudioState } from "./studio";
 import type { Book } from "./model";
+import { download } from "./download";
 import { Earlier } from "./earlier";
 import { fullLink } from "./sync";
 import Sharing from "./sharing";
@@ -34,6 +35,11 @@ export default function Mine({ state }: { state: StudioState }) {
       <Group name={a.drafts} state={state} books={drafts} />
       <Group name={a.published} state={state} books={published} />
       <Group name={a.unlisted} state={state} books={old} />
+      {!!books.length && (
+        <button className="export-all" onClick={() => download(books)}>
+          {t.exportLists}
+        </button>
+      )}
     </div>
   );
 }
