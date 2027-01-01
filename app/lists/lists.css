@@ -823,7 +823,7 @@
 @media (max-width: 610px) {
   .lp .studio .list-bar {
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: minmax(0, 1fr) max-content max-content;
     gap: 6px;
   }
   .lp .list-bar > a {
@@ -923,6 +923,10 @@
   text-overflow: ellipsis;
 }
 @media (max-width: 368px) {
+  .lp .list-bar .design-picker select,
+  .lp .manage summary {
+    padding-inline: 5px 22px;
+  }
   .lp .studio .tools > button {
     padding-inline: 5px;
   }
