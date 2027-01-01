@@ -218,6 +218,31 @@ journey("Atlas shows the games it counted and the game name goes straight back",
   await expect(area).toBeFocused();
 });
 
+journey("pressing twice on the way out of Atlas stays on the game", ["game"], async ({ page }) => {
+  await open(page, "/about");
+  await open(page, "/game/1-ashfall-keep");
+  const game = page.url();
+  const dialog = page.getByRole("dialog");
+  for (const leave of [
+    () => dialog.getByRole("button", { name: /Back to the game/ }).dblclick(),
+    () => page.evaluate(() => {
+      // Both come before the browser has gone back.
+      for (let i = 0; i < 2; i++) document.querySelector("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
+    }),
+  ]) {
+    await page.locator(".gp-dive").click();
+    const map = dialog.getByRole("region", { name: "Gameplay" });
+    await expect(map).toBeVisible();
+    await leave();
+    await expect(dialog).toBeHidden();
+    // Only after a single step back does the next one forward lead here again.
+    await page.goForward();
+    await expect(map).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(game);
+  }
+});
+
 for (const [width, height] of [[1978, 2037], [2560, 1440]] as const) {
   journey(`Atlas centers the map and its open area at ${width} by ${height}`, ["game"], async ({ page }) => {
     await page.setViewportSize({ width, height });

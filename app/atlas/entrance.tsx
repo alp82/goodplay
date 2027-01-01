@@ -30,7 +30,11 @@ export default function Entrance({ game, match, stage, opener, sign, open }: Pro
   const scene = page?.querySelector<HTMLImageElement>(".scene-picture img")?.currentSrc;
   const art = scene || page?.querySelector<HTMLImageElement>(".game-cover img")?.currentSrc;
 
+  // The way back takes a moment. A second press meanwhile would leave the game, too.
+  const leaving = useRef(false);
   function leave() {
+    if (leaving.current) return;
+    leaving.current = true;
     if (typeof state?.atlas === "string") void navigate(-1);
     else void navigate({ pathname, search }, { preventScrollReset: true, replace: true, state });
   }
@@ -40,6 +44,7 @@ export default function Entrance({ game, match, stage, opener, sign, open }: Pro
     if (!open || !modal) return;
     const element = opener.current ?? stage.querySelector<HTMLButtonElement>(".gp-dive");
     const control = new AbortController();
+    leaving.current = false;
     modal.showModal();
     const data = cache.current ? { words: cache.current } : ask<{ words: Trait[] }>("/feel/atlas/" + game.id, control.signal);
     void Promise.all([bring(), data]).then(([loaded, answer]) => {
