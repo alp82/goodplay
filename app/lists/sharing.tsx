@@ -9,7 +9,8 @@ import { post } from "./ask";
 import { flush, read } from "./sync";
 import type { StudioState } from "./studio";
 
-export default function Sharing({ state }: { state: StudioState }) {
+type Publication = Pick<StudioState, "shelf" | "book" | "trip" | "full">;
+function usePublication(state: Publication) {
   const { shelf, book } = state;
   const [trip] = useState(state.trip);
   const navigate = useNavigate();
@@ -60,57 +61,74 @@ export default function Sharing({ state }: { state: StudioState }) {
     }
     set("failed");
   }
+  const [withdraw, confirm] = useState(false);
+  function open(closeLink = false) {
+    set(null);
+    confirm(closeLink);
+    dialog.current?.showModal();
+  }
+  return { token, status, open, change, dialog, withdraw, reason, account, row, url, set, enter };
+}
+export default function Sharing({ state, compact = false }: { state: Publication; compact?: boolean }) {
+  const { token, status, open, change, dialog, withdraw, reason, account, row, url, set, enter } = usePublication(state);
   return (
     <>
-      <button
-        onClick={() => {
-          set(null);
-          dialog.current?.showModal();
-        }}
-      >
-        {token ? s.live : s.share}
-      </button>
-      <dialog ref={dialog} aria-label={s.share}>
-        <h2>{s.share}</h2>
-        {reason ? (
-          <p>{reason}</p>
+      {token && !compact && <button onClick={() => open()}>{s.share}</button>}
+      {token ? (
+        <button className="withdraw" onClick={() => open(true)}>
+          {s.stop}
+        </button>
+      ) : (
+        <button
+          className="publish"
+          disabled={status === "busy"}
+          onClick={() => {
+            if (!account || reason) open();
+            else void change();
+          }}
+        >
+          {a.publish}
+        </button>
+      )}
+      {status === "failed" && <output>{s.failed}</output>}
+      <dialog ref={dialog} aria-label={withdraw ? s.stop : token ? s.share : a.publish}>
+        <h2>{withdraw ? s.stop : token ? s.share : a.publish}</h2>
+        {withdraw ? (
+          <>
+            <p>{a.undoLink}</p>
+            <button
+              className="primary"
+              disabled={status === "busy" || !token}
+              onClick={async () => {
+                await change();
+                dialog.current?.close();
+              }}
+            >
+              {s.stop}
+            </button>
+          </>
         ) : (
           <>
-            <p>{token && book.audience !== "public" ? s.warning : a.everyone}</p>
-            {state.full && <p>{t.full}</p>}
-            {token &&
-              (row.pending ? (
-                <output>{t.waiting}</output>
-              ) : (
-                <>
-                  <input aria-label={s.live} value={url} readOnly onFocus={(e) => e.target.select()} />
-                  <button
-                    onClick={() =>
-                      navigator.clipboard
-                        ?.writeText(url)
-                        .then(() => set("copied"))
-                        .catch(() => dialog.current?.querySelector("input")?.select())
-                    }
-                  >
-                    {status === "copied" ? s.copied : s.copy}
-                  </button>
-                </>
-              ))}
-            {account ? (
-              <button disabled={status === "busy"} onClick={change}>
-                {token ? s.stop : s.start}
-              </button>
+            {reason ? (
+              <p>{reason}</p>
             ) : (
               <>
-                <button className="primary" disabled={status === "busy"} onClick={() => void enter("/sign-in")}>
-                  {s.login}
-                </button>
-                <button disabled={status === "busy"} onClick={() => void enter("/sign-up")}>
-                  {s.signup}
-                </button>
+                {!token && <p>{a.everyone}</p>}
+                {state.full && <p>{t.full}</p>}
+                {token && <Address url={url} pending={!!row?.pending} copied={status === "copied"} mark={() => set("copied")} />}
+                {!account && (
+                  <>
+                    <button className="primary" disabled={status === "busy"} onClick={() => void enter("/sign-in")}>
+                      {s.login}
+                    </button>
+                    <button disabled={status === "busy"} onClick={() => void enter("/sign-up")}>
+                      {s.signup}
+                    </button>
+                  </>
+                )}
+                {status === "failed" && <p role="alert">{s.failed}</p>}
               </>
             )}
-            {status === "failed" && <p role="alert">{s.failed}</p>}
           </>
         )}
         <button onClick={() => dialog.current?.close()}>{t.close}</button>
@@ -122,7 +140,29 @@ export default function Sharing({ state }: { state: StudioState }) {
 function unavailable(book: StudioState["book"], linked: boolean, blocked: boolean) {
   if (blocked) return s.blocked;
   if (linked) return null;
-  if (!book.title.trim()) return a.need;
+  if (!book.items.length || !book.title.trim()) return a.need;
   if (filtered(book)) return a.restricted;
   return book.items.length > SHARED_GAMES ? t.tooMany : null;
+}
+
+function Address({ url, pending, copied, mark }: { url: string; pending: boolean; copied: boolean; mark: () => void }) {
+  const field = useRef<HTMLInputElement>(null);
+  if (pending) return <output>{t.waiting}</output>;
+  return (
+    <>
+      <input ref={field} aria-label={s.live} value={url} readOnly onFocus={(e) => e.target.select()} />
+      <button
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(url);
+            mark();
+          } catch {
+            field.current?.select();
+          }
+        }}
+      >
+        {copied ? s.copied : s.copy}
+      </button>
+    </>
+  );
 }

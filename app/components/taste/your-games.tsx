@@ -50,7 +50,7 @@ export function YourGames({ regroup, bring, form, wanted, portrait, onRate }: { 
         </>
       )}
       <div className="personal-lists">
-        <Link className="pill" to="/lists">{myLists}</Link>
+        <Link className="pill" to="/lists" state={{mine:true}}>{myLists}</Link>
         <Link className="pill" to="/lists" state={{ source: wanted ? "want" : "own" }}>{labels.create}</Link>
       </div>
       <Failed answer={answer}>{say.yourGames}</Failed>

@@ -47,7 +47,7 @@ export function PageEnd({ hasOwner }: { hasOwner: boolean }) {
         <Link to="/about" className="end-score">
           {say.scoreWorks}
         </Link>
-        <Link to="/lists">{say.myLists}</Link>
+        <Link to="/lists" state={{mine:true}}>{say.myLists}</Link>
         {hasOwner && <Link to="/privacy">{say.contact}</Link>}
         <p className="end-credits">
           {say.dataFrom} <Sources />

@@ -1,13 +1,13 @@
 import { make } from "../../../core/lists.ts";
 import { anyMailbox, holdBack, signIn, expect, journey, open, still, test } from "../support/test.ts";
 
-journey("changing design preserves order, tiers and notes", ["lists"], async ({ page }) => {
+journey("changing design preserves order and tiers", ["lists"], async ({ page }) => {
   await open(page, "/lists");
   await page.getByLabel("List title").fill("Weekends");
   const search = page.locator(".lp input[type=search]");
   await search.fill("keep");
   await page.locator(".hits button").first().click();
-  await page.locator(".rows input[placeholder]").first().fill("On Saturday");
+  await expect(page.locator(".rows input")).toHaveCount(0);
   await page.locator(".rows select").first().selectOption("0");
   const choose = page.getByLabel("Design", { exact: true });
   for (const [index, name] of ["rankboard", "tiles", "premiere", "dial"].entries()) {
@@ -18,7 +18,7 @@ journey("changing design preserves order, tiers and notes", ["lists"], async ({ 
   await page.locator(".lp .undo").click();
   await page.reload();
   await page.getByRole("button", { name: "Plain list" }).click();
-  await expect(page.locator(".lp .plain")).toContainText("S On Saturday");
+  await expect(page.locator(".lp .plain")).toContainText("S");
 });
 
 journey("a public address shows only the chosen list and stops immediately", ["lists", "shared-list"], async ({ page, stranger }) => {
@@ -29,10 +29,9 @@ journey("a public address shows only the chosen list and stops immediately", ["l
   await page.getByLabel("List title").fill(title);
   await page.locator(".lp input[type=search]").fill("keep");
   await page.locator(".hits button").first().click();
-  const note = "https://example.com <b>next</b>";
-  await page.locator(".rows input[placeholder]").first().fill(note);
+  await page.getByRole("button", { name: "Publish", exact:true }).click();
   await page.getByRole("button", { name: "Share", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click();
+
   const field = page.getByRole("dialog").locator("input");
   await expect(field).toBeVisible();
   const url = await field.inputValue();
@@ -40,13 +39,20 @@ journey("a public address shows only the chosen list and stops immediately", ["l
   await expect(stranger.locator(".lp h1")).toHaveText(title);
   await expect(stranger.locator("meta[name=robots]")).toHaveAttribute("content", "noindex");
   await stranger.getByRole("button", { name: "Plain list" }).click();
-  await expect(stranger.locator(".plain")).toContainText(note);
+  await expect(stranger.locator(".plain li")).toHaveCount(1);
   await expect(stranger.locator(".plain a")).toHaveAttribute("href", /^\/game\/\d+-/);
   await expect(stranger.locator(".plain em a, .plain b, .lp h1 b")).toHaveCount(0);
   await expect(stranger.getByRole("link", { name: "Make your own" })).toBeVisible();
-  await page.getByRole("button", { name: "Move to drafts" }).click();
-  await expect(field).toHaveCount(0);
+  await page.getByRole("dialog").getByRole("button",{name:"Close"}).click();
+  await page.getByRole("button",{name:"Unpublish"}).click();
+  const withdrawn = page.waitForResponse((response) =>
+    response.url().endsWith("/account/collections") && response.request().postDataJSON()?.action === "revoke",
+  );
+  await page.getByRole("dialog").getByRole("button", { name: "Unpublish" }).click();
+  expect((await withdrawn).ok()).toBe(true);
   expect((await stranger.request.get(url)).status()).toBe(404);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".tools .publish")).toBeVisible();
 });
 
 journey("a cover starts a list with that game", ["charts", "lists"], async ({ page }) => {
@@ -138,7 +144,7 @@ test.describe("adding from Your games", () => {
   });
 });
 
-journey("an offline note and a rename on another device both survive", ["lists", "sign-in"], async ({ page, stranger }) => {
+journey("an offline tier and a rename on another device both survive", ["lists", "sign-in"], async ({ page, stranger }) => {
   const email = anyMailbox();
   await open(page, "/sign-in");
   await signIn(page, email);
@@ -153,15 +159,15 @@ journey("an offline note and a rename on another device both survive", ["lists",
   await open(stranger, "/lists");
   await expect(stranger.locator(".lp h1")).toHaveText("Weekend");
   const release = await holdBack(page, /account\/collections/);
-  const local = page.locator(".rows input[placeholder]").first();
-  await local.fill("Keep Saturday free");
+  const local = page.locator(".rows select").first();
+  await local.selectOption("2");
   await expect(page.getByText("Waiting to sync")).toBeVisible();
   await stranger.getByLabel("List title").fill("Sunday");
   await expect(stranger.getByText("Saved in your account", { exact: true })).toBeVisible();
   await release();
   await expect(page.locator(".lp h1")).toHaveText("Sunday");
   await expect(page.getByText("Saved in your account", { exact: true })).toBeVisible();
-  await expect(local).toHaveValue("Keep Saturday free");
+  await expect(local).toHaveValue("2");
 
   const tab = await page.context().newPage();
   await open(tab, "/lists");
@@ -226,14 +232,14 @@ journey("a lost first save reply cannot wipe edits on the phone", ["lists", "sig
   await stranger.getByLabel("List title").fill("Weekend");
   await stranger.locator(".lp input[type=search]").fill("keep");
   await stranger.locator(".hits button").first().click();
-  await stranger.locator(".rows input[placeholder]").first().fill("On the phone");
+  await stranger.locator(".rows select").first().selectOption("2");
   await expect(stranger.getByText("Saved in your account", { exact: true })).toBeVisible();
 
   await page.unroute("**/account/collections");
   await page.reload();
   await expect(page.locator(".lp h1")).toHaveText("Weekend");
   await page.getByRole("button", { name: "Plain list" }).click();
-  await expect(page.locator(".plain")).toContainText("On the phone");
+  await expect(page.locator(".plain")).toContainText("B");
 });
 
 journey("tiers, rank changes, previewing a drag and returning from a picture", ["lists"], async ({ page }) => {
@@ -345,9 +351,9 @@ journey("an active link prevents another addition and holds Undo until there is 
     await route.fulfill({ json: { rows, accepted: true, gone: {}, now: Date.now() } });
   });
   await open(page, "/lists");
-  const warning = "Turn the link off before adding more";
+  const warning = "Unpublish before adding more";
   await expect(page.locator(".studio > output")).toContainText(warning);
-  await page.getByRole("button", { name: "Link active" }).click();
+  await page.getByRole("button", { name: "Share" }).click();
   await expect(page.getByRole("dialog")).toContainText(warning);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   if (!(await page.locator(".lp aside").isVisible())) await page.getByRole("button", { name: "Edit", exact: true }).click();
@@ -364,13 +370,14 @@ journey("an active link prevents another addition and holds Undo until there is 
   await expect(page.locator(".lp .status strong")).toHaveText("1000 games");
   await expect(page.locator(".lp .status small")).toHaveText("Saved in your account");
   expect(largest).toBe(1000);
-  await page.getByLabel("My lists", { exact: true }).selectOption("1");
+  await page.locator(".tools a").first().click();
+  await page.locator(".mine article").filter({hasText:"Private"}).getByRole("link",{name:"Edit"}).click();
   await expect(page.locator(".studio > output")).toHaveCount(0);
-  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.locator(".tools .publish").click();
   await expect(page.getByRole("dialog")).toContainText("Lists of up to 1,000 games can be shared.");
 });
 
-journey("an accepted update with a lost reply preserves the phone's later title and note", ["lists", "sign-in"], async ({ page, stranger, trouble }) => {
+journey("an accepted update with a lost reply preserves the phone's later title and design", ["lists", "sign-in"], async ({ page, stranger, trouble }) => {
   const email = anyMailbox();
   await open(page, "/sign-in");
   await signIn(page, email);
@@ -402,7 +409,7 @@ journey("an accepted update with a lost reply preserves the phone's later title 
   await expect(stranger.locator(".lp h1")).toHaveText("Laptop");
   if (!(await stranger.locator(".lp aside").isVisible())) await stranger.getByRole("button", { name: "Edit", exact: true }).click();
   await stranger.getByLabel("List title").fill("Phone");
-  await stranger.locator(".rows input[placeholder]").first().fill("On the train");
+  await stranger.getByLabel("Design",{exact:true}).selectOption("3");
   await expect(stranger.getByText("Saved in your account", { exact: true })).toBeVisible();
 
   await page.unroute("**/account/collections");
@@ -411,7 +418,7 @@ journey("an accepted update with a lost reply preserves the phone's later title 
   await expect(title).toHaveValue("Phone");
   await stranger.reload();
   await stranger.getByRole("button", { name: "Plain list" }).click();
-  await expect(stranger.locator(".plain")).toContainText("A On the train");
+  await expect(stranger.locator(".plain")).toContainText("A");
   await expect(stranger.locator(".lp h1")).toHaveText("Phone");
 });
 
@@ -451,6 +458,7 @@ journey("the game page opens the cover picker and returns focus", ["game", "list
   await dialog.getByRole("button", { name: "New list" }).click();
   await expect(add).toBeFocused();
   await page.locator(".site-footer").getByRole("link", { name: "My lists" }).click();
+  await page.locator(".mine article").getByRole("link", {name:/Weekend/}).click();
   await expect(page.locator(".lp h1")).toHaveText("Weekend");
   await expect(page.locator(".tiles img, .tiles .blank")).toHaveCount(1);
 });
@@ -473,7 +481,7 @@ test.describe("opening lists on a phone", () => {
   });
 });
 
-journey("a note stays when the game's name arrives during the key press", ["lists"], async ({ page }) => {
+journey("a title stays when the game's name arrives during the key press", ["lists"], async ({ page }) => {
   // It comes between the browser's change of the field and the page's own look at it.
   await page.addInitScript(() => {
     const ask = window.fetch;
@@ -488,13 +496,13 @@ journey("a note stays when the game's name arrives during the key press", ["list
       });
       return Object.assign(new Response(text, answer), { json: async () => JSON.parse(text) });
     };
-    addEventListener("input", ({ target }) => target instanceof Element && target.matches(".rows input") && arrives(), true);
+    addEventListener("input", ({ target }) => target instanceof Element && target.matches(".title") && arrives(), true);
   });
   await open(page, "/lists");
   await page.locator(".lp input[type=search]").fill("keep");
   await page.locator(".hits button").first().click();
   await expect(page.locator("html[data-held]")).toBeAttached();
-  const note = page.locator(".rows input[placeholder]");
+  const note = page.getByLabel("List title");
   await note.fill("On the phone");
   await expect(page.locator(".rows strong")).toContainText("Ashfall");
   await expect(note).toHaveValue("On the phone");

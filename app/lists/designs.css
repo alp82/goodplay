@@ -2,10 +2,10 @@
   font-size: clamp(24px, 4cqw, 42px);
   margin: 18px auto 24px;
 }
-.lp .tools :is(select, button):not(.primary, [aria-pressed="true"]) {
+.lp .tools :is(select, button):not(.primary, .publish, .finish, [aria-pressed="true"]) {
   background: transparent;
 }
-.lp .tools :is(select, button):not(.primary):hover {
+.lp .tools :is(select, button):not(.primary, .publish):hover {
   background: var(--line);
 }
 .lp .tools select option {

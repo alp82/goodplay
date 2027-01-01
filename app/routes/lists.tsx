@@ -1,7 +1,7 @@
 import { audience as visibility } from "../texts/public-lists";
 import { Earlier } from "../lists/earlier";
 import { Link, useLocation } from "react-router";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { retry } from "../lists/sync";
 import { refusal } from "../texts/list-refusal";
 import { again } from "../components/again.ts";
@@ -15,12 +15,14 @@ import { make } from "../lists/model";
 import { useStudio, type Source, type StudioState } from "../lists/studio";
 import { designs, Formats } from "../lists/formats";
 import { Presentation } from "../lists/presentation";
+const Mine = lazy(again(() => import("../lists/mine")));
 const Editor = lazy(again(() => import("../lists/editor")));
 const Sharing = lazy(again(() => import("../lists/sharing")));
 const Browse = lazy(again(() => import("../lists/browse")));
 export default function Lists() {
   const location = useLocation();
   const browse = new URLSearchParams(location.search).has("browse");
+  const mine = new URLSearchParams(location.search).has("mine") || !!location.state?.mine;
 
   const here = useIsHere();
   const { link, form, steam } = useTaste();
@@ -36,7 +38,7 @@ export default function Lists() {
             <Browse />
           </Suspense>
         ) : (
-          <Studio key={store} own={own} want={wantedIn(form)} />
+          <Studio key={store + String(mine)} own={own} want={wantedIn(form)} />
         ))}
     </main>
   );
@@ -44,7 +46,6 @@ export default function Lists() {
 
 function Controls({ state }: { state: StudioState }) {
   const { books, open, picture, book, discard, edit, editing, count, show } = state;
-  const refused = new Set(state.shelf.rows.filter((r) => r.refused).map((r) => r.key));
   useEffect(() => {
     if (!picture) return;
     function close(e: KeyboardEvent) {
@@ -53,25 +54,13 @@ function Controls({ state }: { state: StudioState }) {
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [picture, show]);
-  const lib = (
-    <>
-      {books.map((b, i) => (
-        <option value={i} key={i}>
-          {b.title || t.new} · {b.items.length}
-          {refused.has(b.key) && " · " + refusal.here}
-        </option>
-      ))}
-    </>
-  );
   return (
     <>
       <div className="tools">
-        {books.length > 0 && (
-          <select aria-label={t.lists} value={books.indexOf(book)} onChange={(e) => open(+e.target.value)}>
-            {lib}
-          </select>
-        )}
-        <button onClick={() => open(books.length, make("", []))}>+ {t.new}</button>
+        <Link to="/lists?mine">← {t.lists}</Link>
+        <button className="new-book" aria-label={"+ " + t.new} title={t.new} onClick={() => open(books.length, make("", []))}>
+          +<span> {t.new}</span>
+        </button>
         {editing && !picture && books.length > 0 && (
           <>
             <button aria-label={t.manage} popoverTarget="list-actions">
@@ -92,7 +81,7 @@ function Controls({ state }: { state: StudioState }) {
             </div>
           </>
         )}
-        {count > 0 && (
+        {count > 0 && !picture && (
           <Suspense>
             <Sharing key={book.key} state={state} />
           </Suspense>
@@ -101,7 +90,7 @@ function Controls({ state }: { state: StudioState }) {
         <span />
         {count > 0 && <Views state={state} />}
         <button
-          className={picture ? "" : "primary"}
+          className={picture ? "" : editing ? "finish" : "primary"}
           onClick={() => {
             show(false);
             edit(picture || !editing);
@@ -176,20 +165,28 @@ function Alerts({ state }: { state: StudioState }) {
 function Studio(props: Source) {
   const state = useStudio(props);
 
-  const { book, editing, picture, undo } = state;
+  const location = useLocation();
+  const [landing] = useState(() => new URLSearchParams(location.search).has("mine") || (!!location.state?.mine && !!state.books.length));
+  if (landing)
+    return (
+      <Suspense>
+        <Mine state={state} />
+      </Suspense>
+    );
+  return <Workspace state={state} />;
+}
 
-  const starting = editing && !state.count && !picture;
+function Workspace({ state }: { state: StudioState }) {
+  const { book, editing, picture, undo } = state;
+  const working = editing && !picture;
+  const starting = working && !state.count;
   return (
     <div className="studio" data-picture={picture || undefined}>
-      {!picture && (
-        <Link className="discover" to="/lists?browse=0">
-          {visibility.browse}
-        </Link>
-      )}
+      {starting && <PublicLink />}
       {!picture && <Earlier state={state} />}
       {!starting && <Controls state={state} />}
       <Alerts state={state} />
-      <div className={starting ? "starting" : editing && !picture ? "split" : ""}>
+      <div className={starting ? "starting" : working ? "split" : ""}>
         <Suspense>
           {starting && (
             <>
@@ -202,7 +199,8 @@ function Studio(props: Source) {
         {!starting && <Presentation {...state} />}
       </div>
       {starting && state.books.length > 0 && <Controls state={state} />}
-      {editing && undo && !picture && (
+      {!starting && !picture && <PublicLink />}
+      {working && undo && (
         <button className="undo" onClick={undo}>
           {t.removed} · {t.undo}
         </button>
@@ -217,4 +215,12 @@ function download(books: StudioState["books"]) {
   a.download = "goodplay.json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function PublicLink() {
+  return (
+    <Link className="discover" to="/lists?browse=0">
+      {visibility.browse}
+    </Link>
+  );
 }

@@ -82,7 +82,8 @@ test("sharing only exposes the book. Old, withdrawn, blocked and deleted links s
   expect(token).toMatch(/^[a-f0-9]{48}$/);
   expect(await publicList(sql, "e".repeat(48))).toBeNull();
   const shown = await publicList(sql, token);
-  expect(shown?.book).toEqual({ ...book, key: undefined });
+  expect(shown?.book).toEqual({ ...book, key: undefined,items:[{...book.items[0]!,note:""}] });
+  expect((await mine()).book?.items[0]?.note).toBe(book.items[0]!.note);
   expect(shown?.book).not.toHaveProperty("key");
   expect(await revoke(sql, "two", book.key, token)).toBe(false);
   expect(await revoke(sql, owner, book.key, token)).toBe(true);

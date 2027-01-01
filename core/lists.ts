@@ -41,8 +41,8 @@ export function make(title: string, ids: number[]): Book {
 const abusive = /\b(?:nigg(?:er|a)s?|faggots?|kikes?|cunts?|arschloch|hurensohn|fotze|schwuchtel|neger|heil hitler|sieg heil)\b/iu;
 export function filtered(book: Book) {
   const match = (text: string) => abusive.test(text.normalize("NFKC").replace(/\p{Cf}/gu, ""));
-  return match(book.title) || book.groups.some((g) => match(g.name)) || book.items.some((g) => match(g.note));
+  return match(book.title) || book.groups.some((g) => match(g.name));
 }
-export function readyToShow(book: Book | null): book is Book {
+export function readyToShow(book: Book | null): boolean {
   return !!book && !!book.title.trim() && book.items.length > 0 && book.items.length <= SHARED_GAMES && !filtered(book);
 }

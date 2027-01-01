@@ -146,7 +146,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
             </span>
           )}
         </p>
-        <Link className="pill" to="/lists">{myLists}</Link>
+        <Link className="pill" to="/lists" state={{mine:true}}>{myLists}</Link>
         {problem && (
           <p className="sign-problem" role="alert">
             {problem(way ? OUTSIDE_NAMES[way] : say.thatWay)}

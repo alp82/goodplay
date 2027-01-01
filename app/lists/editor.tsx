@@ -1,15 +1,15 @@
-import { identified } from "../../core/lists.ts";
-import { filtered } from "../../core/lists.ts";
+import { identified, filtered } from "../../core/lists.ts";
 import { audience as a } from "../texts/public-lists";
 import { Tiers } from "./tiers";
 import { useState } from "react";
-import { labels as t } from "../texts/custom-lists";
+import { labels as t, sharing } from "../texts/custom-lists";
 import { make } from "./model";
 import type { StudioState } from "./studio";
 import { useDrag } from "./reorder";
+import { Finder } from "./finder";
 import { Art } from "./art";
 export default function Editor({ state }: { state: StudioState }) {
-  const { book, change, own, want, open, books, input, query, search, hits, add, answer, term, games, variant } = state;
+  const { book, change, own, want, open, books, games, variant } = state;
   const row = state.shelf.rows.find((r) => r.key === book.key);
   return (
     <aside hidden={state.picture} aria-label={t.edit}>
@@ -21,7 +21,7 @@ export default function Editor({ state }: { state: StudioState }) {
         value={book.title}
         onChange={(e) => change({ title: e.target.value })}
       />
-      <Visibility state={state} />
+      <Finder state={state} />
       {!games.length && (own.length > 0 || want.length > 0) && (
         <div className="sources">
           <button disabled={!own.length} onClick={() => open(books.length, make(t.own, own))}>
@@ -32,42 +32,14 @@ export default function Editor({ state }: { state: StudioState }) {
           </button>
         </div>
       )}
-      <input
-        ref={input}
-        placeholder={t.search}
-        aria-label={t.search}
-        type="search"
-        maxLength={100}
-        value={query}
-        onChange={(e) => search(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") search("");
-          if (e.key === "Enter" && hits.length) add(hits[0]!.id);
-        }}
-      />
-      {query.trim().length >= 2 && (
-        <div className="hits">
-          {hits.map((g) => (
-            <button key={g.id} disabled={state.full || games.some((x) => x.id === g.id)} onClick={() => add(g.id)}>
-              <Art g={g} />
-              {g.name} · {g.releaseYear} <b>+</b>
-            </button>
-          ))}
-          {!hits.length && (answer.failed ? t.error : answer.waiting || term !== query.trim() ? t.loading : t.empty)}
-        </div>
-      )}
       {variant === 0 && <Tiers state={state} />}
+      <Visibility state={state} />
       <div className="status">
         <strong>
           {games.length} {games.length === 1 ? t.game : t.games}
         </strong>
-        {!row?.refused && <small>{!state.shelf.owner ? t.local : row?.pending ? t.waiting : t.saved}</small>}
+        {!row?.refused && <small>{!state.shelf.owner && !row?.link ? t.local : row?.pending ? t.waiting : t.saved}</small>}
       </div>
-      {!!games.length && (book.audience === "public" || row?.link) && (
-        <small className="notice" id="visible-notes">
-          {a.note}
-        </small>
-      )}
       <Rows state={state} />
     </aside>
   );
@@ -129,14 +101,7 @@ function Rows({ state }: { state: StudioState }) {
               <Art g={g} />
               <div>
                 <strong title={g.name}>{g.name}</strong>
-                <input
-                  aria-label={t.note + " " + g.name}
-                  aria-describedby={book.audience === "public" ? "visible-notes" : undefined}
-                  placeholder={t.note}
-                  maxLength={180}
-                  value={g.note}
-                  onChange={(e) => patch(g.id, { note: e.target.value })}
-                />
+                <small>{g.releaseYear}</small>
               </div>
               <select
                 title={book.groups[g.tier]?.name ?? t.unsorted}
@@ -145,7 +110,7 @@ function Rows({ state }: { state: StudioState }) {
                 value={g.tier}
                 onChange={(e) => patch(g.id, { tier: +e.target.value })}
               >
-                <option value={-1}>– {t.unsorted}</option>
+                <option value={-1}>–</option>
                 {book.groups.map((v, index) => (
                   <option key={index} value={index}>
                     {v.name}
@@ -172,18 +137,22 @@ function Rows({ state }: { state: StudioState }) {
 function Visibility({ state }: { state: StudioState }) {
   const { book, change } = state;
   const row = state.shelf.rows.find((r) => r.key === book.key);
+  if (row?.blocked)
+    return (
+      <div className="notice">
+        {sharing.blocked} {book.audience !== "private" && <button onClick={() => change({ audience: "private" })}>{a.withdraw}</button>}
+      </div>
+    );
   return (
     <>
-      {" "}
       {row?.link && (book.audience === "link" || !book.audience) ? (
         <div className="notice">
-          {a.link} <button onClick={() => change({ audience: "public" })}>{a.publish}</button>{" "}
-          <button onClick={() => change({ audience: "private" })}>{a.withdraw}</button>
+          {a.link} <button onClick={() => change({ audience: "public" })}>{a.publish}</button>
         </div>
       ) : (
-        <small className="notice">{row?.link ? a.visible : state.shelf.owner ? a.hidden : a.guest}</small>
+        <small className="visibility">{row?.link ? a.live : a.private}</small>
       )}
-      {book.audience === "public" && filtered(book) && <p role="alert">{a.restricted}</p>}
+      {filtered(book) && <p role="alert">{a.restricted}</p>}
     </>
   );
 }

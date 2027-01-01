@@ -41,7 +41,7 @@ export default function Add({ game, close }: { game: Picked; close: () => void }
         }}
       >
         <input ref={title} aria-label={t.title} placeholder={t.title} maxLength={100} required pattern=".*\S.*" />
-        <small>{shelf.owner ? a.hidden : a.guest}</small>
+        <small>{shelf.owner ? a.private : a.guest}</small>
         <button className="button">{t.new}</button>
       </form>
       {failure && <p role="alert">{t.failed}</p>}

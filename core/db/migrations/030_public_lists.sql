@@ -31,7 +31,7 @@ begin
   end if;
   if tg_op <> 'DELETE' and new.public_key is not null and new.book->>'audience'='public' then
     score := least(5,jsonb_array_length(new.book->'items')) +
-      case when new.book @? '$.items[*] ? (@.note != "" || @.tier >= 0)' then 1 else 0 end;
+      case when new.book @? '$.items[*] ? (@.tier >= 0)' then 1 else 0 end;
     insert into account_list_places(token,game_id,place,quality)
       select new.public_key, id, pos, score
       from (select (v->>'id')::int id, n::int pos from jsonb_array_elements(new.book->'items') with ordinality as i(v,n)

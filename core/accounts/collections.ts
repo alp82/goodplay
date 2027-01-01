@@ -13,7 +13,7 @@ interface Current {
 }
 
 async function access(tx: Transaction, current: Current | undefined, book: Edit["book"], allow?: Allow) {
-  if (!readyToShow(book) || current?.blocked || book.audience === "private") return null;
+  if (!book || !readyToShow(book) || current?.blocked || book.audience === "private") return null;
   const link = current?.link ?? null;
   if (book.audience !== "public") return link;
   if ((!link || !current?.listed) && allow && !(await allow(tx))) return "limit";
@@ -23,7 +23,9 @@ async function access(tx: Transaction, current: Current | undefined, book: Edit[
 // Lock the owner before counting or creating anything. Account joins and
 // deletion acquire the same lock. Only the authenticated session selects it.
 async function put(tx: Transaction, owner: string, edit: Edit, clock: number, allow?: Allow): Promise<boolean | Refusal> {
-  const { key, revision, book } = edit;
+  const { key, revision } = edit;
+  // A list shown as a draft must still be a draft when the owner fills it in.
+  const book = edit.book?.audience === "public" && !readyToShow(edit.book) ? { ...edit.book, audience: "private" as const } : edit.book;
   const receipt = edit.stamp ?? null;
   const now = Date.now();
   const at = new Date(Math.max(1, Math.min(now, edit.changed + clockIsBehind(clock, now))));

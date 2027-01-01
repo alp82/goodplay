@@ -519,9 +519,181 @@
   background: #ffd3e7;
   color: var(--night);
 }
-.lp .prior {max-width:640px;margin:12px auto 28px;padding:20px;border:1px solid var(--edge);border-radius:18px;overflow-wrap:anywhere}
-.lp .prior>div{max-height:34svh;overflow:auto;margin-block:12px}
-.lp .prior>div>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid var(--edge);gap:8px;padding:5px 0}
-.lp .prior bdi{flex:1;min-width:100px}
-.lp .discover{display:block;color:var(--you);margin:0 auto 16px;width:fit-content;min-height:32px;text-align:center}
-.lp .notice{font-size:14px;display:block;margin:10px 0;line-height:1.4}
+.lp .prior {
+  max-width: 640px;
+  margin: 12px auto 28px;
+  padding: 20px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.lp .prior > div {
+  max-height: 34svh;
+  overflow: auto;
+  margin-block: 12px;
+}
+.lp .prior > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--edge);
+  gap: 8px;
+  padding: 5px 0;
+}
+.lp .prior bdi {
+  flex: 1;
+  min-width: 100px;
+}
+.lp .discover {
+  display: block;
+  color: var(--you);
+  margin: 0 auto 16px;
+  width: fit-content;
+  min-height: 32px;
+  text-align: center;
+}
+.lp .notice {
+  font-size: 14px;
+  display: block;
+  margin: 10px 0;
+  line-height: 1.4;
+}
+.lp .tools button.publish,
+.lp .mine .mine-actions button.publish {
+  background: var(--you);
+  color: var(--night);
+}
+.lp .tools button.publish:hover,
+.lp .mine .mine-actions button.publish:hover {
+  background: #ffbfdf;
+}
+.lp .rows li > div {
+  min-width: 0;
+}
+.lp .rows li > div small {
+  font-size: 13px;
+}
+.lp .rows strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.28;
+}
+.lp .rows li {
+  padding-block: 6px;
+}
+.lp .split aside .title {
+  background: none;
+  padding: 6px 4px;
+  margin-bottom: 0;
+}
+.lp .tools .withdraw {
+  background: none;
+  color: var(--ink-2);
+}
+.lp .visibility {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 650;
+  margin: 3px 4px 0;
+}
+.lp .visibility + .status {
+  margin-top: 5px;
+}
+
+.lp .tools > a:first-child {
+  color: var(--you);
+  background: none;
+  padding-inline: 0 12px;
+  text-decoration: none;
+}
+.lp .tools > a:first-child:hover {
+  text-decoration: underline;
+}
+.lp .tools button.finish {
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--ink);
+}
+.lp .split + .discover,
+.lp .print + .discover {
+  margin-top: 32px;
+}
+.lp .tools button.withdraw {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.lp .tools:not(:has(.publish)) button.finish {
+  background: var(--you);
+  color: var(--night);
+}
+.lp .starting .visibility {
+  display: none;
+}
+.lp .tools a {
+  min-height: 36px;
+}
+@media (max-width: 850px) {
+  .lp .tools {
+    justify-content: space-between;
+    font-size: 13px;
+    margin: 0 auto 15px;
+  }
+  .lp .tools > a:first-child {
+    padding: 9px 0;
+  }
+  .lp .tools :is(button, select) {
+    padding-inline: 7px;
+  }
+  .lp .split .print h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    margin: 0;
+  }
+  .lp .split .print {
+    padding-top: 18px;
+  }
+  .lp .mine .stack {
+    max-width: 400px;
+  }
+  .lp .tools:has(.withdraw) .new-book {
+    display: none;
+  }
+}
+
+.lp dialog h2 {
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.lp dialog p {
+  margin-bottom: 16px;
+  font-size: 15px;
+}
+.lp .tools dialog button {
+  min-height: 42px;
+  font-size: 15px;
+}
+.lp .mine .mine-actions dialog button.primary {
+  background: var(--you);
+  color: var(--night);
+}
+.lp aside .title:not(:focus) {
+  text-overflow: ellipsis;
+}
+@media (max-width: 368px) {
+  .lp .studio .tools :is(button, select) {
+    padding-inline: 5px;
+  }
+  .lp .studio .tools button.new-book {
+    font-size: 19px;
+    min-width: 34px;
+  }
+  .lp .new-book span {
+    display: none;
+  }
+  .lp .split aside .title {
+    font-size: 18px;
+  }
+}

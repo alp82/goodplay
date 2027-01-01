@@ -30,7 +30,7 @@ export function Poster({ game, children, position, onClick, ...rest }: PosterPro
       game={game}
       className="jacket"
       list="posters"
-      title={game.note || game.name}
+      title={game.name}
       draggable={false}
       {...rest}
       onClick={(event) => {

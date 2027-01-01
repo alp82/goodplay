@@ -56,5 +56,8 @@ export async function publicList(sql: Database, token: string) {
   if (!validAddress(token)) return null;
   const [found] = await sql<{ book: Book; revision: number }[]>`
     select book-'key'-'audience' as book,revision from account_collections where public_key=${token} and not blocked`;
-  return found && readyToShow(found.book) ? found : null;
+  if (!found || !readyToShow(found.book)) return null;
+  // Old notes remain in the owner's sync and export only.
+  for (const game of found.book.items) game.note = "";
+  return found;
 }

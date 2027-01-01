@@ -56,7 +56,7 @@ export function Board({ games, book, patch, edit, picture, editing, spot }: Prop
                     disabled={picture}
                     className="jacket movable"
                     aria-pressed={g.id === selected}
-                    title={g.name + " " + g.note}
+                    title={g.name}
                     onClick={() => pick(g.id === selected ? 0 : g.id)}
                     onPointerDown={(e) => dragCover(e, (tier) => assign(g.id, tier))}
                   >
@@ -118,7 +118,7 @@ export function Grid({ games, book, change, picture, editing, spot }: Props) {
               className="jacket movable"
               data-drop={offset + i}
               data-flight={g.id}
-              title={g.name + " " + g.note}
+              title={g.name}
               aria-pressed={!picture && first === offset + i}
               onPointerDown={(e) => dragCover(e, (b) => swap(offset + i, b))}
               onClick={() => {

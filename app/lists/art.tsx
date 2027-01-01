@@ -36,7 +36,6 @@ export function Caption({ g }: { g: Game }) {
     <div className="lp-caption" aria-live="polite">
       <strong>{g.name}</strong>
       <small>{g.releaseYear}</small>
-      {g.note && <p>{g.note}</p>}
     </div>
   );
 }

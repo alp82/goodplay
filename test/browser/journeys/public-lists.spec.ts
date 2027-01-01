@@ -21,10 +21,10 @@ journey(
     await signIn(page, anyMailbox());
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     await saved(page);
-    await expect(page.getByText("Draft until you publish.")).toBeVisible();
+    await expect(page.getByText("Draft", { exact: true })).toBeVisible();
     const names = async () => (await (await stranger.request.get("/public-lists?game=1")).json()).lists.map((l: { title: string }) => l.title);
     expect(await names()).not.toContain(title);
-    await page.locator(".rows input[placeholder]").fill("Available to all");
+    await page.locator(".rows select").first().selectOption("0");
     await saved(page);
     await publish(page);
     await expect.poll(names).toContain(title);
@@ -43,15 +43,16 @@ journey(
     await shows(stranger, title);
     const url = stranger.url();
     await stranger.getByRole("button", { name: "Plain list" }).click();
-    await expect(stranger.locator(".plain")).toContainText("Available to all");
+    await expect(stranger.locator(".plain")).toContainText("S");
     await stranger.getByRole("button", { name: "‹ Back" }).click();
     await expect(link).toBeVisible();
     await still(stranger);
     const top = await stranger.evaluate(() => Number(sessionStorage.getItem("at-press")));
     await expect.poll(() => stranger.evaluate(() => scrollY)).toBeCloseTo(top, 0);
-    await page.getByRole("button", { name: "Link active" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Move to drafts" }).click();
-    await expect(page.getByRole("dialog").locator("input")).toHaveCount(0);
+    await page.getByRole("button", { name: "Unpublish" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Unpublish" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator(".tools .publish")).toBeVisible();
     await saved(page);
     await expect.poll(names).not.toContain(title);
     expect((await stranger.request.get(url)).status()).toBe(404);
@@ -59,9 +60,10 @@ journey(
 );
 
 async function publish(page: Page) {
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
   await page.getByRole("button", { name: "Share", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Publish", exact: true }).click();
+
   await expect(dialog.locator("input")).toBeVisible();
   await dialog.getByRole("button", { name: "Close" }).click();
 }
@@ -73,7 +75,7 @@ journey("a guest draft requires publication after ordinary sign-in, and shows it
   await open(page, "/sign-in?to=%2Flists");
   await signIn(page, anyMailbox());
   await publish(page);
-  await expect(page.getByRole("button", { name: "Link active" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Unpublish" })).toBeVisible();
   await page.getByRole("link", { name: "Browse public lists" }).click();
   const card = page.locator(".public-book").filter({ hasText: title });
   await page.locator(".public-book").first().waitFor();
@@ -109,13 +111,61 @@ journey("an earlier library waits for a decision, supports one or all, and remem
   await signIn(page, anyMailbox());
   const old = page.locator(".prior");
   await expect(old.getByRole("button", { name: "Publish", exact: true })).toHaveCount(2);
-  await expect(page.getByRole("button", { name: "Share", exact: true })).toBeVisible();
+  await expect(page.locator(".tools .publish")).toBeVisible();
   await old.getByRole("button", { name: "Publish", exact: true }).first().click();
   await expect(old.getByRole("button", { name: "Publish", exact: true })).toHaveCount(1);
   await old.getByRole("button", { name: /Publish all/ }).click();
   await expect(old).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Link active" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Unpublish" })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Link active" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Unpublish" })).toBeVisible();
   await expect(old).toHaveCount(0);
 });
+
+journey(
+  "the editor search holds still and a shelf publication follows live edits",
+  ["lists", "sign-in", "shared-list"],
+  async ({ page, stranger }) => {
+    await open(page, "/sign-in");
+    await signIn(page, anyMailbox());
+    await open(page, "/lists");
+    const title = "Together " + Date.now();
+    await create(page, title);
+    await saved(page);
+    const search = page.locator(".finder input");
+    const rows = page.locator(".rows");
+    const y = () => rows.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const top = await y();
+    await search.fill("keep");
+    await expect(page.locator(".hits button").first()).toBeVisible();
+    expect(await y()).toBe(top);
+    await search.press("Escape");
+    await expect(page.locator(".find-panel")).toBeHidden();
+    await search.fill("skerry");
+    await expect(page.locator(".hits button").first()).toBeEnabled();
+    await search.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(rows.locator("li")).toHaveCount(2);
+    await saved(page);
+    await page.locator(".tools a").first().click();
+    const card = page.locator(".mine article").filter({ hasText: title });
+    await card.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(card.getByRole("button", { name: "Unpublish" })).toBeVisible();
+    await card.getByRole("link", { name: "Edit" }).click();
+    const updated = title + " updated";
+    await page.getByLabel("List title").fill(updated);
+    await saved(page);
+    await page.getByRole("button", { name: "Share", exact: true }).click();
+    const address = page.getByRole("dialog").locator("input");
+    await expect(address).toBeVisible();
+    const url = await address.inputValue();
+    await stranger.goto(url);
+    await expect(stranger.locator(".print h1")).toHaveText(updated);
+    await page.keyboard.press("Escape");
+    await page.locator(".tools a").first().click();
+    await card.getByRole("button", { name: "Unpublish" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Unpublish" }).click();
+    await expect(card.locator(".publish")).toBeVisible();
+    expect((await stranger.request.get(url)).status()).toBe(404);
+  },
+);

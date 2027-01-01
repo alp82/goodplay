@@ -1,3 +1,4 @@
+import { listGames } from "../lists/find.server.ts";
 import { readSide } from "../../core/catalog/query.ts";
 import { turnsFor } from "../../core/catalog/search.ts";
 import { readComputer } from "../../core/computer/index.ts";
@@ -72,6 +73,7 @@ const ANSWERS = {
   cards: (_form: TasteForm, { games }: Body) => cardsOf(sql, ids(games, 2 * MOST_GAMES)).then(inOwnTitles),
   /** The games with a name that somebody types, to say something about one of them. */
   named: (_form: TasteForm, { text }: Body) => gamesNamed(sql, typeof text === "string" ? text : ""),
+  listGames: (_form: TasteForm, { text, page }: Body) => listGames(text, page),
   /** Finding by feel, with their taste. Null while too little is known about it. */
   feel: async (form: TasteForm, { search, open, computer }: Body, visitor: Visitor) => {
     const params = searchIn(search);
@@ -96,7 +98,7 @@ const ANSWERS = {
 };
 
 /** They only read from the catalog. */
-const NEEDS_NO_WORKER: (keyof Answers)[] = ["cards", "named", "wall"];
+const NEEDS_NO_WORKER: (keyof Answers)[] = ["cards", "named", "listGames", "wall"];
 
 /** Not simply `in`, because every object also has things such as `valueOf`. */
 const isAnswered = (what: string): what is keyof Answers => Object.hasOwn(ANSWERS, what);

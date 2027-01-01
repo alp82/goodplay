@@ -1,0 +1,96 @@
+.lp .finder {
+  position: relative;
+  margin: 10px 0;
+}
+.lp .finder input {
+  height: 46px;
+  padding-left: 40px;
+  font-size: 16px;
+}
+.lp .finder:before,
+.lp .finder:after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  color: var(--ink-2);
+}
+.lp .finder:before {
+  left: 15px;
+  top: 14px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid;
+  border-radius: 100%;
+}
+.lp .finder:after {
+  left: 26px;
+  top: 28px;
+  width: 7px;
+  height: 2px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.lp .find-panel {
+  position: fixed;
+  inset: auto;
+  padding: 5px;
+  margin: 0;
+  color: var(--ink);
+  background: #241c30;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  box-shadow: 0 12px 36px #09041480;
+  overflow: hidden;
+}
+.lp .find-panel:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+.lp .find-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 8px;
+  font-size: 14px;
+}
+.lp .find-head output {
+  flex: 1;
+}
+.lp .find-head button {
+  font-size: 20px;
+  min-width: 36px;
+  padding: 4px 8px;
+  min-height: 38px;
+  background: none;
+}
+.lp .hits {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 4px;
+}
+.lp .hits button {
+  font-size: 15px;
+  line-height: 1.25;
+  background: none;
+  padding: 6px;
+  min-height: 58px;
+  overflow-wrap: anywhere;
+}
+.lp .hits button:enabled:is(:hover, :focus-visible) {
+  background: var(--raise);
+}
+.lp .hits button b {
+  font-size: 22px;
+  color: var(--you);
+  padding-right: 7px;
+}
+.lp .hits button :is(img, .blank) {
+  flex: none;
+  width: 36px;
+}
+.lp .hits small {
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 450;
+}

@@ -49,7 +49,12 @@ test("discovery is anonymous, ordered and reflects moves, withdrawal, deletion a
   const card = await matches(token);
   expect(card).toMatchObject({ position: 2, tier: "A", count: 2, design: 0, title: book.title });
   expect(Object.keys(card!).sort()).toEqual(["count", "covers", "design", "position", "tier", "title", "token"]);
-  expect((await publicList(sql, token))?.book).toEqual({ title: book.title, items: book.items, groups: book.groups, design: 0 });
+  expect((await publicList(sql, token))?.book).toEqual({
+    title: book.title,
+    items: book.items.map((item) => ({ ...item, note: "" })),
+    groups: book.groups,
+    design: 0,
+  });
   expect(await matches(token, 0)).toBeTruthy();
   expect(await takeDown(sql, token)).toBe(true);
   expect(await publicList(sql, token)).toBeNull();
@@ -93,20 +98,30 @@ test("three counted reports hide a list and a moderator cannot reverse an owner'
   expect(await matches(token)).toBeUndefined();
 });
 
-test("the public filter covers titles, notes and tier labels while preserving the owner's text", async () => {
+test("the public filter covers titles and tier labels while preserving the owner's text", async () => {
   const book = newList("Clean", [1]);
   for (const dirty of [
     { ...book, title: "FAGGOT" },
-    { ...book, items: [{ ...book.items[0]!, note: "Arschloch" }] },
     { ...book, groups: [{ ...book.groups[0]!, name: "Fotze" }] },
   ]) {
     const changed = { ...dirty, key: crypto.randomUUID() };
     const row = await save(changed);
-    expect(row.book).toEqual(changed);
+    expect(row.book).toEqual({ ...changed, audience: "private" });
     expect(row.link).toBeNull();
     expect(await publish(sql, "maker", changed.key, 1)).toBe(false);
   }
 });
+
+test("an incomplete saved edit goes back to drafts and filling it in never republishes it", async () => {
+  const book = newList("First version", [1]);
+  const { link } = await save(book);
+  const incomplete = await save({ ...book, title: "" }, 1);
+  expect(incomplete.book?.audience).toBe("private");
+  expect(await publicList(sql, link!)).toBeNull();
+  const next = await save({ ...incomplete.book!, title: "Not ready" }, 2);
+  expect(next.link).toBeNull();
+});
+
 test("limits on first publication, tenant checks, account removal and pagination", async () => {
   const book = newList("Limit", [1]);
   const edit = { key: book.key, book, revision: 0, changed: Date.now() };

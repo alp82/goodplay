@@ -49,7 +49,7 @@ export function Presentation(props: Props & { plain: boolean }) {
                 <Poster game={g} className="plain-game" list="">
                   {g.name}
                 </Poster>{" "}
-                · {g.releaseYear} {book.groups[g.tier]?.name} <em>{g.note}</em>
+                · {g.releaseYear} {book.groups[g.tier]?.name}
               </li>
             ))}
           </ol>

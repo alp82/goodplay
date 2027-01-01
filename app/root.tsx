@@ -172,13 +172,13 @@ function Door() {
   // Whoever signs in goes on where they were.
   const to = pathname.startsWith("/sign-") ? search : pathname === "/" ? "" : `?${new URLSearchParams({ to: `${pathname}${search}` })}`;
   if (page && !page.hasAccounts) {
-    return <NavLink to="/lists" className="door" aria-label={say.myLists} title={say.myLists}><Icon name="cards" /></NavLink>;
+    return <NavLink to="/lists" state={{mine:true}} className="door" aria-label={say.myLists} title={say.myLists}><Icon name="cards" /></NavLink>;
   }
   return (
     <details ref={menu} className="drop">
       <summary className={signedIn ? "door door-own" : "door"} aria-label={account} aria-description={say.myLists} title={account} />
       <ul>
-        <li><NavLink to="/lists">{say.myLists}</NavLink></li>
+        <li><NavLink to="/lists" state={{mine:true}}>{say.myLists}</NavLink></li>
         <li><NavLink to={signedIn ? "/account" : `/sign-in${to}`}>{account}</NavLink></li>
       </ul>
     </details>

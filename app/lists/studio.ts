@@ -6,7 +6,7 @@ import { startTransition, useEffect, useState, useRef } from "react";
 import { useLibrary } from "./library";
 import { useLocation, useNavigate } from "react-router";
 import { EMPTY_FORM } from "../../core/taste/verdicts.ts";
-import { askOnce, useAnswer } from "../taste/ask";
+import { askOnce } from "../taste/ask";
 import { labels as t } from "../texts/custom-lists";
 import { make, type Game, type Book, type Entry } from "./model";
 
@@ -46,7 +46,7 @@ function useBooks({ own, want }: Source) {
   const nav = useNavigate(),
     location = useLocation();
   const [start] = useState(
-    () => location.state as { source?: string; game?: number; copy?: Book; spot?: Spot; list?: string; cancel?: string } | null,
+    () => location.state as { edit?: boolean; source?: string; game?: number; copy?: Book; spot?: Spot; list?: string; cancel?: string } | null,
   );
   const { books, write, failure, shelf } = useLibrary();
   const [draft, setDraft] = useState(() => make("", []));
@@ -137,19 +137,6 @@ function useHistory({ book, books, write, select, setDraft, shelf }: ReturnType<
 
   return { undo: history.length ? undo : null, remember, discard };
 }
-function useFind() {
-  const [query, search] = useState("");
-  const [term, ask] = useState("");
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const timer = setTimeout(() => ask(query.trim()), 140);
-    return () => clearTimeout(timer);
-  }, [query]);
-  const answer = useAnswer("named", term.length >= 2 ? EMPTY_FORM : null, { text: term });
-  const hits = answer.data?.text === query.trim() ? answer.data.games : [];
-
-  return { input, search, term, query, answer, hits };
-}
 function useOrder(book: Book, cards: ReturnType<typeof useCards>["cards"], change: (p: Partial<Book>) => void) {
   const [drag, preview] = useState<{ key: string; id: number; to: number } | null>(null);
   const count = book.items.length;
@@ -184,12 +171,11 @@ function useOrder(book: Book, cards: ReturnType<typeof useCards>["cards"], chang
 export function useStudio(source: Source) {
   const library = useBooks(source);
   const { book, books, active, write, select, start, failure, shelf } = library;
-  const [editing, edit] = useState(!!start?.source || !books.length);
+  const [editing, edit] = useState(!!start?.edit || !!start?.source || !books.length);
   const [plain, read] = useState(!!start?.spot?.plain),
     [picture, show] = useState(!!start?.spot?.picture);
   const history = useHistory(library, edit);
-  const find = useFind();
-  const { input, search } = find;
+  const input = useRef<HTMLInputElement>(null);
   const { cards, error, problem } = useCards(book);
   function change(update: Partial<Book>) {
     const next = { ...book, ...update };
@@ -205,7 +191,6 @@ export function useStudio(source: Source) {
     write(all);
     select(b.key);
     show(false);
-    search("");
     read(false);
 
     edit(!!newBook);
@@ -231,7 +216,7 @@ export function useStudio(source: Source) {
     write,
     trip: library.trip,
     spot: start?.spot,
-    ...find,
+    input,
     open,
     full,
     add,
