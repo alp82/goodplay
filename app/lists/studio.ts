@@ -69,13 +69,17 @@ function useBooks({ own, want }: Source) {
       created.current = true;
     }
   }, [start, own, want, draft, books, write]);
+  const [entry, entered] = useState(location.key);
+  if (entry !== location.key) {
+    entered(location.key);
+    if (location.state?.list) select(location.state.list);
+  }
   useEffect(() => {
-    if (!location.state?.cancel && !location.state?.source && !location.search) return;
-    if (start?.cancel && !shelf.owner) void takeTrip(start.cancel, null).catch(() => {});
-    if (start?.source || start?.cancel || (trip && shelf.owner)) {
-      void nav(location.pathname, { replace: true, state: { list: start?.source ? draft.key : active } });
+    if (location.state?.cancel && !shelf.owner) void takeTrip(location.state.cancel, null).catch(() => {});
+    if (location.state?.cancel || (location.search.includes("share=") && shelf.owner)) {
+      void nav(location.pathname, { replace: true, state: { list: active } });
     }
-  }, [nav, shelf.owner, start, trip, location, active, draft.key]);
+  }, [active, location, nav, shelf.owner]);
   const sharing = resume?.share?.state !== "cancelled" ? trip : null;
   return { trip: sharing, book, books, active, write, select, setDraft, start, failure, shelf };
 }
@@ -168,10 +172,28 @@ function useOrder(book: Book, cards: ReturnType<typeof useCards>["cards"], chang
     reset: () => focus(undefined),
   };
 }
+// The address represents the mode. Only the history entry knows the private list.
+function useMode(library: ReturnType<typeof useBooks>) {
+  const { book, books } = library;
+  const location = useLocation(),
+    nav = useNavigate();
+  const query = new URLSearchParams(location.search);
+  const fresh = !!location.state?.source || (!books.length && !query.has("mine") && !query.has("share") && !location.state?.list);
+  const editing = query.has("edit") || fresh;
+  useEffect(() => {
+    if (!fresh) return;
+    void nav("/lists?edit", { replace: true, state: { list: library.active }, preventScrollReset: true });
+  }, [fresh, nav, library.active]);
+  function edit(on: boolean, key = book.key) {
+    if (on === editing && key === book.key) return;
+    void nav(on ? "/lists?edit" : "/lists", { state: { list: key } });
+  }
+  return { editing, edit };
+}
 export function useStudio(source: Source) {
   const library = useBooks(source);
   const { book, books, active, write, select, start, failure, shelf } = library;
-  const [editing, edit] = useState(!!start?.edit || !!start?.source || !books.length);
+  const { editing, edit } = useMode(library);
   const [plain, read] = useState(!!start?.spot?.plain),
     [picture, show] = useState(!!start?.spot?.picture);
   const history = useHistory(library, edit);
@@ -193,7 +215,7 @@ export function useStudio(source: Source) {
     show(false);
     read(false);
 
-    edit(!!newBook);
+    edit(!!newBook, b.key);
     window.scrollTo(0, 0);
   }
   const full = fullLink(shelf.rows.find((r) => r.key === book.key));
@@ -230,7 +252,7 @@ export function useStudio(source: Source) {
     ...history,
     editing,
     edit,
-    plain,
+    plain: !editing && plain,
     read,
     picture,
     show,

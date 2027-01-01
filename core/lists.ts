@@ -46,3 +46,16 @@ export function filtered(book: Book) {
 export function readyToShow(book: Book | null): boolean {
   return !!book && !!book.title.trim() && book.items.length > 0 && book.items.length <= SHARED_GAMES && !filtered(book);
 }
+
+export function unfinished(book: Book) {
+  if (!book.title.trim()) return "title";
+  if (!book.items.length) return "games";
+  if (book.design === 0) {
+    if (book.groups.some((g) => !g.name.trim())) return "label";
+    if (book.items.some((g) => g.tier < 0)) return "unranked";
+  }
+  return null;
+}
+export function readyToPublish(book: Book) {
+  return !unfinished(book) && readyToShow(book);
+}

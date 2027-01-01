@@ -17,6 +17,7 @@ journey("changing design preserves order and tiers", ["lists"], async ({ page })
   await page.locator(".rows button").last().click();
   await page.locator(".lp .undo").click();
   await page.reload();
+  await page.locator(".tools .manage").click();
   await page.getByRole("button", { name: "Plain list" }).click();
   await expect(page.locator(".lp .plain")).toContainText("S");
 });
@@ -190,6 +191,7 @@ journey("an oversized list stays editable while another saves and sign out expla
   const title = page.getByLabel("List title");
   await title.fill("Oversized");
   await expect(page.getByRole("alert")).toContainText("1 MB");
+  await page.locator(".tools .manage").click();
   await page.getByRole("button", { name: /New list/ }).click();
   await title.fill("Weekend");
   await expect(page.getByText("Saved in your account", { exact: true })).toBeVisible();
@@ -238,6 +240,7 @@ journey("a lost first save reply cannot wipe edits on the phone", ["lists", "sig
   await page.unroute("**/account/collections");
   await page.reload();
   await expect(page.locator(".lp h1")).toHaveText("Weekend");
+  await page.locator(".tools .manage").click();
   await page.getByRole("button", { name: "Plain list" }).click();
   await expect(page.locator(".plain")).toContainText("B");
 });
@@ -293,6 +296,7 @@ journey("tiers, rank changes, previewing a drag and returning from a picture", [
   await expect(rows.last().locator("strong")).toHaveText(original);
   await page.locator(".stage .primary").click();
   await expect(page.locator(".stage > b")).toHaveText("1");
+  await page.locator(".tools .manage").click();
   await page.getByRole("button", { name: "Picture", exact: true }).click();
   await expect(view).toBeHidden();
   await expect(page.locator(".print footer")).toHaveText("goodplay.gg");
@@ -417,6 +421,7 @@ journey("an accepted update with a lost reply preserves the phone's later title 
   await expect(saved).toBeVisible();
   await expect(title).toHaveValue("Phone");
   await stranger.reload();
+  await stranger.locator(".tools .manage").click();
   await stranger.getByRole("button", { name: "Plain list" }).click();
   await expect(stranger.locator(".plain")).toContainText("A");
   await expect(stranger.locator(".lp h1")).toHaveText("Phone");

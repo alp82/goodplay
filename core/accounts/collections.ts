@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { readyToShow } from "../lists.ts";
+import { readyToShow, readyToPublish } from "../lists.ts";
 import type { Database, Transaction } from "../db/client.ts";
 import type { Exchange, Result, Saved, Edit, Refusal } from "../collection-sync.ts";
 import { clockIsBehind } from "../taste/changes.ts";
@@ -25,7 +25,7 @@ async function access(tx: Transaction, current: Current | undefined, book: Edit[
 async function put(tx: Transaction, owner: string, edit: Edit, clock: number, allow?: Allow): Promise<boolean | Refusal> {
   const { key, revision } = edit;
   // A list shown as a draft must still be a draft when the owner fills it in.
-  const book = edit.book?.audience === "public" && !readyToShow(edit.book) ? { ...edit.book, audience: "private" as const } : edit.book;
+  const book = edit.book?.audience === "public" && !readyToPublish(edit.book) ? { ...edit.book, audience: "private" as const } : edit.book;
   const receipt = edit.stamp ?? null;
   const now = Date.now();
   const at = new Date(Math.max(1, Math.min(now, edit.changed + clockIsBehind(clock, now))));

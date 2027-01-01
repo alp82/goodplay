@@ -1,15 +1,15 @@
 import { audience as a } from "../texts/public-lists";
-import { SHARED_GAMES, filtered } from "../../core/lists.ts";
+import { SHARED_GAMES, filtered, unfinished } from "../../core/lists.ts";
 import { leaveToShare, takeTrip } from "./after-login";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, Link } from "react-router";
 import { ROOT } from "../../core/language.ts";
 import { labels as t, sharing as s } from "../texts/custom-lists";
 import { post } from "./ask";
 import { flush, read } from "./sync";
 import type { StudioState } from "./studio";
 
-type Publication = Pick<StudioState, "shelf" | "book" | "trip" | "full">;
+type Publication = Pick<StudioState, "shelf" | "book" | "trip" | "full"> & { editing?: boolean };
 function usePublication(state: Publication) {
   const { shelf, book } = state;
   const [trip] = useState(state.trip);
@@ -73,22 +73,24 @@ export default function Sharing({ state, compact = false }: { state: Publication
   const { token, status, open, change, dialog, withdraw, reason, account, row, url, set, enter } = usePublication(state);
   return (
     <>
-      {token && !compact && <button onClick={() => open()}>{s.share}</button>}
+      {token && !compact && (
+        <button className="share-link" onClick={() => open()}>
+          {s.share}
+        </button>
+      )}
       {token ? (
         <button className="withdraw" onClick={() => open(true)}>
           {s.stop}
         </button>
       ) : (
-        <button
-          className="publish"
-          disabled={status === "busy"}
-          onClick={() => {
+        <Publish
+          state={state}
+          busy={status === "busy"}
+          act={() => {
             if (!account || reason) open();
             else void change();
           }}
-        >
-          {a.publish}
-        </button>
+        />
       )}
       {status === "failed" && <output>{s.failed}</output>}
       <dialog ref={dialog} aria-label={withdraw ? s.stop : token ? s.share : a.publish}>
@@ -140,7 +142,8 @@ export default function Sharing({ state, compact = false }: { state: Publication
 function unavailable(book: StudioState["book"], linked: boolean, blocked: boolean) {
   if (blocked) return s.blocked;
   if (linked) return null;
-  if (!book.items.length || !book.title.trim()) return a.need;
+  const missing = unfinished(book);
+  if (missing) return a[missing];
   if (filtered(book)) return a.restricted;
   return book.items.length > SHARED_GAMES ? t.tooMany : null;
 }
@@ -166,3 +169,54 @@ function Address({ url, pending, copied, mark }: { url: string; pending: boolean
     </>
   );
 }
+
+export function Publish({ state, busy, act }: { state: Publication; busy: boolean; act: () => void }) {
+  const [attempt, tried] = useState<{ issue: keyof typeof selectors; count: number }>();
+  const missing = unfinished(state.book);
+  const problem = attempt?.issue === missing ? missing : null;
+  const showHere = state.editing;
+  const target = problem ? attempt : null;
+  useEffect(() => {
+    if (!showHere || !target) return;
+    const missingField = target.issue;
+    const field = document.querySelector<HTMLElement>(".studio " + selectors[missingField]);
+    const details = field?.closest("details");
+    if (details) details.open = true;
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const ring = missingField === "unranked" ? field?.closest(".lane") : field;
+      ring?.animate([{ boxShadow: "0 0 0 2px var(--you)" }, { boxShadow: "0 0 0 7px transparent" }], { duration: 540, iterations: 2 });
+    }
+  }, [target, showHere]);
+  return (
+    <>
+      <button
+        className="publish"
+        disabled={busy}
+        onClick={() => {
+          if (missing) tried((last) => ({ issue: missing, count: (last?.count ?? 0) + 1 }));
+          else act();
+        }}
+      >
+        {a.publish}
+      </button>
+      {!!problem && (
+        <div className="unfinished" data-missing={problem} key={attempt?.count} role="alert">
+          {a[problem]}{" "}
+          {state.editing === false && (
+            <Link to="/lists?edit" state={{ list: state.book.key }}>
+              {t.edit}
+            </Link>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+const selectors = {
+  title: "aside .title",
+  games: ".finder input",
+  label: ".groups [data-empty]",
+  unranked: '.lane[data-drop="-1"] .letter',
+};

@@ -1,4 +1,4 @@
-import { readyToShow } from "../../core/lists.ts";
+import { readyToPublish } from "../../core/lists.ts";
 import { audience as t } from "../texts/public-lists";
 import type { StudioState } from "./studio";
 
@@ -7,7 +7,7 @@ export function Earlier({ state }: { state: StudioState }) {
   const old = books.filter((b) => !b.audience);
   if (!old.length || !shelf.owner) return null;
   const linked = new Set(shelf.rows.filter((r) => r.link).map((r) => r.key));
-  const eligible = old.filter((b) => readyToShow(b) && !shelf.rows.find((r) => r.key === b.key)?.blocked);
+  const eligible = old.filter((b) => readyToPublish(b) && !shelf.rows.find((r) => r.key === b.key)?.blocked);
   function decide(key?: string) {
     write(
       books.map((b) => {

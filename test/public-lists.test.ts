@@ -43,6 +43,7 @@ test("only complete, explicitly public books are discoverable, and an older link
 test("discovery is anonymous, ordered and reflects moves, withdrawal, deletion and moderation immediately", async () => {
   const book = newList("Weekend <b> & 🎮", [2, 1]);
   book.design = 0;
+  book.items[0]!.tier = 0;
   book.items[1]!.tier = 1;
   book.items[1]!.note = "Personal note";
   const token = (await save(book)).link!;
@@ -120,6 +121,24 @@ test("an incomplete saved edit goes back to drafts and filling it in never repub
   expect(await publicList(sql, link!)).toBeNull();
   const next = await save({ ...incomplete.book!, title: "Not ready" }, 2);
   expect(next.link).toBeNull();
+});
+
+test("publication requires ranked games and named tiers only on a tier board", async () => {
+  const book = { ...newList("Almost", [1, 2]), design: 0 };
+  book.items[0]!.tier = 1;
+  const unfinished = await save(book);
+  expect(unfinished.link).toBeNull();
+  expect(await publish(sql, "maker", book.key, 1, true)).toBe(false);
+  book.items[1]!.tier = 0;
+  book.groups[0]!.name = "  ";
+  expect((await save(book, 1)).link).toBeNull();
+  book.groups[0]!.name = "Best";
+  const complete = await save(book, 2);
+  expect(complete.link).toBeTruthy();
+  book.items[0]!.tier = -1;
+  expect((await save(book, 3)).book?.audience).toBe("private");
+  expect(await publicList(sql, complete.link!)).toBeNull();
+  expect((await save({ ...book, design: 1 }, 4)).link).toBeTruthy();
 });
 
 test("limits on first publication, tenant checks, account removal and pagination", async () => {

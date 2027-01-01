@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { Database } from "../db/client.ts";
-import { readyToShow, type Book } from "../lists.ts";
+import { readyToPublish, readyToShow, type Book } from "../lists.ts";
 
 export function validAddress(token: unknown): token is string {
   return typeof token === "string" && /^[0-9a-f]{48}$/.test(token);
@@ -12,7 +12,7 @@ export async function publish(sql: Database, owner: string, key: string, revisio
   const [row] = await sql<
     { book: Book }[]
   >`select book from account_collections where account_id=${owner} and list_id=${key} and revision=${revision} and not blocked`;
-  if (!readyToShow(row?.book ?? null)) return false;
+  if (!row || !readyToPublish(row.book)) return false;
   const token = randomBytes(24).toString("hex");
   const changed = await sql`update account_collections set public_key=${token}, revision=revision+1,
     book=case when ${discover} then jsonb_set(book,'{audience}','"public"') else book - 'audience' end
@@ -36,7 +36,7 @@ export async function takeDown(sql: Database, token: string) {
 export async function restoreList(sql: Database, token: string) {
   if (!validAddress(token)) return false;
   const [row] = await sql<{ book: Book; revision: number }[]>`select book,revision from account_collections where hidden_key=${token} and blocked`;
-  if (!row || !readyToShow(row.book)) return false;
+  if (!row || !readyToShow(row.book) || (row.book.audience === "public" && !readyToPublish(row.book))) return false;
   const result =
     await sql`update account_collections set blocked=false, public_key=case when book->>'audience' is distinct from 'private' then hidden_key end,
     hidden_key=null,reports=0,revision=revision+1 where hidden_key=${token} and revision=${row.revision} and blocked`;

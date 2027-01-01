@@ -6,6 +6,7 @@ import { labels as t, sharing } from "../texts/custom-lists";
 import { make } from "./model";
 import type { StudioState } from "./studio";
 import { useDrag } from "./reorder";
+import { Publish } from "./sharing";
 import { Finder } from "./finder";
 import { Art } from "./art";
 export default function Editor({ state }: { state: StudioState }) {
@@ -104,13 +105,16 @@ function Rows({ state }: { state: StudioState }) {
                 <small>{g.releaseYear}</small>
               </div>
               <select
+                data-unranked={(g.tier === -1 && book.design === 0) || undefined}
                 title={book.groups[g.tier]?.name ?? t.unsorted}
                 style={{ color: book.groups[g.tier]?.colour }}
                 aria-label={t.group + " " + g.name}
                 value={g.tier}
                 onChange={(e) => patch(g.id, { tier: +e.target.value })}
               >
-                <option value={-1}>–</option>
+                <option value={-1} aria-label={t.unsorted}>
+                  {book.design === 0 ? "?" : "–"}
+                </option>
                 {book.groups.map((v, index) => (
                   <option key={index} value={index}>
                     {v.name}
@@ -147,10 +151,10 @@ function Visibility({ state }: { state: StudioState }) {
     <>
       {row?.link && (book.audience === "link" || !book.audience) ? (
         <div className="notice">
-          {a.link} <button onClick={() => change({ audience: "public" })}>{a.publish}</button>
+          {a.link} <Publish state={state} busy={filtered(book)} act={() => change({ audience: "public" })} />
         </div>
       ) : (
-        <small className="visibility">{row?.link ? a.live : a.private}</small>
+        <small className="visibility">{row?.link ? (book.design === 0 ? a.boardLive : a.live) : a.private}</small>
       )}
       {filtered(book) && <p role="alert">{a.restricted}</p>}
     </>

@@ -76,7 +76,8 @@ journey("a guest draft requires publication after ordinary sign-in, and shows it
   await signIn(page, anyMailbox());
   await publish(page);
   await expect(page.getByRole("button", { name: "Unpublish" })).toBeVisible();
-  await page.getByRole("link", { name: "Browse public lists" }).click();
+  await page.locator(".list-bar > a").click();
+  await page.getByRole("link", { name: /Browse public lists/ }).click();
   const card = page.locator(".public-book").filter({ hasText: title });
   await page.locator(".public-book").first().waitFor();
   while (!(await card.count()) && (await page.getByRole("link", { name: "Next", exact: true }).isVisible())) {
@@ -91,6 +92,7 @@ journey("a guest draft requires publication after ordinary sign-in, and shows it
 journey("an earlier library waits for a decision, supports one or all, and remembers it", ["lists", "sign-in"], async ({ page }) => {
   await open(page, "/lists");
   await create(page, "Before");
+  await page.locator(".tools .manage").click();
   await page.getByRole("button", { name: "+ New list" }).click();
   await create(page, "Earlier still");
   await expect
@@ -169,3 +171,40 @@ journey(
     expect((await stranger.request.get(url)).status()).toBe(404);
   },
 );
+
+journey("editor history and incomplete boards keep a guest out of sign-in until ready", ["lists"], async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 752 });
+  await open(page, "/lists");
+  await expect(page).toHaveURL(/\/lists\?edit$/);
+  await expect(page.locator(".discover")).toHaveCount(0);
+  const submit = page.locator(".tools .publish");
+  await submit.click();
+  await expect(page.getByLabel("List title")).toBeFocused();
+  await page.getByLabel("List title").pressSequentially("Rank these");
+  await expect(page.getByLabel("List title")).toHaveValue("Rank these");
+  await submit.click();
+  await expect(page.locator(".finder input")).toBeFocused();
+  await create(page, "Rank these");
+  await page.getByLabel("Design", { exact: true }).selectOption("0");
+  await submit.click();
+  await expect(page.getByRole("alert")).toContainText("Choose a tier for every game");
+  await expect(page.locator('.lane[data-drop="-1"] .letter')).toBeFocused();
+  await expect(page.getByRole("tooltip")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.locator(".rows select").first().selectOption("1");
+  await expect(page.locator(".unfinished")).toHaveCount(0);
+  await submit.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page).toHaveURL(/\/lists$/);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(page).toHaveURL(/\/lists\?edit$/);
+  await page.reload();
+  await expect(page.getByLabel("List title")).toHaveValue("Rank these");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/lists$/);
+  await expect(page.getByLabel("List title")).toHaveCount(0);
+  await page.goForward();
+  await expect(page.getByLabel("List title")).toHaveValue("Rank these");
+});

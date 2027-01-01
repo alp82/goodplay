@@ -12,6 +12,7 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 journey("only editing changes a list, and a game remembers the second list after reloading", ["game", "lists"], async ({ page }) => {
   await open(page, "/lists");
   await makeList(page, "First");
+  await page.locator(".tools .manage").click();
   await button(page, "+ New list").click();
   await makeList(page, "Second");
   for (const [design, selector] of [".rankboard", ".tiles", ".premiere", ".dial"].entries()) {
@@ -49,6 +50,7 @@ journey(
     await expect(stranger.getByText("Saved in your account", { exact: true })).toBeVisible();
     await open(page, "/lists");
     await makeList(page, "Private");
+    await page.locator(".tools .manage").click();
     await button(page, "+ New list").click();
     await makeList(page, "Weekend");
     await page.locator(".rows select").selectOption("0");
@@ -96,6 +98,7 @@ journey(
 journey("only the chosen guest revision is eligible for automatic sharing", ["lists", "sign-in", "open-mail"], async ({ page }) => {
   await open(page, "/lists");
   await makeList(page, "Keep this private");
+  await page.locator(".tools .manage").click();
   await button(page, "+ New list").click();
   await makeList(page, "Weekend");
   await button(page, "Publish").click();
@@ -112,6 +115,7 @@ journey("only the chosen guest revision is eligible for automatic sharing", ["li
   await shows(page, "Private draft");
   await expect(button(page, "Publish")).toBeVisible();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
+  if (await page.locator(".tools .manage").isVisible()) await page.locator(".tools .manage").click();
   await button(page, "Plain list").click();
   await expect(page.locator(".plain")).toContainText("A");
 });
@@ -164,6 +168,10 @@ journey(
     await button(stranger, "Edit").click();
     await stranger.locator(".rows li button").last().click();
     await expect(stranger.getByText("Saved in your account", { exact: true })).toBeVisible();
+    await expect(stranger).toHaveURL(/\/lists\?edit$/);
+    await stranger.goBack();
+    await shows(stranger, "My quiet weekend");
+    await expect(button(stranger, "Edit")).toBeVisible();
     await stranger.goBack();
     await shows(stranger, /Ashfall Keep/);
     await expect(links).toHaveCount(0);

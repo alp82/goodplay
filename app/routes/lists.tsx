@@ -1,4 +1,3 @@
-import { audience as visibility } from "../texts/public-lists";
 import { Earlier } from "../lists/earlier";
 import { Link, useLocation } from "react-router";
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -45,7 +44,7 @@ export default function Lists() {
 }
 
 function Controls({ state }: { state: StudioState }) {
-  const { books, open, picture, book, discard, edit, editing, count, show } = state;
+  const { picture, book, edit, editing, show } = state;
   useEffect(() => {
     if (!picture) return;
     function close(e: KeyboardEvent) {
@@ -54,60 +53,18 @@ function Controls({ state }: { state: StudioState }) {
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [picture, show]);
-  return (
-    <>
+  if (picture)
+    return (
       <div className="tools">
-        <Link to="/lists?mine">← {t.lists}</Link>
-        <button className="new-book" aria-label={"+ " + t.new} title={t.new} onClick={() => open(books.length, make("", []))}>
-          +<span> {t.new}</span>
-        </button>
-        {editing && !picture && books.length > 0 && (
-          <>
-            <button aria-label={t.manage} popoverTarget="list-actions">
-              •••
-            </button>
-            <div popover="auto" id="list-actions">
-              <button onClick={() => download(books)}>{t.exportLists}</button>
-              {books.includes(book) && (
-                <button
-                  onClick={(event) => {
-                    event.currentTarget.parentElement?.hidePopover();
-                    discard();
-                  }}
-                >
-                  {t.discard}
-                </button>
-              )}
-            </div>
-          </>
-        )}
-        {count > 0 && !picture && (
-          <Suspense>
-            <Sharing key={book.key} state={state} />
-          </Suspense>
-        )}
-        {!editing && !state.shelf.owner && <small>{t.local}</small>}
-        <span />
-        {count > 0 && <Views state={state} />}
-        <button
-          className={picture ? "" : editing ? "finish" : "primary"}
-          onClick={() => {
-            show(false);
-            edit(picture || !editing);
-            state.read(false);
-          }}
-        >
-          {editing && !picture ? t.done : t.edit}
+        <button className="primary" onClick={() => show(false)}>
+          {t.back}
         </button>
       </div>
-    </>
-  );
-}
-function Views({ state }: { state: StudioState }) {
-  const { show, picture, read, edit } = state;
+    );
   return (
-    <>
-      {state.editing && !picture && (
+    <div className="tools list-bar" data-writing={editing || undefined}>
+      <Link to="/lists?mine">← {t.lists}</Link>
+      {editing && !!state.count && (
         <select aria-label={t.design} value={state.variant} onChange={(e) => state.choose(+e.target.value)}>
           {designs.map((i) => (
             <option key={i} value={i}>
@@ -116,30 +73,93 @@ function Views({ state }: { state: StudioState }) {
           ))}
         </select>
       )}
+      {editing ? (
+        <Actions state={state} />
+      ) : (
+        <div className="reading-modes">
+          <Views state={state} />
+        </div>
+      )}
+      {!editing && !state.shelf.owner && <small>{t.local}</small>}
+      <button
+        className="finish"
+        onClick={() => {
+          state.read(false);
+          edit(!editing);
+        }}
+      >
+        {editing ? t.done : t.edit}
+      </button>
+      <Suspense>
+        <Sharing key={book.key} state={state} />
+      </Suspense>
+    </div>
+  );
+}
+function Views({ state }: { state: StudioState }) {
+  return (
+    <>
       <button
         aria-pressed={state.plain}
         onClick={() => {
-          show(false);
-          read(!state.plain);
-          edit(false);
+          state.read(!state.plain);
+          state.edit(false);
         }}
       >
         {t.plain}
       </button>
       <button
-        className={picture ? "primary" : ""}
-        aria-pressed={picture}
         onClick={() => {
-          read(false);
-          show(!picture);
+          state.read(false);
+          state.show(true);
         }}
       >
-        {picture ? t.back : t.picture}
+        {t.picture}
       </button>
     </>
   );
 }
-
+function Actions({ state }: { state: StudioState }) {
+  const { books, book, open, discard } = state;
+  return (
+    <>
+      <button className="manage" aria-label={t.manage} title={t.manage} popoverTarget="list-actions">
+        •••
+      </button>
+      <div popover="auto" id="list-actions">
+        <button
+          onClick={(e) => {
+            e.currentTarget.parentElement?.hidePopover();
+            open(books.length, make("", []));
+          }}
+        >
+          + {t.new}
+        </button>
+        {!!state.count && <Views state={state} />}
+        {!!books.length && (
+          <button
+            onClick={(e) => {
+              e.currentTarget.parentElement?.hidePopover();
+              download(books);
+            }}
+          >
+            {t.exportLists}
+          </button>
+        )}
+        {books.includes(book) && (
+          <button
+            onClick={(e) => {
+              e.currentTarget.parentElement?.hidePopover();
+              discard();
+            }}
+          >
+            {t.discard}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
 function Alerts({ state }: { state: StudioState }) {
   const { book, failure, error, problem, picture } = state;
   const { owner, rows } = state.shelf;
@@ -182,9 +202,8 @@ function Workspace({ state }: { state: StudioState }) {
   const starting = working && !state.count;
   return (
     <div className="studio" data-picture={picture || undefined}>
-      {starting && <PublicLink />}
-      {!picture && <Earlier state={state} />}
-      {!starting && <Controls state={state} />}
+      {!editing && !picture && <Earlier state={state} />}
+      <Controls state={state} />
       <Alerts state={state} />
       <div className={starting ? "starting" : working ? "split" : ""}>
         <Suspense>
@@ -198,8 +217,6 @@ function Workspace({ state }: { state: StudioState }) {
         </Suspense>
         {!starting && <Presentation {...state} />}
       </div>
-      {starting && state.books.length > 0 && <Controls state={state} />}
-      {!starting && !picture && <PublicLink />}
       {working && undo && (
         <button className="undo" onClick={undo}>
           {t.removed} · {t.undo}
@@ -215,12 +232,4 @@ function download(books: StudioState["books"]) {
   a.download = "goodplay.json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-
-function PublicLink() {
-  return (
-    <Link className="discover" to="/lists?browse=0">
-      {visibility.browse}
-    </Link>
-  );
 }

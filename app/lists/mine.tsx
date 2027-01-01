@@ -23,7 +23,7 @@ export default function Mine({ state }: { state: StudioState }) {
     <div className="mine">
       <header>
         <h1>{t.lists}</h1>
-        <Link to="/lists" state={{ source: "new" }}>
+        <Link to="/lists?edit" state={{ source: "new" }}>
           + {t.new}
         </Link>
       </header>
@@ -69,7 +69,7 @@ function Group({ books, name, state }: { books: Book[]; name: string; state: Stu
             </div>
           </Link>
           <div className="mine-actions">
-            <Link to="/lists" state={{ list: book.key, edit: true }}>
+            <Link to="/lists?edit" state={{ list: book.key }}>
               {t.edit}
             </Link>
             <Sharing compact state={{ book, shelf: state.shelf, trip: null, full: fullLink(state.shelf.rows.find((r) => r.key === book.key)) }} />

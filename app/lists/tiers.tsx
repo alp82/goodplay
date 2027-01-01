@@ -67,7 +67,7 @@ export function Tiers({ state }: { state: StudioState }) {
                 }}
               />
               <input type="color" aria-label={t.colour + " " + g.name} value={g.colour} onChange={(e) => set({ colour: e.target.value })} />
-              <input maxLength={24} aria-label={t.group + " " + (i + 1)} value={g.name} onChange={(e) => set({ name: e.target.value })} />
+              <input data-empty={!g.name.trim()||undefined} maxLength={24} aria-label={t.group + " " + (i + 1)} value={g.name} onChange={(e) => set({ name: e.target.value })} />
               <button disabled={groups.length === 1} aria-label={t.remove + " " + t.group + " " + g.name} onClick={() => remove(i)}>
                 ×
               </button>

@@ -40,10 +40,17 @@ export function Board({ games, book, patch, edit, picture, editing, spot }: Prop
             <button
               disabled={!editing || picture}
               className="letter"
-              data-long={(group?.name.length ?? 10) > 2 || undefined}
+              data-long={(group?.name.length ?? 0) > 2 || undefined}
+              aria-label={group ? undefined : t.unsorted}
+              aria-describedby={!group && editing && !picture ? "tier-hint" : undefined}
               onClick={() => assign(selected, n)}
             >
-              {group?.name ?? t.unsorted}
+              {group?.name ?? "?"}
+              {!group && editing && !picture && (
+                <span role="tooltip" id="tier-hint">
+                  {t.rankHint}
+                </span>
+              )}
             </button>
             <div>
               {items.slice(page * per, (page + 1) * per).map((g) =>

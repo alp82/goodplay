@@ -52,7 +52,7 @@ export default function Add({ game, close }: { game: Picked; close: () => void }
           <button type="button" key={b.key} className="button quiet" disabled={included || full} onClick={() => add(b)}>
             {included && "✓ "}
             {b.title || t.new} · {full && !included ? t.full : b.items.length} ·{" "}
-            {b.audience === "public" ? a.visible : shelf.rows.find((r) => r.key === b.key)?.link ? a.unlisted : a.private}
+            {b.audience === "public" ? b.design===0 && !included && !full ? a.boardAdd : a.visible : shelf.rows.find((r) => r.key === b.key)?.link ? a.unlisted : a.private}
           </button>
         );
       })}

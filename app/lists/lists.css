@@ -601,48 +601,154 @@
   margin-top: 5px;
 }
 
-.lp .tools > a:first-child {
-  color: var(--you);
-  background: none;
-  padding-inline: 0 12px;
-  text-decoration: none;
+.lp .studio .list-bar {
+  --control: 40px;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
 }
-.lp .tools > a:first-child:hover {
+.lp .list-bar > a {
+  background: none;
+  color: var(--ink-2);
+  text-decoration: none;
+  padding: 10px 0;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.lp .list-bar > a:hover {
+  color: var(--you);
   text-decoration: underline;
 }
-.lp .tools button.finish {
+.lp .list-bar > select {
+  margin-left: 12px;
+}
+.lp .studio .list-bar > :is(button, select) {
+  min-height: var(--control);
+  padding-inline: 16px;
+  white-space: nowrap;
+}
+.lp .studio .list-bar > :is(.manage, small) {
+  margin-left: auto;
+}
+.lp .reading-modes + .finish {
+  margin-left: auto;
+}
+.lp .list-bar > .finish {
   box-shadow: inset 0 0 0 1px var(--edge);
   color: var(--ink);
 }
-.lp .split + .discover,
-.lp .print + .discover {
-  margin-top: 32px;
-}
-.lp .tools button.withdraw {
+.lp .studio .list-bar > .withdraw {
+  box-shadow: inset 0 0 0 1px var(--edge);
   color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
-.lp .tools:not(:has(.publish)) button.finish {
+.lp .studio .list-bar > .share-link {
+  background: var(--raise);
+  color: var(--ink);
+}
+.lp .list-bar:has(.withdraw) .finish {
   background: var(--you);
   color: var(--night);
+  order: 3;
 }
-.lp .starting .visibility {
+.lp .tools button.manage {
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+.lp .studio .list-bar .unfinished,
+.lp .mine .unfinished {
+  flex: 0 0 100%;
+  text-align: right;
+  color: var(--you);
+  line-height: 1.45;
+  font-weight: 600;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.lp .mine .mine-actions:has(.unfinished) {
+  flex-wrap: wrap;
+  max-width: 320px;
+  justify-content: end;
+}
+.lp .unfinished a {
+  color: inherit;
+  text-decoration: underline;
+}
+.lp .studio:has([data-missing="unranked"]) .lane[data-drop="-1"],
+.lp .studio:has([data-missing="unranked"]) select[data-unranked],
+.lp .studio:has([data-missing="label"]) input[data-empty],
+.lp .studio:has([data-missing="title"]) input.title,
+.lp .studio:has([data-missing="games"]) .finder input {
+  outline: 2px solid var(--you);
+  outline-offset: 1px;
+}
+.lp .lane[data-drop="-1"] .letter {
+  position: relative;
+  color: var(--ink-2);
+  font-size: 28px;
+}
+.lp #tier-hint {
+  pointer-events: none;
   display: none;
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  z-index: 10;
+  width: min(240px, 72vw);
+  background: var(--ink);
+  color: var(--night);
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.4;
+  padding: 10px 14px;
+  border-radius: 12px;
+  text-align: left;
 }
-.lp .tools a {
-  min-height: 36px;
+.lp .rankboard:not(:has([data-moving])) .letter:is(:hover, :focus) #tier-hint {
+  display: block;
 }
+.lp .reading-modes {
+  display: flex;
+  align-items: center;
+}
+.lp .reading-modes button {
+  padding-inline: 7px;
+  white-space: nowrap;
+}
+.lp .tools .unfinished a {
+  padding: 0 4px;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+}
+.lp #list-actions {
+  min-width: min(280px, 90vw);
+  padding: 10px;
+}
+.lp #list-actions button {
+  text-align: left;
+  padding: 12px 20px;
+  min-height: 44px;
+}
+.lp #list-actions button:last-child:not(:first-child) {
+  color: var(--you);
+}
+@media (max-width: 368px) {
+  .lp .reading-modes button {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+}
+
 @media (max-width: 850px) {
-  .lp .tools {
-    justify-content: space-between;
-    font-size: 13px;
+  .lp .studio .list-bar {
+    font-size: 14px;
+    gap: 6px;
     margin: 0 auto 15px;
   }
-  .lp .tools > a:first-child {
-    padding: 9px 0;
-  }
-  .lp .tools :is(button, select) {
-    padding-inline: 7px;
+  .lp .studio .list-bar > :is(button, select) {
+    padding-inline: 10px;
   }
   .lp .split .print h1 {
     position: absolute;
@@ -655,14 +761,93 @@
   .lp .split .print {
     padding-top: 18px;
   }
-  .lp .mine .stack {
-    max-width: 400px;
+}
+@media (max-width: 610px) {
+  .lp .studio .list-bar {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 6px;
   }
-  .lp .tools:has(.withdraw) .new-book {
-    display: none;
+  .lp .list-bar > a {
+    grid-column: 1/3;
+    grid-row: 1;
+    justify-self: start;
+  }
+  .lp .list-bar[data-writing] > .manage {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .lp .list-bar[data-writing] > .share-link {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .lp .list-bar[data-writing]:has(.share-link) > a {
+    grid-column: 1;
+  }
+  .lp .studio .list-bar > select {
+    margin: 0;
+    justify-self: start;
+    min-width: 0;
+    width: fit-content;
+    max-width: 100%;
+  }
+  .lp .list-bar[data-writing] > .finish {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .lp .list-bar[data-writing] > .publish,
+  .lp .list-bar[data-writing]:has(.withdraw) > .finish {
+    grid-row: 2;
+    grid-column: 3;
+  }
+  .lp .list-bar[data-writing] > .withdraw {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .lp .list-bar:not([data-writing]) > small,
+  .lp .list-bar:not([data-writing]) > .share-link {
+    grid-column: 2/-1;
+    grid-row: 1;
+    justify-self: end;
+    font-size: 12px;
+  }
+  .lp .list-bar:not([data-writing]) > a {
+    grid-column: 1;
+  }
+  .lp .list-bar:not([data-writing]) > .reading-modes {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .lp .list-bar:not([data-writing]) > .finish {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .lp .list-bar:not([data-writing]) > .publish {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .lp .list-bar:not([data-writing]) > .withdraw {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .lp .list-bar:not([data-writing]):has(.withdraw) > .finish {
+    grid-column: 3;
+  }
+  .lp .studio .list-bar[data-writing]:not(:has(select)) {
+    display: flex;
+  }
+  .lp .studio .list-bar .unfinished {
+    grid-column: 1/-1;
+    text-align: left;
+  }
+  .lp .mine .mine-actions:has(.unfinished) {
+    justify-content: start;
+  }
+  .lp .mine .unfinished {
+    text-align: left;
   }
 }
-
 .lp dialog h2 {
   color: var(--ink);
   margin-bottom: 8px;
@@ -686,12 +871,9 @@
   .lp .studio .tools :is(button, select) {
     padding-inline: 5px;
   }
-  .lp .studio .tools button.new-book {
-    font-size: 19px;
-    min-width: 34px;
-  }
-  .lp .new-book span {
-    display: none;
+  .lp .studio .list-bar {
+    font-size: 13px;
+    gap: 4px;
   }
   .lp .split aside .title {
     font-size: 18px;
