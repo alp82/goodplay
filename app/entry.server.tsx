@@ -57,7 +57,8 @@ export default function handleRequest(request: Request, asked: number, headers: 
     <meta name="twitter:card" content="summary_large_image" />
   </>;
   headers.set("Content-Type", "text/html; charset=utf-8");
-  headers.set("X-Request-Id", rid);
+  // app/serve.ts has written it already, and would send it twice.
+  if (!currentRequestId()) headers.set("X-Request-Id", rid);
   headers.set("Content-Security-Policy", policyFor(nonce, { isDev: import.meta.env.DEV, visits: isCounted ? VISITS : null, errors: isCounted && errorsEnabled() ? ERRORS_ORIGIN : null }));
   const status = asked === 500 && context.get(isAway) ? 503 : asked;
   if (status === 503 && !headers.has("Retry-After")) headers.set("Retry-After", String(TRY_AGAIN_AFTER));
