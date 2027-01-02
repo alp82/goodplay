@@ -217,6 +217,31 @@ function Studio(props: Source) {
   return <Workspace state={state} />;
 }
 
+function Title({ state }: { state: StudioState }) {
+  const { book, shelf, input, change } = state;
+  const [empty, clear] = useState<string | null>(null);
+  const live = book.audience === "public" && !!shelf.rows.find((r) => r.key === book.key)?.link;
+  return (
+    <input
+      className="title"
+      maxLength={100}
+      aria-label={t.title}
+      placeholder={t.placeholder}
+      value={empty ?? book.title}
+      onChange={({ target: { value } }) => {
+        // Saving an empty title would end the public link for good, even in the middle of typing a new one.
+        const waits = live && !value.trim();
+        clear(waits ? value : null);
+        if (!waits) change({ title: value });
+      }}
+      onBlur={() => clear(null)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && !event.nativeEvent.isComposing) input.current?.focus();
+      }}
+    />
+  );
+}
+
 function Workspace({ state }: { state: StudioState }) {
   const { book, editing, picture, undo } = state;
   const working = editing && !picture;
@@ -228,18 +253,7 @@ function Workspace({ state }: { state: StudioState }) {
       <Alerts state={state} />
       {working && (
         <h1 className="list-heading" aria-label={book.title.trim() || t.new}>
-          <input
-            key={book.key}
-            className="title"
-            maxLength={100}
-            aria-label={t.title}
-            placeholder={t.placeholder}
-            value={book.title}
-            onChange={(event) => state.change({ title: event.target.value })}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.nativeEvent.isComposing) state.input.current?.focus();
-            }}
-          />
+          <Title key={book.key} state={state} />
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4" />
           </svg>

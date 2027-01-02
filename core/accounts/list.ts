@@ -101,7 +101,7 @@ interface Known<Word = string> {
 async function forget({ tx, account, revision, forgotten, ours }: Taking, { changed, base }: { changed: number; base: number }): Promise<Taking["forgotten"]> {
   const at = ours(changed);
   const gone = [
-    await tx`update account_collections set book=null, public_key=null, changed_at=now(), revision=revision+1 where account_id=${account} and changed_at<=${new Date(at)}`,
+    await tx`update account_collections set book=null, public_key=null, hidden_key=null, changed_at=now(), revision=revision+1 where account_id=${account} and changed_at<=${new Date(at)}`,
     await tx`delete from account_states where account_id = ${account} and (revision <= ${base} or changed_at <= ${new Date(at)})`,
     await tx`delete from account_verdicts v where account_id = ${account} and (revision <= ${base} or changed_at <= ${new Date(at)})
       and (verdict is distinct from 'want' or not exists (select from account_states s where s.account_id = v.account_id and s.game_id = v.game_id and s.state = 'want'))`,

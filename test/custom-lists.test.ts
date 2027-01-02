@@ -64,7 +64,7 @@ test("two devices, account isolation, backup, removal and deletion", async () =>
   }
 }, 60000);
 
-import { publicList, publish, revoke, takeDown } from "../core/accounts/shared-lists.ts";
+import { publicList, publish, restoreList, revoke, takeDown } from "../core/accounts/shared-lists.ts";
 test("sharing only exposes the book. Old, withdrawn, blocked and deleted links stop resolving", async () => {
   const owner = "share";
   await sql`insert into accounts(id,email,email_verified) values(${owner},'share@example.com',true)`;
@@ -152,6 +152,22 @@ test("taking everything back withdraws the link, even when an older device comes
   expect(stale.book).toBeNull();
   await sql`delete from account_collections where account_id=${owner}`;
   expect((await exchange(sql, owner, { ...q, known: { [book.key]: stale.revision } }))!.gone[book.key]).toBe(stale.revision);
+});
+
+test("taking everything back also forgets the address of a list that reports have hidden", async () => {
+  const owner = "hidden";
+  await sql`insert into accounts(id,email,email_verified) values(${owner},'hidden@example.com',true)`;
+  const [{ id }] = await sql<[{ id: number }]>`select id from games limit 1`;
+  const book = make("Weekend", [id]);
+  const now = Date.now();
+  await exchange(sql, owner, { account: owner, now, known: {}, edit: { key: book.key, revision: 0, changed: now - 1000, book } });
+  await publish(sql, owner, book.key, 1);
+  const [{ link }] = await sql<[{ link: string }]>`select public_key as link from account_collections where account_id=${owner}`;
+  expect(await takeDown(sql, link)).toBe(true);
+  await syncList(sql, owner, { account: owner, now, since: 0, changes: { ...NO_CHANGES, forget: { changed: now, base: 0 } } });
+  const [row] = await sql`select book,public_key,hidden_key from account_collections where account_id=${owner}`;
+  expect(row).toEqual({ book: null, public_key: null, hidden_key: null });
+  expect(await restoreList(sql, link)).toBe(false);
 });
 
 test("tier insertion and deletion keep assignments through a simultaneous note and rename", () => {

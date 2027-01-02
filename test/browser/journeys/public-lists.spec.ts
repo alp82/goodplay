@@ -335,3 +335,31 @@ journey("the heading, design menu and tier squares edit the list in place", ["li
   await page.reload();
   await expect(page.locator(".letter").first()).toHaveText("Best ever");
 });
+
+journey("emptying a public list's title for a while keeps its link and its old title", ["lists", "sign-in", "shared-list"], async ({ page, stranger }) => {
+  await open(page, "/sign-in?to=%2Flists");
+  await signIn(page, anyMailbox());
+  const name = "Kept " + Date.now();
+  await create(page, name);
+  await saved(page);
+  await publish(page);
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  const url = await page.getByRole("dialog").locator("input").inputValue();
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  const title = page.getByLabel("List title");
+  await title.fill("");
+  await expect(title).toHaveValue("");
+  // Another change is saved while the title is empty.
+  await page.locator(".rows select").first().selectOption("0");
+  await saved(page);
+  await stranger.goto(url);
+  await shows(stranger, name);
+  await title.blur();
+  await expect(title).toHaveValue(name);
+  await title.fill("");
+  await title.pressSequentially("New name");
+  await saved(page);
+  await expect(page.getByRole("button", { name: "Unpublish" })).toBeVisible();
+  await stranger.goto(url);
+  await shows(stranger, "New name");
+});

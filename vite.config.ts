@@ -27,12 +27,11 @@ const SHARED = [
   { name: "groups", test: /\/app\/(?:word-planet\/(?:groups|spoilers)\.ts|texts\/areas\.ts|components\/feel\/area\.tsx)$/ },
   { name: "account-fields", test: /\/app\/(?:account\/(?:words|last-way)|texts\/fields|components\/account\/field)\.tsx?$/ },
   { name: "own-lists", test: /\/app\/taste\/(?:ask|own-lists)\.ts$/ },
-  { name: "public-reads", test: /\/app\/(?:components\/feel\/use-answer|planet\/bring)\.ts$/ },
   { name: "air", test: /\/app\/(?:planet\/(?:can-fly|lost|comes-back|spot|ghost)|texts\/planet)\.tsx?$/ },
   { name: "ways", test: /\/app\/(?:planet\/(?:newest|motion)|components\/line\/ask|computer\/(?:lazy|store)|texts\/computer)\.tsx?$/ },
   { name: "logos", test: /\/app\/components\/(?:steam-icon|account\/logos)\.tsx$/ },
   { name: "closing", test: /\/app\/components\/feel\/closing\.ts$/ },
-  { name: "game-link", test: /\/app\/(?:back\/game-link\.tsx|components\/score\.tsx|wall\/opening\.ts)$/ },
+  { name: "game-link", test: /\/app\/(?:back\/game-link\.tsx|components\/score\.tsx|components\/feel\/use-answer\.ts|planet\/bring\.ts|wall\/opening\.ts)$/ },
   { name: "spots", test: /\/app\/components\/(?:found-count|feel\/veil)\.tsx$|\/app\/texts\/(?:line|lists|spoilers)\.ts$/ },
   { name: "charts", test: /\/app\/(?:charts\/picture-of\.ts|components\/pages\.tsx)$/ },
 ];
