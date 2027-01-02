@@ -22,14 +22,15 @@ export const EVENTS = {
 
 export interface EventProps {
   game_opened: { from: string; game_id: number };
-  rating_saved: { kind: "opinion" | "state"; value: string };
+  /** Never which one: what somebody thinks of a game stays in their account, and the event names its page. */
+  rating_saved: { kind: "opinion" | "state" };
   for_you_opened: { view: "start" | "games" | "want" | "rated" };
   list_created: { source: string };
   list_published: { games: number };
   atlas_opened: { from: string };
   video_played: { kind: string };
   shop_link_pressed: { shop: string };
-  search_used: { place: "header" | "games" | "charts"; query: string; results?: number };
+  search_used: { place: "header" | "games" | "charts"; query: string; results: number };
   search_result_opened: { via: "dropdown" | "enter" | "list"; game_id: number };
   language_switched: { from: string; to: string };
   signed_in: { way: string };
@@ -48,14 +49,25 @@ interface RybbitWindow extends Window {
 
 let shown: string | null = null;
 
-/** Sends one typed event to Rybbit. Fire-and-forget; never waits, never throws. */
+/** Sends one typed event to Rybbit. Fire-and-forget; never waits, never throws. What comes before its script goes as soon as that is there, and nowhere when it is blocked. */
 export function noteEvent<K extends EventName>(name: K, properties: EventProps[K]): void {
   if (typeof window === "undefined") return;
   try {
-    (window as RybbitWindow).rybbit?.event?.(name, properties as Record<string, string | number | boolean>);
+    const send = () => (window as RybbitWindow).rybbit?.event?.(name, properties as Record<string, string | number | boolean>);
+    if ((window as RybbitWindow).rybbit) send();
+    else document.querySelector("script[data-site-id]")?.addEventListener("load", send, { once: true });
   } catch {
     // Blocked, slow or broken analytics must never affect the page.
   }
+}
+
+let searched = "";
+
+/** One search counts once, however often its page comes back or is filtered. */
+export function noteSearch(place: EventProps["search_used"]["place"], query: string, results: number): void {
+  if (query === searched) return;
+  searched = query;
+  noteEvent("search_used", { place, query, results });
 }
 
 /** Attaches the opaque account number while signed in, and clears it on sign-out. Never sends name or email. */
@@ -76,6 +88,7 @@ export function noteAccount(id: string | null): void {
 
 const SOURCES: Record<string, string> = {
   "": "home",
+  games: "games",
   "top-games": "top_games",
   feel: "feel",
   "for-you": "for_you",
@@ -88,6 +101,6 @@ const SOURCES: Record<string, string> = {
 /** Turns a GoodPlay path and query string into a short source label for `game_opened`. */
 export function sourceOf(pathname: string, search = ""): string {
   const first = pathname.replace(/^\/de(?=\/|$)/, "").split("/")[1] ?? "";
-  if (first === "games") return /[?&]q=[^&]/.test(search) ? "search" : "games";
+  if (/^(?:games|top-games)$/.test(first) && /[?&]q=[^&]/.test(search)) return "search";
   return SOURCES[first] ?? "other";
 }

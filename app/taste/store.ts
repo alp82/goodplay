@@ -82,12 +82,12 @@ export function useOwnWords(id: number): OwnWords & { isPlayed: boolean } {
 }
 /** Says what somebody thinks of a game. Where they are with it stays, and only "want to play" ends. The same word again takes it back, and so does null. */
 export const sayOpinion = (game: Game, opinion: Opinion | null) => {
-  if (opinion !== null && ownList.state.verdicts.get(game.id) !== opinion) noteEvent("rating_saved", { kind: "opinion", value: opinion });
+  if (opinion !== null && ownList.state.verdicts.get(game.id) !== opinion) noteEvent("rating_saved", { kind: "opinion" });
   if (opinion !== null || ownList.state.verdicts.get(game.id) !== "want") ownList.say(game, opinion);
 };
 /** Says where somebody is with a game. What they think of it stays. The same word again takes it back, and so does null. */
 export const sayState = (game: Game, state: PlayState | null) => {
-  if (state !== null && ownList.state.states.get(game.id) !== state) noteEvent("rating_saved", { kind: "state", value: state });
+  if (state !== null && ownList.state.states.get(game.id) !== state) noteEvent("rating_saved", { kind: "state" });
   return ownList.sayState(game, state);
 };
 

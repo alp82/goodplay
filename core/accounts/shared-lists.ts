@@ -54,8 +54,8 @@ export async function recordReport(sql: Database, token: string) {
 /** Never return the account, private list ID, edit history or other books. */
 export async function publicList(sql: Database, token: string) {
   if (!validAddress(token)) return null;
-  const [found] = await sql<{ book: Book; revision: number }[]>`
-    select book-'key'-'audience' as book,revision from account_collections where public_key=${token} and not blocked`;
+  const [found] = await sql<{ book: Book; revision: number; discovered: boolean }[]>`
+    select book-'key'-'audience' as book,revision,coalesce(book->>'audience'='public',false) as discovered from account_collections where public_key=${token} and not blocked`;
   if (!found || !readyToShow(found.book)) return null;
   // Old notes remain in the owner's sync and export only.
   for (const game of found.book.items) game.note = "";

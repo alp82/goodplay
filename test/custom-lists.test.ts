@@ -85,6 +85,8 @@ test("sharing only exposes the book. Old, withdrawn, blocked and deleted links s
   expect(shown?.book).toEqual({ ...book, key: undefined,items:[{...book.items[0]!,note:""}] });
   expect((await mine()).book?.items[0]?.note).toBe(book.items[0]!.note);
   expect(shown?.book).not.toHaveProperty("key");
+  // Only its link leads to it, so nothing else may hear of that.
+  expect(shown?.discovered).toBe(false);
   expect(await revoke(sql, "two", book.key, token)).toBe(false);
   expect(await revoke(sql, owner, book.key, token)).toBe(true);
   expect(await publicList(sql, token)).toBeNull();
@@ -97,9 +99,9 @@ test("sharing only exposes the book. Old, withdrawn, blocked and deleted links s
   expect(await publish(sql, owner, book.key, 5)).toBe(false);
   const other = make("Other", [id]);
   await exchange(sql, owner, { ...q, edit: { ...edit, book: other, key: other.key } });
-  await publish(sql, owner, other.key, 1);
+  await publish(sql, owner, other.key, 1, true);
   const last = (await exchange(sql, owner, q))!.rows.find((r) => r.key === other.key)!.link!;
-  expect(await publicList(sql, last)).toBeTruthy();
+  expect((await publicList(sql, last))?.discovered).toBe(true);
   await sql`delete from accounts where id=${owner}`;
   expect(await publicList(sql, last)).toBeNull();
 });

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { type Side, withSide } from "../../core/catalog/query.ts";
 import { nameAt } from "../back/beside.ts";
 import { GameLink, useOpens } from "../back/game-link";
-import { noteEvent } from "../insight.ts";
+import { noteEvent, noteSearch } from "../insight.ts";
 import type { loader } from "../routes/games-named";
 import { SmallCover } from "./cover";
 import { staysHere } from "./feel/press.ts";
@@ -54,7 +54,7 @@ export default function GamesNamed({ input, side }: { input: RefObject<HTMLInput
       let said = typed === text ? await hurry() : undefined;
       if (said === undefined && !signal.aborted) said = await ask<Answer>(pathFor(text), signal);
       if (signal.aborted) return;
-      noteEvent("search_used", { place: "header", query: text, results: said?.total ?? 0 });
+      if (said) noteSearch("header", text, said.total);
       leave(input.current);
       goes(said?.games[0], text);
     };

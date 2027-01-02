@@ -18,25 +18,38 @@ export const Counted = createContext(typeof document !== "undefined" && document
 /**
  * Runs in the page before Rybbit's script, and decides what leaves the browser,
  * whatever is set on Rybbit's server. Full paths and product events go through
- * so we see where people leave, what they use and who returns; passwords,
+ * so we see where people leave, what they use and who returns. Passwords,
  * sign-in links, private list links, names and mail addresses never leave.
  * Sent as text, so it can use nothing from outside of itself.
  */
 function guard(counter: string, siteId: string): void {
   const send = window.fetch;
   const withoutHashOrQuery = (address: unknown) => String(address ?? "").split(/[?#]/)[0]!;
+  const hasMail = (text: unknown) => /\S@\S/.test(String(text));
+  /** The list that is on the page is public, and is the one in the address. Just after a link the page before can still be there. */
+  const isPublicList = (path: string) => {
+    const token = document.querySelector("[data-public-list]")?.getAttribute("data-public-list");
+    return !!token && path.split("/").includes(token);
+  };
   const isPrivatePath = (path: string) => /^\/+(?:de\/+)?(?:sign-in|sign-up|open-mail|steam-games|lists|connect|oauth|account|shared-list|share\/+list)(?:\/|$)/i.test(path);
-  const safePath = (path: string, allowPublicList: boolean) => {
+  const safePath = (address: string, allowPublicList: boolean) => {
+    let path = address;
+    try {
+      path = decodeURIComponent(address);
+    } catch {
+      // It isn't one that any page of ours has.
+    }
     const prefix = /^\/+de(?=\/|$)/i.test(path) ? "/de" : "";
     if (/^\/+(?:de\/+)?shared-list\/+[^/]/i.test(path)) {
-      return allowPublicList && document.querySelector("[data-public-list]") ? path : `${prefix}/shared-list`;
+      return allowPublicList && isPublicList(path) ? path : `${prefix}/shared-list`;
     }
     if (/^\/+(?:de\/+)?share\/+list(?:\/|$)/i.test(path)) return `${prefix}/share/list`;
     if (/^\/+(?:de\/+)?sign-in\/+callback(?:\/|$)/i.test(path)) return `${prefix}/sign-in/callback`;
-    return path;
+    return address;
   };
   const safeQuery = (pathname: string, search: string) => {
-    const params = [...new URLSearchParams(search)].filter(([name]) => {
+    const params = [...new URLSearchParams(search)].filter(([name, value]) => {
+      if (hasMail(value)) return false;
       if (name === "ref" || name.startsWith("utm_")) return true;
       if (isPrivatePath(pathname)) return false;
       return /^(?:show|side|sort|q|play|genre|age|platform|from|to|more|less|lots|no|like|words)$/.test(name);
@@ -44,7 +57,8 @@ function guard(counter: string, siteId: string): void {
     return params.length > 0 ? `?${new URLSearchParams(params)}` : "";
   };
   const safeTitle = (pathname: string) => {
-    if (/^\/+(?:de\/+)?shared-list(?:\/|$)/i.test(pathname) && !document.querySelector("[data-public-list]")) return "GoodPlay";
+    if (hasMail(document.title)) return "GoodPlay";
+    if (/^\/+(?:de\/+)?shared-list(?:\/|$)/i.test(pathname) && !isPublicList(pathname)) return "GoodPlay";
     if (/^\/+(?:de\/+)?sign-in\/+mail(?:\/|$)/i.test(pathname)) return "GoodPlay";
     return document.title;
   };
@@ -62,7 +76,7 @@ function guard(counter: string, siteId: string): void {
     const parsed = typeof raw === "string" ? (JSON.parse(raw) as Record<string, unknown>) : (raw as Record<string, unknown>);
     const clean: Record<string, string | number | boolean> = {};
     for (const [key, value] of Object.entries(parsed)) {
-      if (/password|token|secret|cookie|email|mail/i.test(key)) continue;
+      if (/password|token|secret|cookie|email|mail/i.test(key) || hasMail(value)) continue;
       if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") clean[key] = value;
     }
     return JSON.stringify(clean);

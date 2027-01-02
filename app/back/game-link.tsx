@@ -26,11 +26,11 @@ export function useOpens(): (game: Opened, place: Place) => void {
   const navigate = useNavigate();
   const side = useSide();
   return (game, { list = "", name, beside, from: givenFrom }) => {
+    // Whoever looks for the game that they are on is there, and came from elsewhere.
+    if (gamePath(game) === pathname) return scrollTo({ top: 0 });
     const source = givenFrom ?? sourceOf(pathname, search);
     noteEvent("game_opened", { from: source, game_id: game.id });
     if (source === "search") noteEvent("search_result_opened", { via: "list", game_id: game.id });
-    // Whoever looks for the game that they are on is there, and came from elsewhere.
-    if (gamePath(game) === pathname) return scrollTo({ top: 0 });
     const from: From = { at: keyOf(key, pathname), path: pathname + search, name, list, beside };
     void navigate(withSide(gamePath(game), side), { state: { from } });
   };

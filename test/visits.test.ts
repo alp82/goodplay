@@ -1,6 +1,6 @@
 import { runInNewContext } from "node:vm";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
-import { EVENTS, noteAccount, noteEvent, sourceOf, type EventName, type EventProps } from "../app/insight.ts";
+import { EVENTS, noteAccount, noteEvent, noteSearch, sourceOf, type EventName, type EventProps } from "../app/insight.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { OWNER } from "./support/owner.ts";
 import { openSite } from "./support/pages.ts";
@@ -46,11 +46,15 @@ describe("the tag and the hole in the policy", () => {
     expect(html).toContain("How we count visits");
     expect(html).toContain("internal account number");
     expect(html).toContain("Private list links and sign-in links are cut off");
+    expect(html).toContain("What you search for, filter by or wish for is part of that.");
+    expect(html).toContain("What you think of a game is never in it.");
+    expect(html).toContain("on later days too");
+    expect(html).toContain("doesn’t delete these visits");
   });
 });
 
 /** Runs what the page has before the tag, in a made-up browser, and gives what then leaves it. */
-async function browserOn(path: string, { publicList = false }: { publicList?: boolean } = {}) {
+async function browserOn(path: string, { publicList }: { publicList?: string } = {}) {
   const { html } = await pageAt(REAL, path.startsWith("/de/") || path.startsWith("/shared-list/") || path.startsWith("/sign-in/") ? "/" : path);
   const guard = /<script[^>]*>([^<]*(?:<(?!\/script>)[^<]*)*)<\/script>$/.exec(html.split(TAG)[0]!)![1]!;
   const sent: { to: string; body: Record<string, unknown> | null }[] = [];
@@ -61,7 +65,7 @@ async function browserOn(path: string, { publicList = false }: { publicList?: bo
   }
   const document = {
     title: /<title>([^<]*)/.exec(html)?.[1] ?? "GoodPlay",
-    querySelector: (selector: string) => (selector === "[data-public-list]" && publicList ? {} : null),
+    querySelector: (selector: string) => (selector === "[data-public-list]" && publicList ? { getAttribute: () => publicList } : null),
   };
   const win: {
     fetch: (to: string, how?: { body?: string }) => Promise<unknown>;
@@ -121,7 +125,7 @@ describe("what leaves the browser", () => {
   });
 
   test("cuts off private list links, sign-in links, OAuth codes and passwords", async () => {
-    const privateList = await browserOn("/shared-list/secret-private-token", { publicList: false });
+    const privateList = await browserOn("/shared-list/secret-private-token");
     privateList.document.title = "My secret draft";
     await privateList.says("pageview", { referrer: `${REAL}/shared-list/other-secret-token` });
     expect(privateList.sent[0]!.body).toMatchObject({
@@ -131,12 +135,21 @@ describe("what leaves the browser", () => {
     expect(JSON.stringify(privateList.sent)).not.toContain("other-secret-token");
     expect(JSON.stringify(privateList.sent)).not.toContain("My secret draft");
 
-    const publicList = await browserOn("/shared-list/public-abc", { publicList: true });
+    const publicList = await browserOn("/shared-list/public-abc", { publicList: "public-abc" });
     publicList.document.title = "Best indie games";
     await publicList.says("pageview");
     expect(publicList.sent[0]!.body).toMatchObject({
       pathname: "/shared-list/public-abc", page_title: "Best indie games",
     });
+
+    // Right after a link the public list before it can still be on the page.
+    const after = await browserOn("/de/shared-list/secret-private-token", { publicList: "public-abc" });
+    await after.says("pageview");
+    expect(after.sent[0]!.body).toMatchObject({ pathname: "/de/shared-list", page_title: "GoodPlay" });
+
+    const written = await browserOn("/shared%2Dlist/secret-private-token");
+    await written.says("pageview");
+    expect(written.sent[0]!.body).toMatchObject({ pathname: "/shared-list" });
 
     const callback = await browserOn("/sign-in/callback/google?code=secret-code&state=secret-state");
     await callback.says("pageview");
@@ -150,6 +163,36 @@ describe("what leaves the browser", () => {
     const trip = await browserOn("/lists?share=secret-trip-id");
     await trip.says("pageview");
     expect(trip.sent[0]!.body).toMatchObject({ pathname: "/lists", querystring: "" });
+  });
+
+  test("leaves out a mail address that somebody typed into the search", async () => {
+    const { says, sent, document } = await browserOn("/games?q=person%40example.com&sort=new");
+    document.title = "Games with “person@example.com”";
+    await says("pageview");
+    await says("custom_event", { event_name: "search_used", properties: JSON.stringify({ place: "games", query: "person@example.com", results: 0 }) });
+    expect(sent[0]!.body).toMatchObject({ querystring: "?sort=new", page_title: "GoodPlay" });
+    expect(sent[1]!.body).toMatchObject({ properties: JSON.stringify({ place: "games", results: 0 }) });
+    expect(JSON.stringify(sent)).not.toMatch(/person/);
+  });
+
+  test("an event from before Rybbit's script waits for it, and a search counts once", async () => {
+    const { sent, window: win } = await browserOn("/games");
+    const { rybbit } = win;
+    delete win.rybbit;
+    const loaded: (() => void)[] = [];
+    vi.stubGlobal("window", win);
+    vi.stubGlobal("document", { querySelector: () => ({ addEventListener: (_: string, then: () => void) => loaded.push(then) }) });
+    noteEvent("for_you_opened", { view: "start" });
+    expect(sent).toEqual([]);
+    win.rybbit = rybbit!;
+    for (const then of loaded) then();
+    expect(sent.map(({ body }) => body!.event_name)).toEqual(["for_you_opened"]);
+
+    noteSearch("header", "silksong", 0);
+    noteSearch("games", "silksong", 0);
+    noteSearch("games", "silksong", 12);
+    noteSearch("games", "hades", 2);
+    expect(sent.slice(1).map(({ body }) => body!.properties)).toEqual([JSON.stringify({ place: "header", query: "silksong", results: 0 }), JSON.stringify({ place: "games", query: "hades", results: 2 })]);
   });
 
   test("sends only the opaque account number, never name, email or password, and keeps Rybbit out of browser storage", async () => {
@@ -188,6 +231,8 @@ describe("what leaves the browser", () => {
     expect(() => noteEvent("video_played", { kind: "gameplay" })).not.toThrow();
     expect(sourceOf("/de/games", "?q=hades")).toBe("search");
     expect(sourceOf("/de/feel/cozy")).toBe("feel");
+    expect(sourceOf("/top-games", "?q=hades")).toBe("search");
+    expect(sourceOf("/games")).toBe("games");
   });
 
   test("made-up visits send every event in EVENTS with its exact payload", async () => {
@@ -198,7 +243,7 @@ describe("what leaves the browser", () => {
 
     const samples: { [K in EventName]: EventProps[K] } = {
       game_opened: { from: "home", game_id: 1 },
-      rating_saved: { kind: "opinion", value: "loved" },
+      rating_saved: { kind: "opinion" },
       for_you_opened: { view: "games" },
       list_created: { source: "new" },
       list_published: { games: 5 },

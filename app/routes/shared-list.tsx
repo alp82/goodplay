@@ -19,7 +19,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const cards = await sql<{ id: number; slug: string; name: string; releaseYear: number | null; coverImageId: string | null }[]>`
  select game_id as id,slug,name,release_year as "releaseYear",case when not erotic then cover_image_id end as "coverImageId"
  from catalog where game_id=any(${found.book.items.map((i) => i.id)}::int[])`;
-  return data({ book: found.book, cards: await inOwnTitles([...cards]) }, { headers: headers() });
+  return data({ book: found.book, discovered: found.discovered, cards: await inOwnTitles([...cards]) }, { headers: headers() });
 }
 function Report({ token }: { token: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -54,7 +54,7 @@ function Report({ token }: { token: string }) {
   );
 }
 const noop = () => {};
-export default function Shared({ loaderData: { book, cards }, params }: Route.ComponentProps) {
+export default function Shared({ loaderData: { book, cards, discovered }, params }: Route.ComponentProps) {
   const navigate = useNavigate();
   const gallery = useLocation().state?.gallery;
   const spot = useLocation().state?.spot;
@@ -62,7 +62,7 @@ export default function Shared({ loaderData: { book, cards }, params }: Route.Co
   const byId = new Map(cards.map((g) => [g.id, g]));
   const games = book.items.map((g) => ({ ...(byId.get(g.id) ?? { name: "…", slug: "", releaseYear: null, coverImageId: null }), ...g }));
   return (
-    <main className="lp" id="content" data-public-list={book.audience === "public" ? "" : undefined}>
+    <main className="lp" id="content" data-public-list={discovered ? params.token : undefined}>
       <PageHead title={book.title.trim() || s.fallback} path={null} />
       <div className="studio visitor">
         <div className="tools">

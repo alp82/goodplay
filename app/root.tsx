@@ -102,11 +102,10 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
 export function Layout({ children }: { children: ReactNode }) {
   const madeUp = useMadeUp();
   const page = useRouteLoaderData<typeof loader>("root");
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const loading = useNavigation().state !== "idle";
   return (
-    // Marks a title that can hold nothing that somebody typed. visits.tsx sends no other.
-    <html lang={LANGUAGE} data-catalog={page?.catalog ?? "unavailable"} data-plain={search === "" ? "" : undefined} suppressHydrationWarning>
+    <html lang={LANGUAGE} data-catalog={page?.catalog ?? "unavailable"} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
