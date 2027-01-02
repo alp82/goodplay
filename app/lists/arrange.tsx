@@ -4,7 +4,7 @@ import { labels as t } from "../texts/custom-lists";
 import { Art, type Props } from "./art";
 import { dragCover } from "./flight";
 
-export function Board({ games, book, patch, edit, picture, editing, spot }: Props) {
+export function Board({ games, book, patch, edit, picture, editing, spot, renderTiers }: Props) {
   const [pages, turn] = useState<Record<number, number>>(spot?.pages ?? {});
   const [selected, pick] = useState(0);
   function assign(id: number, tier: number) {
@@ -13,6 +13,67 @@ export function Board({ games, book, patch, edit, picture, editing, spot }: Prop
     pick(0);
   }
   const choice = games.find((g) => g.id === selected);
+  const writable = editing && !picture;
+  function lane(n: number, label?: React.ReactNode) {
+    const group = book.groups[n],
+      items = games.filter((g) => g.tier === n);
+    if (!group && !items.length) return null;
+    const per = 60;
+    const page = Math.min(pages[n] ?? 0, Math.max(0, Math.ceil(items.length / per) - 1));
+    return (
+      <div className="lane" data-drop={n} key={n} style={{ color: group?.colour }}>
+        {label ?? (
+          <button
+            disabled={!writable}
+            className="letter"
+            data-long={(group?.name.length ?? 0) > 2 || undefined}
+            aria-label={group ? undefined : t.unsorted}
+            aria-describedby={!group && writable ? "tier-hint" : undefined}
+            onClick={() => assign(selected, n)}
+          >
+            {group?.name ?? "?"}
+            {!group && writable && (
+              <span role="tooltip" id="tier-hint">
+                {t.rankHint}
+              </span>
+            )}
+          </button>
+        )}
+        <div>
+          {items.slice(page * per, (page + 1) * per).map((g) =>
+            !writable ? (
+              <Poster position={{ pages }} game={g} key={g.id} />
+            ) : (
+              <button
+                key={g.id}
+                data-flight={g.id}
+                disabled={picture}
+                className="jacket movable"
+                aria-pressed={g.id === selected}
+                title={g.name}
+                onClick={() => pick(g.id === selected ? 0 : g.id)}
+                onPointerDown={(e) => dragCover(e, (tier) => assign(g.id, tier))}
+              >
+                <Art g={g} />
+              </button>
+            ),
+          )}
+          {items.length > per && (
+            <div className="steps">
+              <button disabled={!page} onClick={() => turn({ ...pages, [n]: page - 1 })}>
+                {t.previous}
+              </button>
+              {page + 1} / {Math.ceil(items.length / per)}
+              <button disabled={(page + 1) * per >= items.length} onClick={() => turn({ ...pages, [n]: page + 1 })}>
+                {t.forward}
+              </button>
+            </div>
+          )}
+        </div>
+        <small>{items.length || ""}</small>
+      </div>
+    );
+  }
   return (
     <div className="rankboard">
       {choice && !picture && (
@@ -29,64 +90,8 @@ export function Board({ games, book, patch, edit, picture, editing, spot }: Prop
           </button>
         </div>
       )}
-      {[...book.groups.keys(), -1].map((n) => {
-        const group = book.groups[n],
-          items = games.filter((g) => g.tier === n);
-        if (!group && !items.length) return null;
-        const per = 60;
-        const page = Math.min(pages[n] ?? 0, Math.max(0, Math.ceil(items.length / per) - 1));
-        return (
-          <div className="lane" data-drop={n} key={n} style={{ color: group?.colour }}>
-            <button
-              disabled={!editing || picture}
-              className="letter"
-              data-long={(group?.name.length ?? 0) > 2 || undefined}
-              aria-label={group ? undefined : t.unsorted}
-              aria-describedby={!group && editing && !picture ? "tier-hint" : undefined}
-              onClick={() => assign(selected, n)}
-            >
-              {group?.name ?? "?"}
-              {!group && editing && !picture && (
-                <span role="tooltip" id="tier-hint">
-                  {t.rankHint}
-                </span>
-              )}
-            </button>
-            <div>
-              {items.slice(page * per, (page + 1) * per).map((g) =>
-                !editing || picture ? (
-                  <Poster position={{ pages }} game={g} key={g.id} />
-                ) : (
-                  <button
-                    key={g.id}
-                    data-flight={g.id}
-                    disabled={picture}
-                    className="jacket movable"
-                    aria-pressed={g.id === selected}
-                    title={g.name}
-                    onClick={() => pick(g.id === selected ? 0 : g.id)}
-                    onPointerDown={(e) => dragCover(e, (tier) => assign(g.id, tier))}
-                  >
-                    <Art g={g} />
-                  </button>
-                ),
-              )}
-              {items.length > per && (
-                <div className="steps">
-                  <button disabled={!page} onClick={() => turn({ ...pages, [n]: page - 1 })}>
-                    {t.previous}
-                  </button>
-                  {page + 1} / {Math.ceil(items.length / per)}
-                  <button disabled={(page + 1) * per >= items.length} onClick={() => turn({ ...pages, [n]: page + 1 })}>
-                    {t.forward}
-                  </button>
-                </div>
-              )}
-            </div>
-            <small>{items.length || ""}</small>
-          </div>
-        );
-      })}
+      {renderTiers ? renderTiers(lane, !!choice) : book.groups.map((_, n) => lane(n))}
+      {lane(-1)}
     </div>
   );
 }

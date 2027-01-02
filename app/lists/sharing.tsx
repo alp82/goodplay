@@ -51,11 +51,11 @@ function usePublication(state: Publication) {
       })
       .catch(() => set("failed"));
   }, [trip, account, row, token, change]);
-  async function enter(path: string) {
+  async function enter() {
     set("busy");
     try {
       const query = await leaveToShare(key, row?.pending?.stamp);
-      if (query) return void navigate(path + query);
+      if (query) return void navigate("/sign-in" + query);
     } catch {
       // A refused local write must leave the guest on their list.
     }
@@ -119,14 +119,9 @@ export default function Sharing({ state, compact = false }: { state: Publication
                 {state.full && <p>{t.full}</p>}
                 {token && <Address url={url} pending={!!row?.pending} copied={status === "copied"} mark={() => set("copied")} />}
                 {!account && (
-                  <>
-                    <button className="primary" disabled={status === "busy"} onClick={() => void enter("/sign-in")}>
-                      {s.login}
-                    </button>
-                    <button disabled={status === "busy"} onClick={() => void enter("/sign-up")}>
-                      {s.signup}
-                    </button>
-                  </>
+                  <button className="primary" disabled={status === "busy"} onClick={() => void enter()}>
+                    {s.login}
+                  </button>
                 )}
                 {status === "failed" && <p role="alert">{s.failed}</p>}
               </>
@@ -215,7 +210,7 @@ export function Publish({ state, busy, act }: { state: Publication; busy: boolea
   );
 }
 const selectors = {
-  title: "aside .title",
+  title: ".list-heading .title",
   games: ".finder input",
   label: ".groups [data-empty]",
   unranked: '.lane[data-drop="-1"] .letter',

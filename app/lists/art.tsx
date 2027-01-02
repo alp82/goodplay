@@ -18,7 +18,9 @@ export function Art({ g, large }: { large?: boolean; g: Pick<Game, "coverImageId
     <span className="blank">{g.name}</span>
   );
 }
+export type Lane = (index: number, label?: React.ReactNode) => React.ReactNode;
 export interface Props {
+  renderTiers?: (lane: Lane, selecting: boolean) => React.ReactNode;
   games: Game[];
   book: Book;
   change: (patch: Partial<Book>) => void;

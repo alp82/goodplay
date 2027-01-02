@@ -32,7 +32,7 @@ export function Presentation(props: Props & { plain: boolean }) {
   return (
     <Reading value={{ book: book.key, plain, picture }}>
       <div ref={stage} className="print">
-        <h1>{book.title.trim() || t.new}</h1>
+        {!props.editing && <h1>{book.title.trim() || t.new}</h1>}
         {!games.length ? (
           <button
             onClick={() => {

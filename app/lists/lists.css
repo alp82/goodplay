@@ -207,11 +207,6 @@
 .lp aside input {
   width: 100%;
 }
-.lp aside .title {
-  font-size: 23px;
-  margin-bottom: 8px;
-  font-weight: 750;
-}
 .lp .sources {
   margin: 6px 0;
 }
@@ -237,35 +232,169 @@
   border-radius: 4px;
 }
 
-.lp .groups {
-  margin: 10px 0;
-  font-size: 14px;
+.lp .list-heading {
+  position: relative;
+  margin: 0 auto clamp(16px, 2.1vw, 30px);
+  max-width: 860px;
+  font-size: clamp(21px, 3vw, 40px);
+  font-weight: 820;
+  line-height: 1.15;
 }
-.lp .groups summary {
-  font-weight: 690;
-  cursor: pointer;
-  padding: 7px;
+.lp .list-heading .title {
+  display: block;
+  width: 100%;
+  padding: 10px 40px;
+  text-align: center;
+  letter-spacing: -0.04em;
+  background: rgb(255 255 255 / 0.035);
+  border: 1px solid var(--edge);
+  text-overflow: ellipsis;
 }
-.lp .groups summary span {
+.lp .list-heading .title::placeholder {
   color: var(--ink-2);
-  margin-left: 5px;
+  opacity: 0.85;
+}
+.lp .list-heading .title:focus {
+  text-overflow: clip;
+  background: var(--raise);
+}
+.lp .list-heading svg {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.8;
+  pointer-events: none;
+  stroke-linejoin: round;
+}
+@media (max-width: 480px) {
+  .lp .list-heading .title {
+    padding-inline: 10px 34px;
+    text-align: left;
+  }
+  .lp .list-heading .title:placeholder-shown {
+    font-size: 18px;
+  }
+  .lp .list-heading svg {
+    right: 10px;
+    width: 16px;
+  }
 }
 .lp .groups li {
+  position: relative;
+}
+.lp .groups .lane {
+  padding-right: 34px;
+}
+.lp .groups .grip {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 34px;
+  min-height: 40px;
+  padding: 4px;
+  color: var(--ink-2);
+  background: none;
+}
+.lp .groups .grip:hover {
+  background: var(--line);
+}
+.lp .groups .lane small {
+  margin-right: 0;
+}
+.lp .add-tier {
+  width: 100%;
   display: flex;
   align-items: center;
-  padding-block: 3px;
-  gap: 6px;
+  gap: 12px;
+  font-size: 23px;
+  line-height: 1;
+  min-height: 34px;
+  background: none;
+  color: var(--ink-2);
+  padding: 0 6px;
+  margin-block: 2px;
 }
-.lp .groups > button {
-  width: 100%;
-  margin-block: 4px;
+.lp .add-tier::before,
+.lp .add-tier::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--line);
 }
-.lp .groups [type="color"] {
-  flex: none;
-  width: 44px;
-  height: 40px;
+.lp .add-tier:disabled {
+  display: none;
+}
+.lp .editable {
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 10px;
+  cursor: text;
+}
+.lp .editable > span:first-child {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.lp .editable > input {
+  position: absolute;
+  inset: 0;
+  text-align: center;
   padding: 2px;
+  width: 100%;
+  height: 100%;
+  background: none;
+  color: transparent;
+}
+.lp .editable:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.lp .editable:has(> input:focus) > span:first-child {
+  visibility: hidden;
+}
+.lp .editable > input:focus {
+  color: inherit;
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.lp .editable[data-long] > input:focus {
+  font-size: max(16px, 1em);
+}
+.lp .tier-tools {
+  display: none;
+  position: absolute;
+  z-index: 8;
+  align-items: center;
+  left: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--raise);
+  padding: 5px;
+  border-radius: 14px;
+  box-shadow: 0 8px 26px #0006;
+  border: 1px solid var(--edge);
+}
+.lp .editable:focus-within .tier-tools {
+  display: flex;
+}
+.lp .tier-tools button,
+.lp .tier-tools input {
   cursor: pointer;
+  padding: 5px;
+  background: none;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  color: var(--ink);
+  font: 500 24px/1 sans-serif;
+}
+.lp .tier-tools button:hover {
+  background: var(--line);
 }
 .lp .status {
   display: flex;
@@ -277,7 +406,7 @@
 .lp aside small {
   color: var(--ink-2);
 }
-.lp .groups ol,
+.lp .groups,
 .lp .rows {
   position: relative;
 }
@@ -331,14 +460,12 @@
   color: var(--ink-2);
   opacity: 0.85;
 }
-.lp .rows button,
-.lp .groups li button {
+.lp .rows button {
   font-size: 20px;
   background: none;
   color: var(--ink-2);
 }
-.lp .rows button:hover,
-.lp .groups li button:hover {
+.lp .rows button:hover {
   background: var(--raise);
   color: var(--ink);
 }
@@ -357,11 +484,6 @@
 .lp .rows option {
   background: var(--night);
   color: var(--ink);
-}
-.lp .groups .grip {
-  width: 32px;
-  padding: 4px;
-  min-height: 40px;
 }
 .lp .grip {
   touch-action: none;
@@ -384,7 +506,7 @@
     0 6px,
     6px 6px;
 }
-.lp aside .target {
+.lp :is(aside, .groups) .target {
   position: relative;
   background: var(--raise);
   box-shadow: 0 6px 20px #08030f70;
@@ -392,7 +514,7 @@
   border-radius: 10px;
   z-index: 5;
 }
-.lp aside ol:has(.target) {
+.lp ol:has(.target) {
   cursor: grabbing;
   user-select: none;
 }
@@ -441,9 +563,6 @@
 .lp .lp-caption p {
   overflow-wrap: anywhere;
 }
-.lp .groups input[type="color"] {
-  background: transparent;
-}
 .lp .studio[data-picture] .print {
   padding: 10px 0;
   background: var(--night);
@@ -453,13 +572,6 @@
 .lp .tools,
 .lp dialog {
   overflow-wrap: anywhere;
-}
-.lp .tools select {
-  max-width: 100%;
-}
-.lp .tools button,
-.lp .tools select {
-  color-scheme: dark;
 }
 .lp .print .plain li {
   content-visibility: auto;
@@ -564,11 +676,6 @@
 .lp .rows li {
   padding-block: 6px;
 }
-.lp .split aside .title {
-  background: none;
-  padding: 6px 4px;
-  margin-bottom: 0;
-}
 .lp .tools .withdraw {
   background: none;
   color: var(--ink-2);
@@ -633,15 +740,13 @@
   color: var(--night);
   order: 3;
 }
-.lp .manage,
-.lp .design-picker {
+.lp .list-menu {
   position: relative;
   color: var(--ink);
   --caret-inset: 16px;
 }
 .lp .tier-picker::after,
-.lp .design-picker::after,
-.lp .manage summary::after {
+.lp .list-menu summary::after {
   content: "";
   position: absolute;
   right: var(--caret-inset);
@@ -654,11 +759,10 @@
   transform: translateY(-70%) rotate(45deg);
   pointer-events: none;
 }
-.lp .manage[open] summary::after {
+.lp .list-menu[open] summary::after {
   transform: translateY(-30%) rotate(225deg);
 }
-.lp .list-bar .design-picker select,
-.lp .manage summary {
+.lp .list-menu summary {
   display: block;
   min-height: var(--control);
   padding: 0 calc(var(--caret-inset) + 18px) 0 var(--caret-inset);
@@ -668,22 +772,40 @@
   line-height: var(--control);
   white-space: nowrap;
 }
-.lp .list-bar .design-picker select {
-  appearance: none;
-  text-overflow: ellipsis;
-  height: var(--control);
+.lp .list-menu summary {
+  list-style: none;
 }
 .lp .manage summary {
-  list-style: none;
   color: var(--ink-2);
 }
-.lp .manage summary::-webkit-details-marker {
+.lp .list-menu summary::-webkit-details-marker {
   display: none;
 }
-.lp .manage summary:hover,
-.lp .manage[open] summary {
+.lp .list-menu summary:hover,
+.lp .list-menu[open] summary {
   color: var(--ink);
   background: var(--raise);
+}
+.lp .design-picker summary {
+  background: var(--raise);
+  color: var(--ink);
+}
+.lp .design-picker .list-actions {
+  left: 0;
+  right: auto;
+}
+.lp .design-picker .list-actions button[aria-pressed="true"] {
+  color: var(--you);
+}
+.lp .design-picker .list-actions button[aria-pressed="true"]::after {
+  content: "";
+  float: right;
+  width: 7px;
+  height: 12px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin: 2px 5px 0;
 }
 .lp .list-actions {
   position: absolute;
@@ -706,21 +828,19 @@
   padding-inline: 14px;
   border-radius: 10px;
 }
-.lp .list-actions button:last-child {
+.lp .manage .list-actions button:last-child {
   color: var(--you);
 }
 .lp .list-bar[data-writing]:not(:has(.manage)) > .finish {
   margin-left: auto;
 }
 @media (max-width: 850px) {
-  .lp .manage,
-  .lp .design-picker {
+  .lp .list-menu {
     --caret-inset: 12px;
   }
 }
 @media (max-width: 368px) {
-  .lp .manage,
-  .lp .design-picker {
+  .lp .list-menu {
     --caret-inset: 9px;
   }
 }
@@ -807,14 +927,6 @@
   }
   .lp .studio .list-bar > button {
     padding-inline: 10px;
-  }
-  .lp .split .print h1 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    margin: 0;
   }
   .lp .split .print {
     padding-top: 18px;
@@ -919,12 +1031,8 @@
   background: var(--you);
   color: var(--night);
 }
-.lp aside .title:not(:focus) {
-  text-overflow: ellipsis;
-}
 @media (max-width: 368px) {
-  .lp .list-bar .design-picker select,
-  .lp .manage summary {
+  .lp .list-menu summary {
     padding-inline: 5px 22px;
   }
   .lp .studio .tools > button {
@@ -933,8 +1041,5 @@
   .lp .studio .list-bar {
     font-size: 13px;
     gap: 4px;
-  }
-  .lp .split aside .title {
-    font-size: 18px;
   }
 }

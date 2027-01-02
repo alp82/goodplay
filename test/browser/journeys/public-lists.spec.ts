@@ -1,3 +1,4 @@
+import { chooseDesign } from "../support/lists.ts";
 import { anyMailbox, signIn, expect, journey, open, still, shows, type Page } from "../support/test.ts";
 
 async function create(page: Page, title: string) {
@@ -185,7 +186,7 @@ journey("editor history and incomplete boards keep a guest out of sign-in until 
   await submit.click();
   await expect(page.locator(".finder input")).toBeFocused();
   await create(page, "Rank these");
-  await page.getByLabel("Design", { exact: true }).selectOption("0");
+  await chooseDesign(page, 0);
   await submit.click();
   await expect(page.getByRole("alert")).toContainText("Choose a tier for every game");
   await expect(page.locator('.lane[data-drop="-1"] .letter')).toBeFocused();
@@ -219,7 +220,7 @@ journey("Options stays under its button and only acts on the open list", ["lists
   await add.click();
   await create(page, "Second");
   const trigger = page.locator(".manage summary");
-  const menu = page.locator(".list-actions");
+  const menu = page.locator(".manage .list-actions");
   await expect(trigger).toHaveText("Options");
   await trigger.press("Enter");
   await expect(menu.getByRole("button")).toHaveText(["Export this list", "Delete list"]);
@@ -288,4 +289,49 @@ journey("an earlier save cannot interrupt typing a list title", ["lists"], async
   await page.evaluate(() => navigator.locks.request("goodplay.taste", () => true));
   await page.reload();
   await expect(title).toHaveValue("Ranks today");
+});
+
+journey("the heading, design menu and tier squares edit the list in place", ["lists"], async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await open(page, "/lists");
+  const title = page.locator("h1").getByRole("textbox", { name: "List title" });
+  await expect(title).toHaveAttribute("placeholder", "Give your list a title");
+  await create(page, "Night shift");
+  await expect(page.getByLabel("List title", { exact: true })).toHaveCount(1);
+  await expect(page.locator(".lp h1")).toHaveCount(1);
+  await title.fill("After midnight");
+  const menu = page.locator(".design-picker");
+  const design = menu.locator("summary");
+  await design.press("ArrowDown");
+  await expect(menu.getByRole("button").first()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(design).toBeFocused();
+  await expect(design).toHaveText("Tier board");
+  await expect(menu.locator(".list-actions")).toBeHidden();
+  const first = page.locator(".groups .editable > input").first();
+  await first.click();
+  await expect(first).toBeFocused();
+  await first.fill("Best ever");
+  await first.press("Enter");
+  await page.locator(".rows select").selectOption("0");
+  await expect(page.locator(".rows option:checked")).toHaveText("Best ever");
+  const handles = page.locator(".groups .grip");
+  await handles.first().evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await still(page);
+  const a = (await handles.first().boundingBox())!;
+  const b = (await handles.nth(1).boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 });
+  await expect(first).toHaveValue("A");
+  await page.mouse.up();
+  await expect(page.locator(".rows select")).toHaveValue("1");
+  await handles.nth(1).press("ArrowUp");
+  await expect(first).toHaveValue("Best ever");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.locator(".print h1")).toHaveText("After midnight");
+  await expect(page.locator(".letter").first()).toHaveText("Best ever");
+  await expect(page.locator(".add-tier, .tier-tools, .groups .grip")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".letter").first()).toHaveText("Best ever");
 });

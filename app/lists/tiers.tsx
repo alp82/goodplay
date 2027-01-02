@@ -1,10 +1,11 @@
+import type { Lane } from "./art";
 import { useState } from "react";
 import { identified, MAX_TIERS } from "../../core/lists.ts";
 import { labels as t } from "../texts/custom-lists";
 import type { StudioState } from "./studio";
 import { useDrag, type Drag } from "./reorder";
 
-export function Tiers({ state }: { state: StudioState }) {
+export function Tiers({ state, lane, selecting }: { state: StudioState; lane: Lane; selecting: boolean }) {
   const { book, change, remember } = state;
   const groups = book.groups.map(identified);
   const [drag, preview] = useState<Drag<string> | null>(null);
@@ -23,14 +24,21 @@ export function Tiers({ state }: { state: StudioState }) {
   }
   const visible = drag ? reorder(drag.id, drag.to) : groups;
   const { rows, begin, handlers, active } = useDrag({ key: book.key, order: visible.map((g) => g.id).join(), drag, preview, move });
-  function add() {
+  function add(top: boolean) {
     if (groups.length >= MAX_TIERS) return;
-    const defaults = ["S+", "F−", "SS", "SSS"];
-    const suggestions = groups.length === 7 ? ["F−", ...defaults] : defaults;
-    const name = suggestions.find((n) => !groups.some((g) => g.name === n)) ?? t.group + " " + (groups.length + 1);
-    const colour = ["#ffb9cf", "#a4abba", "#f5d477", "#a3dfec"][defaults.indexOf(name)] ?? "#dabdfb";
+    const defaults = top ? ["S+", "SS", "SSS", "SSS+"] : ["F−", "F−−", "G", "H"];
+    const name = defaults.find((n) => !groups.some((g) => g.name === n)) ?? t.group + " " + (groups.length + 1);
+    const colour = (top ? ["#ffb9cf", "#f5d477", "#a3dfec"] : ["#a4abba", "#91bfca", "#b7addc"])[defaults.indexOf(name)] ?? "#dabdfb";
     const tier = { id: crypto.randomUUID(), name, colour };
-    apply(name === "F−" ? [...groups, tier] : [tier, ...groups]);
+    apply(top ? [tier, ...groups] : [...groups, tier]);
+  }
+  function plus(top: boolean) {
+    const label = top ? t.above : t.below;
+    return (
+      <button className="add-tier" disabled={groups.length >= MAX_TIERS} title={label} aria-label={label} onClick={() => add(top)}>
+        +
+      </button>
+    );
   }
   function remove(at: number) {
     const members = book.items.filter((g) => g.tier === at).map((g) => g.id);
@@ -38,23 +46,45 @@ export function Tiers({ state }: { state: StudioState }) {
     apply(groups.filter((_, i) => i !== at));
   }
   return (
-    <details className="groups">
-      <summary>
-        {t.tiers}{" "}
-        <span>
-          {groups.length} / {MAX_TIERS}
-        </span>
-      </summary>
-      <button disabled={groups.length >= MAX_TIERS} onClick={add}>
-        + {t.addTier}
-      </button>
-      <ol ref={rows} {...handlers}>
+    <>
+      {plus(true)}
+      <ol ref={rows} className="groups" {...handlers}>
         {visible.map((g, i) => {
           function set(p: Partial<typeof g>) {
             change({ groups: groups.map((v) => (g.id === v.id ? { ...v, ...p } : v)) });
           }
           return (
             <li key={g.id} className={active === g.id ? "target" : ""}>
+              {lane(
+                groups.findIndex((tier) => tier.id === g.id),
+                selecting ? undefined : (
+                  <span className="letter editable" data-long={g.name.length > 2 || undefined}>
+                    <span aria-hidden="true">{g.name || "…"}</span>
+                    <input
+                      data-empty={!g.name.trim() || undefined}
+                      maxLength={24}
+                      aria-label={t.group + " " + (i + 1)}
+                      value={g.name}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onChange={(e) => set({ name: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.nativeEvent.isComposing) e.currentTarget.blur();
+                      }}
+                    />
+                    <span className="tier-tools">
+                      <input type="color" aria-label={t.colour + " " + g.name} value={g.colour} onChange={(e) => set({ colour: e.target.value })} />
+                      <button
+                        onMouseDown={(e) => e.preventDefault()}
+                        disabled={groups.length === 1}
+                        aria-label={t.remove + " " + t.group + " " + g.name}
+                        onClick={() => remove(i)}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  </span>
+                ),
+              )}
               <button
                 className="grip"
                 aria-label={t.move + " " + t.group + " " + g.name}
@@ -66,15 +96,11 @@ export function Tiers({ state }: { state: StudioState }) {
                   }
                 }}
               />
-              <input type="color" aria-label={t.colour + " " + g.name} value={g.colour} onChange={(e) => set({ colour: e.target.value })} />
-              <input data-empty={!g.name.trim()||undefined} maxLength={24} aria-label={t.group + " " + (i + 1)} value={g.name} onChange={(e) => set({ name: e.target.value })} />
-              <button disabled={groups.length === 1} aria-label={t.remove + " " + t.group + " " + g.name} onClick={() => remove(i)}>
-                ×
-              </button>
             </li>
           );
         })}
       </ol>
-    </details>
+      {plus(false)}
+    </>
   );
 }

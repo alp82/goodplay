@@ -66,18 +66,24 @@ function Controls({ state }: { state: StudioState }) {
     <div className="tools list-bar" data-writing={editing || undefined}>
       <Link to="/lists?mine">← {t.lists}</Link>
       {editing && !!state.count && (
-        <div className="design-picker">
-          <select aria-label={t.design} value={state.variant} onChange={(e) => state.choose(+e.target.value)}>
-            {designs.map((i) => (
-              <option key={i} value={i}>
-                {t.names[i]}
-              </option>
-            ))}
-          </select>
-        </div>
+        <ListMenu
+          kind="design-picker"
+          label={t.design}
+          title={t.names[state.variant]!}
+          options={designs.map((i) => ({ title: t.names[i]!, selected: state.variant === i, choose: () => state.choose(i) }))}
+        />
       )}
       {editing ? (
-        state.books.includes(book) && <Actions state={state} />
+        state.books.includes(book) && (
+          <ListMenu
+            kind="manage"
+            title={t.manage}
+            options={[
+              { title: t.exportList, choose: () => download([book]) },
+              { title: t.discard, choose: state.discard },
+            ]}
+          />
+        )
       ) : (
         <div className="reading-modes">
           <Views state={state} />
@@ -121,33 +127,55 @@ function Views({ state }: { state: StudioState }) {
     </>
   );
 }
-function Actions({ state }: { state: StudioState }) {
+function ListMenu({
+  kind,
+  title,
+  label,
+  options,
+}: {
+  kind: "manage" | "design-picker";
+  title: string;
+  label?: string;
+  options: { title: string; selected?: boolean; choose: () => void }[];
+}) {
   const menu = useHeaderMenu();
   function close() {
     const details = menu.current!;
     details.removeAttribute("open");
     details.querySelector("summary")?.focus();
   }
+  function navigate(e: React.KeyboardEvent<HTMLElement>) {
+    if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const details = menu.current!;
+    const items = Array.from(details.querySelectorAll("button"));
+    const at = items.findIndex((b) => b === e.target);
+    details.setAttribute("open", "");
+    let next = (at + 1) % items.length;
+    if (e.key === "ArrowUp") next = at < 1 ? items.length - 1 : at - 1;
+    if (e.key === "Home") next = 0;
+    if (e.key === "End") next = items.length - 1;
+    items[next]?.focus();
+  }
   return (
-    <details ref={menu} className="manage">
-      <summary>{t.manage}</summary>
+    <details ref={menu} className={"list-menu " + kind}>
+      <summary onKeyDown={navigate} aria-label={label ? label + " · " + title : undefined}>
+        {title}
+      </summary>
       <div className="list-actions">
-        <button
-          onClick={() => {
-            close();
-            download([state.book]);
-          }}
-        >
-          {t.exportList}
-        </button>
-        <button
-          onClick={() => {
-            close();
-            state.discard();
-          }}
-        >
-          {t.discard}
-        </button>
+        {options.map((option) => (
+          <button
+            key={option.title}
+            onKeyDown={navigate}
+            aria-pressed={option.selected}
+            onClick={() => {
+              close();
+              option.choose();
+            }}
+          >
+            {option.title}
+          </button>
+        ))}
       </div>
     </details>
   );
@@ -198,17 +226,31 @@ function Workspace({ state }: { state: StudioState }) {
       {!editing && !picture && <Earlier state={state} />}
       <Controls state={state} />
       <Alerts state={state} />
+      {working && (
+        <h1 className="list-heading" aria-label={book.title.trim() || t.new}>
+          <input
+            key={book.key}
+            className="title"
+            maxLength={100}
+            aria-label={t.title}
+            placeholder={t.placeholder}
+            value={book.title}
+            onChange={(event) => state.change({ title: event.target.value })}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) state.input.current?.focus();
+            }}
+          />
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4" />
+          </svg>
+        </h1>
+      )}
       <div className={starting ? "starting" : working ? "split" : ""}>
         <Suspense>
-          {starting && (
-            <>
-              <h1>{book.title.trim() || t.new}</h1>
-              <Formats state={state} />
-            </>
-          )}
-          {editing && <Editor key={book.key} state={state} />}
+          {starting && <Formats state={state} />}
+          {editing && <Editor key={book.key} state={state} Preview={Presentation} />}
         </Suspense>
-        {!starting && <Presentation {...state} />}
+        {!working && <Presentation {...state} />}
       </div>
       {working && undo && (
         <button className="undo" onClick={undo}>

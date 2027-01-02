@@ -1,3 +1,4 @@
+import { chooseDesign } from "../support/lists.ts";
 import { anyMailbox, expect, journey, mailTo, open, type Page, shows, signIn, still } from "../support/test.ts";
 
 async function makeList(page: Page, title: string) {
@@ -16,10 +17,10 @@ journey("only editing changes a list, and a game remembers the second list after
   await page.getByRole("link", { name: "+ New list" }).click();
   await makeList(page, "Second");
   for (const [design, selector] of [".rankboard", ".tiles", ".premiere", ".dial"].entries()) {
-    await page.getByLabel("Design", { exact: true }).selectOption(String(design));
+    await chooseDesign(page, design);
     await expect(page.locator(".print " + selector + " a")).toHaveCount(0);
     await button(page, "Done").click();
-    await expect(page.getByLabel("Design", { exact: true })).toHaveCount(0);
+    await expect(page.locator(".design-picker summary")).toHaveCount(0);
     await expect(page.locator(".print " + selector + " a").first()).toHaveAttribute("href", "/game/1-ashfall-keep");
     if (design < 3) await button(page, "Edit").click();
   }
@@ -54,12 +55,13 @@ journey(
     await page.getByRole("link", { name: "+ New list" }).click();
     await makeList(page, "Weekend");
     await page.locator(".rows select").selectOption("0");
-    await page.getByLabel("Design",{exact:true}).selectOption("1");
+    await chooseDesign(page, 1);
     await button(page, "Done").click();
     await expect(page.getByText("Only in this browser")).toBeVisible();
     await button(page, "Publish").click();
-    await button(page, "Sign up and publish").click();
-    await expect(page).toHaveURL(/sign-up\?/);
+    await expect(button(page, "Sign up and publish")).toHaveCount(0);
+    await button(page, "Sign in and publish").click();
+    await expect(page).toHaveURL(/sign-in\?/);
     await page.goBack();
     await shows(page, "Weekend");
     await button(page, "Publish").click();
@@ -112,7 +114,7 @@ journey("only the chosen guest revision is eligible for automatic sharing", ["li
   await other.locator(".rows select").selectOption("1");
   await other.close();
   await signIn(page, anyMailbox());
-  await shows(page, "Private draft");
+  await expect(page.locator(".lp h1")).toHaveAccessibleName("Private draft");
   await expect(button(page, "Publish")).toBeVisible();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   if (await button(page, "Done").isVisible()) await button(page, "Done").click();
@@ -126,7 +128,7 @@ journey("Top list positions and the selected rank survive going back after a rel
   await makeList(page, "My top two");
   await page.locator(".finder input").click();
   await page.locator(".hits button").filter({ hasText: "The Thaw" }).first().click();
-  await page.getByLabel("Design", { exact: true }).selectOption("2");
+  await chooseDesign(page, 2);
   await button(page, "Done").click();
   await page.locator(".ranks button").last().click();
   await expect(page.locator(".stage > b")).toHaveText("1");

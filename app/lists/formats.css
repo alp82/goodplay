@@ -2,12 +2,6 @@
   width: min(100%, 850px);
   margin: clamp(16px, 7svh, 80px) auto;
 }
-.lp .starting h1 {
-  text-align: center;
-  font-size: clamp(32px, 4vw, 52px);
-  letter-spacing: -.04em;
-  overflow-wrap: anywhere;
-}
 .lp .formats {
   border: 0;
   padding: 0;
@@ -41,9 +35,6 @@
   overflow: visible;
   border: none;
   padding: 0;
-}
-.lp .starting aside > input {
-  min-height: 50px;
 }
 .lp .starting .status {
   justify-content: center;

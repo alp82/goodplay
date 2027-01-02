@@ -1,3 +1,4 @@
+import { chooseDesign } from "../support/lists.ts";
 import { make } from "../../../core/lists.ts";
 import { anyMailbox, holdBack, signIn, expect, journey, open, still, test } from "../support/test.ts";
 
@@ -9,9 +10,8 @@ journey("changing design preserves order and tiers", ["lists"], async ({ page })
   await page.locator(".hits button").first().click();
   await expect(page.locator(".rows input")).toHaveCount(0);
   await page.locator(".rows select").first().selectOption("0");
-  const choose = page.getByLabel("Design", { exact: true });
   for (const [index, name] of ["rankboard", "tiles", "premiere", "dial"].entries()) {
-    await choose.selectOption(String(index));
+    await chooseDesign(page,index);
     await expect(page.locator("." + name)).toBeVisible();
   }
   await page.locator(".rows button").last().click();
@@ -158,7 +158,7 @@ journey("an offline tier and a rename on another device both survive", ["lists",
   await open(stranger, "/sign-in");
   await signIn(stranger, email);
   await open(stranger, "/lists");
-  await expect(stranger.locator(".lp h1")).toHaveText("Weekend");
+  await expect(stranger.locator(".lp h1")).toHaveAccessibleName("Weekend");
   const release = await holdBack(page, /account\/collections/);
   const local = page.locator(".rows select").first();
   await local.selectOption("2");
@@ -166,15 +166,15 @@ journey("an offline tier and a rename on another device both survive", ["lists",
   await stranger.getByLabel("List title").fill("Sunday");
   await expect(stranger.getByText("Saved in your account", { exact: true })).toBeVisible();
   await release();
-  await expect(page.locator(".lp h1")).toHaveText("Sunday");
+  await expect(page.locator(".lp h1")).toHaveAccessibleName("Sunday");
   await expect(page.getByText("Saved in your account", { exact: true })).toBeVisible();
   await expect(local).toHaveValue("2");
 
   const tab = await page.context().newPage();
   await open(tab, "/lists");
-  await expect(tab.locator(".lp h1")).toHaveText("Sunday");
+  await expect(tab.locator(".lp h1")).toHaveAccessibleName("Sunday");
   await page.getByLabel("List title").fill("Next weekend");
-  await expect(tab.locator(".lp h1")).toHaveText("Next weekend");
+  await expect(tab.locator(".lp h1")).toHaveAccessibleName("Next weekend");
   await tab.close();
 });
 
@@ -230,7 +230,7 @@ journey("a lost first save reply cannot wipe edits on the phone", ["lists", "sig
   await open(stranger, "/sign-in");
   await signIn(stranger, email);
   await open(stranger, "/lists");
-  await expect(stranger.locator(".lp h1")).toHaveText("Saturday");
+  await expect(stranger.locator(".lp h1")).toHaveAccessibleName("Saturday");
   await stranger.getByLabel("List title").fill("Weekend");
   await stranger.locator(".lp input[type=search]").fill("keep");
   await stranger.locator(".hits button").first().click();
@@ -239,7 +239,7 @@ journey("a lost first save reply cannot wipe edits on the phone", ["lists", "sig
 
   await page.unroute("**/account/collections");
   await page.reload();
-  await expect(page.locator(".lp h1")).toHaveText("Weekend");
+  await expect(page.locator(".lp h1")).toHaveAccessibleName("Weekend");
   await page.getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Plain list" }).click();
   await expect(page.locator(".plain")).toContainText("B");
@@ -253,21 +253,21 @@ journey("tiers, rank changes, previewing a drag and returning from a picture", [
     await page.locator(".hits button").first().click();
   }
   await search.clear();
-  const view = page.getByLabel("Design", { exact: true });
-  await expect(view.locator("option")).toHaveText(["Tier board", "Top list", "Cover grid", "Horizon"]);
+  const view = page.locator(".design-picker summary");
+  await expect(page.locator(".design-picker button")).toHaveText(["Tier board", "Top list", "Cover grid", "Horizon"]);
   const rows = page.locator(".rows li");
   const original = await rows.first().locator("strong").innerText();
   await rows.first().locator("select").selectOption("0");
-  await expect(view).toHaveValue("0");
-  await page.locator(".groups summary").click();
-  await page.getByRole("button", { name: /Add tier/ }).click();
-  await expect(page.locator(".letter").first()).toHaveText("S+");
+  await expect(view).toHaveText("Tier board");
+  await page.getByRole("button", { name: "Add tier above" }).click();
+  await expect(page.getByLabel("Tier 1", {exact:true})).toHaveValue("S+");
   await expect(rows.first().locator("select")).toHaveValue("1");
+  await page.getByLabel("Tier 2", {exact:true}).click();
   await page.getByRole("button", { name: "Remove Tier S", exact: true }).click();
   await expect(rows.first().locator("select")).toHaveValue("-1");
   await page.locator(".lp .undo").click();
   await expect(rows.first().locator("select")).toHaveValue("1");
-  const add = page.getByRole("button", { name: /Add tier/ });
+  const add = page.getByRole("button", { name: "Add tier below" });
   await add.click();
   const names = page.locator('.groups input[maxlength="24"]');
   await expect(names.last()).toHaveValue("F−");
@@ -276,11 +276,10 @@ journey("tiers, rank changes, previewing a drag and returning from a picture", [
   await expect(rows.first().locator("select")).toHaveValue("0");
   await add.click();
   await add.click();
-  await expect(add).toBeDisabled();
+  await expect(add).toHaveCount(0);
   await expect(names).toHaveCount(10);
-  await page.locator(".groups summary").click();
   await expect(rows.getByRole("spinbutton")).toHaveCount(0);
-  await view.selectOption("2");
+  await chooseDesign(page,2);
   const strip = page.locator(".ranks button");
   await expect(strip.locator("img,.blank")).toHaveCount(2);
   await expect(strip.locator("span:last-child")).toHaveText(["#2", "#1"]);
@@ -302,7 +301,7 @@ journey("tiers, rank changes, previewing a drag and returning from a picture", [
   await expect(page.locator(".print footer")).toHaveText("goodplay.gg");
   await page.locator(".tools").getByRole("button", { name: "Back", exact: true }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await view.selectOption("1");
+  await chooseDesign(page,1);
   const grip = rows.last().locator(".grip");
   await grip.scrollIntoViewIfNeeded();
   await grip.hover();
@@ -411,13 +410,13 @@ journey("an accepted update with a lost reply preserves the phone's later title 
   await open(stranger, "/sign-in");
   await signIn(stranger, email);
   await open(stranger, "/lists");
-  await expect(stranger.locator(".lp h1")).toHaveText("Laptop");
+  await expect(stranger.locator(".lp h1")).toHaveAccessibleName("Laptop");
   if (await stranger.getByRole("button", { name: "Edit", exact: true }).isVisible()) {
     await stranger.getByRole("button", { name: "Edit", exact: true }).click();
   }
   await expect(stranger).toHaveURL(/\/lists\?edit$/);
   await stranger.getByLabel("List title").fill("Phone");
-  await stranger.getByLabel("Design",{exact:true}).selectOption("3");
+  await chooseDesign(stranger, 3);
   await expect(stranger.getByText("Saved in your account", { exact: true })).toBeVisible();
 
   await page.unroute("**/account/collections");
@@ -428,7 +427,7 @@ journey("an accepted update with a lost reply preserves the phone's later title 
   await stranger.getByRole("button", { name: "Done" }).click();
   await stranger.getByRole("button", { name: "Plain list" }).click();
   await expect(stranger.locator(".plain")).toContainText("A");
-  await expect(stranger.locator(".lp h1")).toHaveText("Phone");
+  await expect(stranger.locator(".lp h1")).toHaveAccessibleName("Phone");
 });
 
 journey("a visitor finds lists from the header and footer and starts with a design", ["lists", "about"], async ({ page }) => {
@@ -455,7 +454,7 @@ journey("a visitor finds lists from the header and footer and starts with a desi
   await search.fill("keep");
   await page.locator(".hits button").first().click();
   await expect(page.locator(".premiere")).toBeVisible();
-  await expect(page.getByLabel("Design", { exact: true })).toHaveValue("2");
+  await expect(page.locator(".design-picker summary")).toHaveText("Top list");
 });
 
 journey("the game page opens the cover picker and returns focus", ["game", "lists"], async ({ page }) => {
@@ -468,7 +467,7 @@ journey("the game page opens the cover picker and returns focus", ["game", "list
   await expect(add).toBeFocused();
   await page.locator(".site-footer").getByRole("link", { name: "My lists" }).click();
   await page.locator(".mine article").getByRole("link", {name:/Weekend/}).click();
-  await expect(page.locator(".lp h1")).toHaveText("Weekend");
+  await expect(page.locator(".lp h1")).toHaveAccessibleName("Weekend");
   await expect(page.locator(".tiles img, .tiles .blank")).toHaveCount(1);
 });
 

@@ -1,5 +1,6 @@
 import { identified, filtered } from "../../core/lists.ts";
 import { audience as a } from "../texts/public-lists";
+import type { Presentation } from "./presentation";
 import { Tiers } from "./tiers";
 import { useState } from "react";
 import { labels as t, sharing } from "../texts/custom-lists";
@@ -9,40 +10,34 @@ import { useDrag } from "./reorder";
 import { Publish } from "./sharing";
 import { Finder } from "./finder";
 import { Art } from "./art";
-export default function Editor({ state }: { state: StudioState }) {
-  const { book, change, own, want, open, books, games, variant } = state;
+export default function Editor({ state, Preview }: { state: StudioState; Preview: typeof Presentation }) {
+  const { book, own, want, open, books, games } = state;
   const row = state.shelf.rows.find((r) => r.key === book.key);
   return (
-    <aside hidden={state.picture} aria-label={t.edit}>
-      <input
-        maxLength={100}
-        className="title"
-        aria-label={t.title}
-        placeholder={t.title}
-        value={book.title}
-        onChange={(e) => change({ title: e.target.value })}
-      />
-      <Finder state={state} />
-      {!games.length && (own.length > 0 || want.length > 0) && (
-        <div className="sources">
-          <button disabled={!own.length} onClick={() => open(books.length, make(t.own, own))}>
-            {t.own} · {own.length}
-          </button>
-          <button disabled={!want.length} onClick={() => open(books.length, make(t.want, want))}>
-            {t.want} · {want.length}
-          </button>
+    <>
+      <aside aria-label={t.edit}>
+        <Finder state={state} />
+        {!games.length && (own.length > 0 || want.length > 0) && (
+          <div className="sources">
+            <button disabled={!own.length} onClick={() => open(books.length, make(t.own, own))}>
+              {t.own} · {own.length}
+            </button>
+            <button disabled={!want.length} onClick={() => open(books.length, make(t.want, want))}>
+              {t.want} · {want.length}
+            </button>
+          </div>
+        )}
+        <Visibility state={state} />
+        <div className="status">
+          <strong>
+            {games.length} {games.length === 1 ? t.game : t.games}
+          </strong>
+          {!row?.refused && <small>{!state.shelf.owner && !row?.link ? t.local : row?.pending ? t.waiting : t.saved}</small>}
         </div>
-      )}
-      {variant === 0 && <Tiers state={state} />}
-      <Visibility state={state} />
-      <div className="status">
-        <strong>
-          {games.length} {games.length === 1 ? t.game : t.games}
-        </strong>
-        {!row?.refused && <small>{!state.shelf.owner && !row?.link ? t.local : row?.pending ? t.waiting : t.saved}</small>}
-      </div>
-      <Rows state={state} />
-    </aside>
+        <Rows state={state} />
+      </aside>
+      {!!games.length && <Preview {...state} renderTiers={(lane, selecting) => <Tiers state={state} lane={lane} selecting={selecting} />} />}
+    </>
   );
 }
 function Rows({ state }: { state: StudioState }) {

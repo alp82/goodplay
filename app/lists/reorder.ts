@@ -2,10 +2,17 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { settle, still } from "./flight";
 
 // Position is calculated from the slots, independent of the animated rows.
-function slot(list: HTMLOListElement, y: number) {
+function slot(list: HTMLOListElement, y: number, boundaries: number[]) {
   const box = list.getBoundingClientRect();
+  const offset = y - box.top;
+  // Tiers have different heights. Keep their starting boundaries as the
+  // rows trade places, so a stationary pointer cannot keep swapping them.
+  if (boundaries.length) {
+    const next = boundaries.findIndex((top) => top > offset);
+    return next === -1 ? boundaries.length : next;
+  }
   const n = list.children.length;
-  return list.start - 1 + Math.max(0, Math.min(n - 1, Math.floor(((y - box.top) * n) / box.height)));
+  return list.start - 1 + Math.max(0, Math.min(n - 1, Math.floor((offset * n) / box.height)));
 }
 function useRows(order: string) {
   const rows = useRef<HTMLOListElement>(null);
@@ -56,13 +63,13 @@ interface DragOptions<T> {
 }
 export function useDrag<T>({ key, order, drag, preview, move, paginate, count = 0 }: DragOptions<T>) {
   const rows = useRows(order);
-  const pointer = useRef({ id: 0, y: 0, anchor: 0 });
+  const pointer = useRef({ id: 0, y: 0, anchor: 0, boundaries: [] as number[] });
   const dragging = drag?.key === key;
   useEffect(() => {
     if (!dragging) return;
     const list = rows.current,
       panel = list?.closest("aside");
-    if (!list || !panel) return;
+    if (!list) return;
     function cancel(e: KeyboardEvent) {
       if (e.key === "Escape") preview(null);
     }
@@ -70,12 +77,13 @@ export function useDrag<T>({ key, order, drag, preview, move, paginate, count = 
       shifted = performance.now();
     const follow = () => {
       const y = pointer.current.y;
-      const direction = scrollEdge(panel, list, y);
+      const direction = panel ? scrollEdge(panel, list, y) : 0;
+      if (!panel && (y < 40 || y > innerHeight - 40)) window.scrollBy({ top: y < 40 ? -8 : 8, behavior: "instant" });
       if (direction && paginate && count > 50 && performance.now() - shifted > 150) {
         shifted = performance.now();
         paginate((first) => (direction < 0 ? Math.max(0, first - 1) : first + 50 < count ? first + 1 : first));
       }
-      const to = slot(list, y);
+      const to = slot(list, y, pointer.current.boundaries);
       const target = list.querySelector<HTMLElement>(".target");
       if (target) {
         const offset = y - pointer.current.anchor - list.getBoundingClientRect().top - target.offsetTop;
@@ -97,7 +105,8 @@ export function useDrag<T>({ key, order, drag, preview, move, paginate, count = 
     const row = e.currentTarget.closest("li");
     if (!e.isPrimary || e.button !== 0 || !rows.current || !row) return;
     rows.current.setPointerCapture(e.pointerId);
-    pointer.current = { id: e.pointerId, y: e.clientY, anchor: e.clientY - row.getBoundingClientRect().top };
+    const boundaries = paginate ? [] : Array.from(rows.current.querySelectorAll("li"), (item) => item.offsetTop).slice(1);
+    pointer.current = { id: e.pointerId, y: e.clientY, anchor: e.clientY - row.getBoundingClientRect().top, boundaries };
     preview({ key, id, to });
   }
   const handlers: React.HTMLAttributes<HTMLOListElement> = {
@@ -107,7 +116,7 @@ export function useDrag<T>({ key, order, drag, preview, move, paginate, count = 
     onPointerUp(e) {
       if (!drag || !dragging || pointer.current.id !== e.pointerId) return;
       preview(null);
-      move(drag.id, slot(e.currentTarget, e.clientY));
+      move(drag.id, slot(e.currentTarget, e.clientY, pointer.current.boundaries));
     },
     onLostPointerCapture(e) {
       if (e.target === rows.current) preview(null);
