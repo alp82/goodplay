@@ -1,5 +1,6 @@
 import { lastOverLimit } from "../audit/index.ts";
 import type { Queryable } from "../db/client.ts";
+import { describeAiCost } from "../fingerprint/calls.ts";
 import { missingFingerprints } from "../fingerprint/missing.ts";
 import { readOrigin } from "../igdb/store.ts";
 import { isDueApp, steamApps } from "../steam/sync.ts";
@@ -67,6 +68,8 @@ export async function describeStatus(sql: Queryable, now = new Date()): Promise<
   for (const state of states.filter(({ step }) => step !== "tidy")) lines.push(await describeStep(sql, state, now));
   const fingerprints = await describeFingerprints(sql, now);
   if (fingerprints) lines.push(`${"Fingerprints".padEnd(18)}${fingerprints}`);
+  const aiCost = await describeAiCost(sql, now);
+  if (aiCost) lines.push(`${"AI cost".padEnd(18)}${aiCost}`);
   const [run] = await sql<{ state: string; started_at: Date; finished_at: Date | null; steps: number }[]>`
     select state, started_at, finished_at, (select count(*)::int from upkeep_steps where run_id = r.id) as steps from upkeep_runs r order by id desc limit 1`;
   if (run) lines.push(`${"Last run".padEnd(18)}${moment(run.started_at, now).padEnd(14)}${run.state}, ${run.steps} ${run.steps === 1 ? "step" : "steps"}${run.finished_at ? ` in ${duration(run.finished_at.getTime() - run.started_at.getTime())}` : ""}`);

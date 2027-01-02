@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useLayoutEffect, useId } from "react";
 import { EMPTY_FORM } from "../../core/taste/verdicts.ts";
+import { noteNothing } from "../insight.ts";
 import { useAnswer } from "../taste/ask";
 import { labels as t } from "../texts/custom-lists";
 import { audience as a } from "../texts/public-lists";
@@ -18,6 +19,9 @@ export function Finder({ state }: { state: StudioState }) {
   const ready = open && term === query.trim();
   const answer = useAnswer("listGames", ready ? EMPTY_FORM : null, { text: term, page });
   const result = ready && !answer.waiting && !answer.failed ? answer.data : null;
+  useEffect(() => {
+    if (result) noteNothing("lists", term, result.total);
+  }, [result, term]);
   const picked = new Set(games.map((g) => g.id));
   function search(value: string) {
     type(value);

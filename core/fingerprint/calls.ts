@@ -1,5 +1,6 @@
 import type { Database, Queryable } from "../db/client.ts";
-import type { Effort, Reply } from "./claude.ts";
+import { inDigits } from "../language.ts";
+import { MODEL, type Effort, type Reply } from "./claude.ts";
 
 const LATEST = 200;
 /** The limits come in whole points. Fewer of them say nothing about the cost of a game. */
@@ -110,4 +111,61 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
 
 export function describeLimits(limits: Record<string, number>): string {
   return Object.entries(limits).map(([name, used]) => `${Math.round(used * 100)}% ${LIMIT_NAME.get(name) ?? `of ${name.replaceAll("_", " ")}`}`).join(" and ");
+}
+
+
+export interface DailyAiCost {
+  day: string;
+  model: string;
+  kind: string;
+  calls: number;
+  stored: number;
+  tokens: number;
+  seconds: number;
+}
+
+/** Reads daily AI writer usage from `fingerprint_calls`, grouped by UTC day, model and kind. */
+export async function readDailyAiCost(sql: Queryable, { days = 30, now = new Date() }: { days?: number; now?: Date } = {}): Promise<DailyAiCost[]> {
+  const since = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+  const rows = await sql<{ day: string; version: string; effort: string; calls: number; stored: number; tokens: number; seconds: number }[]>`
+    select to_char(called_at at time zone 'UTC', 'YYYY-MM-DD') as day,
+      version, effort,
+      count(*)::int as calls,
+      count(*) filter (where outcome = 'stored')::int as stored,
+      coalesce(sum(tokens), 0)::int as tokens,
+      coalesce(sum(seconds), 0)::int as seconds
+    from fingerprint_calls
+    where called_at >= ${since}
+    group by 1, 2, 3
+    order by 1 desc, 2, 3`;
+  return rows.map(({ day, version, effort, calls, stored, tokens, seconds }) => ({
+    day,
+    model: MODEL,
+    kind: `fingerprints:${version}/${effort}`,
+    calls,
+    stored,
+    tokens,
+    seconds,
+  }));
+}
+
+/** Formats daily AI cost rows as a plain aligned table for the terminal. */
+export function formatAiCost(rows: DailyAiCost[]): string {
+  if (rows.length === 0) return "No AI calls recorded in this window.";
+  const header = `${"Day".padEnd(12)}${"Model".padEnd(18)}${"Kind".padEnd(28)}${"Calls".padStart(7)}${"Stored".padStart(8)}${"Tokens".padStart(11)}${"Time".padStart(8)}`;
+  const body = rows.map((row) =>
+    `${row.day.padEnd(12)}${row.model.padEnd(18)}${row.kind.padEnd(28)}${String(row.calls).padStart(7)}${String(row.stored).padStart(8)}${inDigits(row.tokens).padStart(11)}${`${row.seconds}s`.padStart(8)}`);
+  const totals = rows.reduce((acc, row) => ({ calls: acc.calls + row.calls, stored: acc.stored + row.stored, tokens: acc.tokens + row.tokens, seconds: acc.seconds + row.seconds }), { calls: 0, stored: 0, tokens: 0, seconds: 0 });
+  const footer = `${"Total".padEnd(58)}${String(totals.calls).padStart(7)}${String(totals.stored).padStart(8)}${inDigits(totals.tokens).padStart(11)}${`${totals.seconds}s`.padStart(8)}`;
+  return [header, ...body, footer].join("\n");
+}
+
+/** One concise line for `npm run upkeep -- status`. */
+export async function describeAiCost(sql: Queryable, now = new Date()): Promise<string | null> {
+  const rows = await readDailyAiCost(sql, { days: 30, now });
+  if (rows.length === 0) return null;
+  const calls = rows.reduce((acc, r) => acc + r.calls, 0);
+  const stored = rows.reduce((acc, r) => acc + r.stored, 0);
+  const tokens = rows.reduce((acc, r) => acc + r.tokens, 0);
+  return `last 30d: ${inDigits(calls)} calls (${inDigits(stored)} stored), ${inDigits(tokens)} tokens (${MODEL}, fingerprints)`;
 }

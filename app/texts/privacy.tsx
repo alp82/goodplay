@@ -88,6 +88,7 @@ export const counting: Section & { text: string[] } = both({
     "The page and its title, and the site or page that led you to GoodPlay. If that link had a note in it about where it stood, that too. What you search for, filter by or wish for is part of that. Private list links and sign-in links are cut off before anything is sent.",
     "What you use: opening a game, saving a rating, searching, creating or publishing a list, opening Atlas or “For you”, playing a video, changing the language, signing in, or following a link to another site. What you think of a game is never in it.",
     "Your internal account number while you are signed in, never your name, mail address or password.",
+    "How fast the page loaded and reacted in your browser.",
     "Your language, the size of your screen, and signs that a program is visiting and not a person.",
   ],
   text: [
@@ -101,6 +102,7 @@ export const counting: Section & { text: string[] } = both({
     "Die Seite und ihren Titel und die Website oder Seite, die dich zu GoodPlay geführt hat. Stand in dem Link ein Hinweis, wo er stand, dann auch den. Wonach du suchst, filterst oder was du dir wünschst, gehört dazu. Private Listenlinks und Anmeldelinks werden vor dem Senden abgeschnitten.",
     "Was du nutzt: ein Spiel öffnen, eine Bewertung speichern, suchen, eine Liste anlegen oder veröffentlichen, Atlas oder „Für dich“ öffnen, ein Video abspielen, die Sprache wechseln, dich anmelden oder einem Link zu einer anderen Website folgen. Was du von einem Spiel hältst, ist nie dabei.",
     "Deine interne Kontonummer, solange du angemeldet bist, niemals deinen Namen, deine E-Mail-Adresse oder dein Passwort.",
+    "Wie schnell die Seite in deinem Browser geladen und reagiert hat.",
     "Deine Sprache, die Größe deines Bildschirms und Anzeichen dafür, dass ein Programm die Seite besucht und kein Mensch.",
   ],
   text: [

@@ -26,6 +26,7 @@
     "rebuild": "node cli/rebuild.ts",
     "upkeep": "node cli/upkeep.ts",
     "fingerprint": "node cli/fingerprint.ts",
+    "ai-cost": "node cli/ai-cost.ts",
     "writers": "node cli/writers.ts",
     "feel": "node cli/feel.ts",
     "taste": "node cli/taste.ts",

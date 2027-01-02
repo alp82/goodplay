@@ -159,7 +159,7 @@ test("a failed request and a callback leave no number, key, address or game in e
     const browser = site.browser();
     const step = claim(await browser.get(await visit(browser, person)));
     expect(await (await ask(browser, step)).json()).toEqual({ status: "offline" });
-    expect(logs).toContainEqual(expect.stringMatching(/^GET \/steam-games 303 /));
+    expect(logs).toContainEqual(expect.stringMatching(/"msg":"GET \/steam-games 303 /));
     for (const secret of [person, "STEAM_WEB_API_KEY", key, "steampowered.com", String(app), "a secret game"]) expect(logs.join(" ")).not.toContain(secret);
   } finally {
     fail = false;

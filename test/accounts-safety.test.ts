@@ -466,7 +466,16 @@ describe("the server of the finished site", () => {
   test("writes down which page was asked for, and nothing that stands behind it", async () => {
     await fetch(`${address}/sign-in/callback/google?code=secret-code&state=secret-state`, { redirect: "manual" });
     await (await fetch(`${address}/games?q=secret-search`)).text();
-    expect(said.map((line) => line.replace(/\d+ ms/, "x ms").replace(/req-[0-9a-f]{12}/, "req-id"))).toEqual(["GET /sign-in/callback/google 302 x ms req-id", "GET /games 200 x ms req-id"]);
+    const parsed = said.map((line) => JSON.parse(line) as { part: string; method: string; path: string; status: number; ms: number; rid: string; msg: string });
+    expect(parsed.map(({ part, method, path, status }) => ({ part, method, path, status }))).toEqual([
+      { part: "site", method: "GET", path: "/sign-in/callback/google", status: 302 },
+      { part: "site", method: "GET", path: "/games", status: 200 },
+    ]);
+    for (const entry of parsed) {
+      expect(entry.rid).toMatch(/^req-[0-9a-f]{12}$/);
+      expect(entry.msg).toContain(entry.rid);
+      expect(JSON.stringify(entry)).not.toMatch(/secret/);
+    }
   });
 
   test("believes nobody who says which network they come from", async () => {

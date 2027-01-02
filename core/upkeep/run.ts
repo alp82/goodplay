@@ -1,6 +1,7 @@
 import { backupFolder } from "../backup/index.ts";
 import type { Database } from "../db/client.ts";
 import { reportServerError } from "../errors.ts";
+import { formatStructured } from "../log.ts";
 import { LOCK, LockTaken, withLock } from "../db/locks.ts";
 import { Doubt } from "../doubt.ts";
 import { claimOrigin } from "../igdb/store.ts";
@@ -88,7 +89,14 @@ async function work(options: UpkeepOptions): Promise<UpkeepReport> {
     steps.push(report);
     // Steam works in turns of half an hour, with as many of them as it takes.
     if (!IN_TURNS.includes(step) || report.state !== "done" || !report.counts.calls) endedAt.set(step, now().getTime());
-    log(describe(report));
+    log(formatStructured({
+      part: "upkeep",
+      step: report.step,
+      state: report.state,
+      ms: Math.round(report.milliseconds),
+      ...(Object.keys(report.counts).length > 0 ? { counts: report.counts } : {}),
+      msg: describe(report),
+    }));
     if (report.error?.startsWith(HANGS)) {
       // Its work still goes on somewhere in this program, so nothing else may start in it.
       return end("failed");

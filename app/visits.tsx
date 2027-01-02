@@ -81,6 +81,14 @@ function guard(counter: string, siteId: string): void {
     }
     return JSON.stringify(clean);
   };
+  const safeVitals = (said: Record<string, unknown>) => {
+    const vitals: Record<string, number> = {};
+    for (const key of ["lcp", "cls", "fcp", "ttfb", "fid", "inp"]) {
+      const value = said[key];
+      if (typeof value === "number" && Number.isFinite(value)) vitals[key] = value;
+    }
+    return vitals;
+  };
   let last: string | undefined;
 
   /** Null for what isn't to be sent. */
@@ -94,7 +102,7 @@ function guard(counter: string, siteId: string): void {
       last = key;
     } else if (said.type === "custom_event") {
       if (typeof said.event_name !== "string" || !/^[a-z][a-z0-9_]{1,48}$/.test(said.event_name)) return null;
-    } else if (said.type !== "outbound") return null;
+    } else if (said.type !== "outbound" && said.type !== "performance") return null;
     const userId = safeAccount(said.user_id);
     return JSON.stringify({
       type: said.type,
@@ -107,6 +115,7 @@ function guard(counter: string, siteId: string): void {
       ...(userId && { user_id: userId }),
       // The last two are signs of a program instead of a person.
       ...Object.fromEntries(["language", "screenWidth", "screenHeight", "_bs", "_bsm"].map((name) => [name, said[name]])),
+      ...(said.type === "performance" && safeVitals(said)),
       ...(said.type === "outbound" && { properties: JSON.stringify({ url: withoutHashOrQuery((JSON.parse(String(said.properties)) as { url: string }).url) }) }),
       ...(said.type === "custom_event" && { event_name: said.event_name, ...(said.properties ? { properties: safeProps(said.properties) } : {}) }),
     });

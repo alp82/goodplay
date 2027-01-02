@@ -4,6 +4,8 @@
  * Nothing here ever waits for Rybbit or throws when Rybbit is blocked, slow or down.
  */
 
+import { LANGUAGE } from "../core/language.ts";
+
 /** Single source of truth for event names and which question each answers. */
 export const EVENTS = {
   game_opened: "where people leave, which features they use",
@@ -15,6 +17,7 @@ export const EVENTS = {
   video_played: "which features they use",
   shop_link_pressed: "which features they use",
   search_used: "which features they use",
+  search_zero_results: "what they search for without success",
   search_result_opened: "where people leave, which features they use",
   language_switched: "which features they use",
   signed_in: "who returns, which features they use",
@@ -31,6 +34,7 @@ export interface EventProps {
   video_played: { kind: string };
   shop_link_pressed: { shop: string };
   search_used: { place: "header" | "games" | "charts"; query: string; results: number };
+  search_zero_results: { text: string; place: "header" | "games" | "charts" | "feel" | "lists"; language: string };
   search_result_opened: { via: "dropdown" | "enter" | "list"; game_id: number };
   language_switched: { from: string; to: string };
   signed_in: { way: string };
@@ -62,12 +66,20 @@ export function noteEvent<K extends EventName>(name: K, properties: EventProps[K
 }
 
 let searched = "";
+let missed = "";
 
 /** One search counts once, however often its page comes back or is filtered. */
 export function noteSearch(place: EventProps["search_used"]["place"], query: string, results: number): void {
-  if (query === searched) return;
+  if (query !== searched) noteEvent("search_used", { place, query, results });
   searched = query;
-  noteEvent("search_used", { place, query, results });
+  noteNothing(place, query, results);
+}
+
+/** Words or filters that lead to no game. Once, even if the header and then the page say so. Only for an answer that came: a failed one says nothing about the games. */
+export function noteNothing(place: EventProps["search_zero_results"]["place"], text: string, results: number): void {
+  if (results > 0 || !text || text === missed) return;
+  missed = text;
+  noteEvent("search_zero_results", { text, place, language: LANGUAGE });
 }
 
 /** Attaches the opaque account number while signed in, and clears it on sign-out. Never sends name or email. */

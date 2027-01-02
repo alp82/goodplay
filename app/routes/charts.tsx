@@ -3,7 +3,7 @@ import { Results } from "../computer/lazy-results";
 import { useOwn } from "../computer/own.ts";
 import { useComputer } from "../computer/store.ts";
 import { type ReactNode, useEffect, useRef } from "react";
-import { noteSearch } from "../insight.ts";
+import { noteNothing, noteSearch } from "../insight.ts";
 import { Link, type ShouldRevalidateFunctionArgs, useNavigation, useNavigationType } from "react-router";
 import { type CatalogQuery, changed, PAGE_SIZE, withoutWord, withSide } from "../../core/catalog/query.ts";
 import type { FoundPage } from "../../core/find/index.ts";
@@ -72,9 +72,12 @@ const openOf = (games: GameCard[], isShut: IsShut) => (isShut ? games.filter((ga
 
 export default function Charts({ loaderData }: Route.ComponentProps) {
   const { found, options, feels } = loaderData;
+  const { text } = loaderData.query;
+  const asked = CHARTS.write(loaderData.query);
   useEffect(() => {
-    if (loaderData.query.text) noteSearch("charts", loaderData.query.text, found.total);
-  }, [loaderData.query.text, found.total]);
+    if (text) noteSearch("charts", text, found.total);
+    else noteNothing("charts", asked, found.total);
+  }, [text, asked, found.total]);
   const pc = useComputer();
   const side = useSide();
   const query = { ...loaderData.query, side };

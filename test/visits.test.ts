@@ -1,6 +1,6 @@
 import { runInNewContext } from "node:vm";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
-import { EVENTS, noteAccount, noteEvent, noteSearch, sourceOf, type EventName, type EventProps } from "../app/insight.ts";
+import { EVENTS, noteAccount, noteEvent, noteNothing, noteSearch, sourceOf, type EventName, type EventProps } from "../app/insight.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { OWNER } from "./support/owner.ts";
 import { openSite } from "./support/pages.ts";
@@ -192,7 +192,18 @@ describe("what leaves the browser", () => {
     noteSearch("games", "silksong", 0);
     noteSearch("games", "silksong", 12);
     noteSearch("games", "hades", 2);
-    expect(sent.slice(1).map(({ body }) => body!.properties)).toEqual([JSON.stringify({ place: "header", query: "silksong", results: 0 }), JSON.stringify({ place: "games", query: "hades", results: 2 })]);
+    expect(sent.slice(1).map(({ body }) => [body!.event_name, JSON.parse(String(body!.properties))])).toEqual([
+      ["search_used", { place: "header", query: "silksong", results: 0 }],
+      ["search_zero_results", { text: "silksong", place: "header", language: "en" }],
+      ["search_used", { place: "games", query: "hades", results: 2 }],
+    ]);
+
+    sent.length = 0;
+    noteNothing("charts", "/top-games?genre=puzzle", 0);
+    noteNothing("charts", "/top-games?genre=puzzle", 0);
+    noteNothing("lists", "hades", 3);
+    noteNothing("lists", "", 0);
+    expect(sent.map(({ body }) => JSON.parse(String(body!.properties)))).toEqual([{ text: "/top-games?genre=puzzle", place: "charts", language: "en" }]);
   });
 
   test("sends only the opaque account number, never name, email or password, and keeps Rybbit out of browser storage", async () => {
@@ -214,9 +225,16 @@ describe("what leaves the browser", () => {
     expect(stored).toEqual(["goodplay.taste"]);
   });
 
-  test("blocks session replay, feature flags and unlisted event types", async () => {
+  test("allows Rybbit Web Vitals (performance) with numeric metrics only, and blocks replay, flags and other unlisted types", async () => {
     const { says, sent, window: win } = await browserOn("/games");
-    for (const type of ["error", "copy", "button_click", "form_submit", "input_change", "performance"]) await says(type);
+    await says("performance", { lcp: 1420, cls: 0.02, inp: 85, fcp: 610, ttfb: 120, secret: "never", bad: "NaN" });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.body).toMatchObject({ type: "performance", pathname: "/games", lcp: 1420, cls: 0.02, inp: 85, fcp: 610, ttfb: 120 });
+    expect(sent[0]!.body!.secret).toBeUndefined();
+    expect(sent[0]!.body!.bad).toBeUndefined();
+
+    sent.length = 0;
+    for (const type of ["error", "copy", "button_click", "form_submit", "input_change"]) await says(type);
     for (const path of ["session-replay/record/9b7d5d8ba833", "site/9b7d5d8ba833/feature-flags/evaluate"]) await win.fetch(API + path, { body: '"secret"' });
     expect(sent).toEqual([]);
   });
@@ -251,6 +269,7 @@ describe("what leaves the browser", () => {
       video_played: { kind: "gameplay" },
       shop_link_pressed: { shop: "Steam" },
       search_used: { place: "header", query: "ashfall", results: 3 },
+      search_zero_results: { text: "silksong", place: "header", language: "en" },
       search_result_opened: { via: "dropdown", game_id: 1 },
       language_switched: { from: "en", to: "de" },
       signed_in: { way: "steam" },

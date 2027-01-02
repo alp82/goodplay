@@ -158,6 +158,7 @@ A fingerprint says what a game is like, trait by trait. Agents fill it in, sever
 ```sh
 npm run fingerprint -- start <definition.json> --games=5000
 npm run fingerprint -- status
+npm run ai-cost                       # calls, tokens and time of the writers, day by day. --days=N, --json
 ```
 
 ## What a PC game needs

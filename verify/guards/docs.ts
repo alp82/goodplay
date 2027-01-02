@@ -73,7 +73,7 @@ export const guides: Rule[] = [
           const words = [...rest.matchAll(/(?:^|\s)((?:--)?[a-z][a-z-]+)(?==|\s|$)/g)].map((match) => match[1]!);
           return words.filter((word) => !knows(read(program), word)).map((word) => `${place}: ${name} doesn't know ${word}`);
         };
-        const ours = commandsOf(text, file, /\bnpm (?:run )?([a-z][a-z:]*)((?: -- [^`\n]*)?)/g).filter(({ name }) => !["ci", "install", "exec", "start", "test"].includes(name));
+        const ours = commandsOf(text, file, /\bnpm (?:run )?([a-z][a-z:-]*)((?: -- [^`\n]*)?)/g).filter(({ name }) => !["ci", "install", "exec", "start", "test"].includes(name));
         const direct = commandsOf(text, file, /\bnode ((?:cli|verify)\/[\w-]+\.ts)([^`\n]*)/g);
         return [
           ...ours.flatMap((command) => (scripts[command.name] === undefined ? [`${command.at}: npm run ${command.name} doesn't exist`] : told({ ...command, rest: command.rest.replace(/^ -- /, "") }, /node ((?:cli|verify)\/[\w-]+\.ts)/.exec(scripts[command.name]!)?.[1]))),

@@ -1,5 +1,6 @@
 import { databaseUrl } from "../core/config.ts";
 import { connect, type Database } from "../core/db/client.ts";
+import { isStructured, type StructuredLog } from "../core/log.ts";
 import { assertMigrated, migrate } from "../core/db/migrate.ts";
 
 export interface CommandContext {
@@ -10,7 +11,10 @@ export interface CommandContext {
 }
 
 export function log(message: string): void {
-  console.log(`${new Date().toTimeString().slice(0, 8)} ${message}`);
+  const isForPrograms = isStructured(message);
+  // Somebody at a terminal reads the sentence in it.
+  if (isForPrograms && !process.stdout.isTTY) console.log(message);
+  else console.log(`${new Date().toTimeString().slice(0, 8)} ${isForPrograms ? (JSON.parse(message) as StructuredLog).msg : message}`);
 }
 
 interface CommandOptions {

@@ -12,7 +12,7 @@ import { clientFolders, partOf, shareFiles } from "../core/builds.ts";
 import { homeAddress, loadEnv, picturesFolder, planetFolder } from "../core/config.ts";
 import { type Language, LANGUAGES, rootOf } from "../core/language.ts";
 import { reportServerError } from "../core/errors.ts";
-import { logFailure, logLine } from "../core/log.ts";
+import { formatStructured, logFailure, logLine } from "../core/log.ts";
 import { currentRequestId, newRequestId, withRequestId } from "../core/request-id.ts";
 import { PICTURES } from "../core/pictures/address.ts";
 import { PLANET } from "../core/planet/address.ts";
@@ -177,7 +177,13 @@ const oneLineEach = (log: (line: string) => void): RequestHandler => (request, r
   const rid = newRequestId();
   request.headers["x-request-id"] = rid;
   response.setHeader("X-Request-Id", rid);
-  response.on("close", () => log(`${method} ${withoutWords(path)} ${response.writableFinished ? response.statusCode : "left"} ${Math.round(performance.now() - start)} ms ${rid}`));
+  response.on("close", () => {
+    const cleanPath = withoutWords(path);
+    const status: number | "left" = response.writableFinished ? response.statusCode : "left";
+    const ms = Math.round(performance.now() - start);
+    const msg = `${method} ${cleanPath} ${status} ${ms} ms ${rid}`;
+    log(formatStructured({ part: "site", rid, method, path: cleanPath, status, ms, msg }));
+  });
   withRequestId(rid, next);
 };
 

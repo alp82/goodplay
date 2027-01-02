@@ -52,6 +52,7 @@ import { inOwnTitles } from "../titles.server.ts";
 import { whatToPlay } from "../texts/feel.ts";
 import { byFeel } from "../texts/frame.tsx";
 import { withoutRoot } from "../../core/language.ts";
+import { noteNothing } from "../insight.ts";
 
 const FeelList = lazy(again(() => import("../components/feel/feel-list")));
 
@@ -213,6 +214,10 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   useAnew(() => (planet.current ? planet.current.startOver() : scrollTo({ top: 0, behavior: "instant" })));
   const open = useCallback((words: Opened[]) => follow(words.map(({ slug }) => slug).toSorted()), [follow]);
   const title = titleOf(loaderData, says);
+  const isEmpty = left?.count === 0 || (own.shows === "games" && own.total === 0);
+  useEffect(() => {
+    if (isEmpty) noteNothing("feel", says || filter || path, 0);
+  }, [isEmpty, says, filter, path]);
   return (
     <main id="content" className={ground ? "feel on-planet" : "feel"} data-place={placeOf(loaderData, title)}>
       <Head of={loaderData} says={says} />
