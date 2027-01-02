@@ -112,26 +112,28 @@ export const counting: Section & { text: string[] } = both({
 export const errorReports: Section = both({
   title: "When something breaks",
   text: [
-    "When something breaks on the server or in your browser, we send an error report to our own error server (errors.alperortac.com) so we can fix it (article 6(1)(f) of the GDPR). It holds the error message, code location, page address, last steps, browser details, request number and — while you are signed in — your internal account number.",
-    "Passwords, sign-in links, private list links, cookies, names and mail addresses are stripped. Reports expire after 90 days.",
+    "When something breaks on the server or in your browser, we send an error report to our own error server (errors.alperortac.com) so we can fix it (article 6(1)(f) of the GDPR). It holds the error message, code location, page address with what you searched for, which pages and buttons you used just before, browser details, request number and, while you are signed in, your internal account number.",
+    "What you think of a game is never in it. Passwords, sign-in links, private list links, cookies and mail addresses are removed before it is sent. Reports expire after 90 days, also when you delete your account.",
   ],
 }, {
   title: "Wenn etwas fehlschlägt",
   text: [
-    "Wenn auf dem Server oder in deinem Browser etwas fehlschlägt, schicken wir einen Fehlerbericht an unseren eigenen Fehlerserver (errors.alperortac.com), damit wir den Fehler beheben können (Art. 6 Abs. 1 lit. f DSGVO). Darin stehen Fehlermeldung, Codestelle, Seitenadresse, letzte Schritte, Browserangaben, Anfragenummer und — solange du angemeldet bist — deine interne Kontonummer.",
-    "Passwörter, Anmeldelinks, private Listenlinks, Cookies, Namen und E-Mail-Adressen werden entfernt. Berichte werden nach 90 Tagen gelöscht.",
+    "Wenn auf dem Server oder in deinem Browser etwas fehlschlägt, schicken wir einen Fehlerbericht an unseren eigenen Fehlerserver (errors.alperortac.com), damit wir den Fehler beheben können (Art. 6 Abs. 1 lit. f DSGVO). Darin stehen Fehlermeldung, Codestelle, die Adresse der Seite mit deinen Suchbegriffen, welche Seiten und Knöpfe du kurz davor benutzt hast, Browserangaben, Anfragenummer und, solange du angemeldet bist, deine interne Kontonummer.",
+    "Was du von einem Spiel hältst, ist nie dabei. Passwörter, Anmeldelinks, private Listenlinks, Cookies und E-Mail-Adressen entfernen wir vor dem Senden. Berichte werden nach 90 Tagen gelöscht, auch wenn du dein Konto löschst.",
   ],
 });
 
 export const whoElse = both("Who else learns something", "Wer sonst noch etwas erfährt");
-export const others: (owner: Said, isCounted: boolean) => string[] = both(({ hostedBy, mailedBy, backupsAt }: Said, isCounted: boolean): string[] => [
-  ...(isCounted ? ["a.alperortac.com: our own second server, which counts visits.", "errors.alperortac.com: our own error server, which collects technical error reports."] : []),
+export const others: (owner: Said, isCounted: boolean, sendsErrors: boolean) => string[] = both(({ hostedBy, mailedBy, backupsAt }: Said, isCounted: boolean, sendsErrors: boolean): string[] => [
+  ...(isCounted ? ["a.alperortac.com: our own second server, which counts visits."] : []),
+  ...(sendsErrors ? ["errors.alperortac.com: our own error server, which collects technical error reports."] : []),
   `${hostedBy}: our server is there.`,
   ...(mailedBy ? [`${mailedBy}: sends our mails, and so learns your address and what we write to you. Only if you sign in by mail.`] : []),
   "Google, Discord or Steam, all in the USA: when you sign in with them or import your Steam games. They learn that you use GoodPlay, and never what you say about games.",
   ...(backupsAt ? [`${backupsAt}: keeps our backups, in a place that isn't public. All that we store about an account is in them.`] : []),
-], ({ hostedBy, mailedBy, backupsAt }, isCounted): string[] => [
-  ...(isCounted ? ["a.alperortac.com: unser eigener zweiter Server, der Besuche zählt.", "errors.alperortac.com: unser eigener Fehlerserver, der technische Fehlerberichte sammelt."] : []),
+], ({ hostedBy, mailedBy, backupsAt }, isCounted, sendsErrors): string[] => [
+  ...(isCounted ? ["a.alperortac.com: unser eigener zweiter Server, der Besuche zählt."] : []),
+  ...(sendsErrors ? ["errors.alperortac.com: unser eigener Fehlerserver, der technische Fehlerberichte sammelt."] : []),
   `${hostedBy}: Dort steht unser Server.`,
   ...(mailedBy ? [`${mailedBy}: verschickt unsere Mails und erfährt so deine Adresse und was wir dir schreiben. Nur wenn du dich per Mail anmeldest.`] : []),
   "Google, Discord oder Steam, alle in den USA: wenn du dich darüber anmeldest oder deine Steam-Spiele importierst. Sie erfahren, dass du GoodPlay benutzt, und nie, was du über Spiele sagst.",

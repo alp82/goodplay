@@ -8,7 +8,6 @@ const MAX_PER_MINUTE = 120;
 const WINDOW_MS = 60_000;
 const GROUP_WINDOW_MS = 60_000;
 const TIMEOUT_MS = 2_500;
-const NEVER_RETRY = new Set([400, 403, 413]);
 
 interface SenderState {
   sent: number[];
@@ -27,14 +26,13 @@ export interface ServerErrorContext {
   job?: string;
   userId?: string;
   request?: { url: string; method?: string; userAgent?: string | null };
-  allowPublicList?: boolean;
 }
 
-/** Resolves the active GlitchTip envelope URL: test override, or live URL when `ERRORS_LIVE` is true. */
+/** Where errors go, or null. Only a container on the server knows its commit, so no test and nobody's own computer sends any. */
 export function errorsEndpoint(): string | null {
   const override = process.env.GOODPLAY_ERRORS_URL?.trim();
   if (override) return override;
-  return ERRORS_LIVE ? ERRORS_ENVELOPE : null;
+  return ERRORS_LIVE && process.env.SOURCE_COMMIT ? ERRORS_ENVELOPE : null;
 }
 
 export function errorsEnabled(): boolean {
@@ -94,7 +92,7 @@ function buildPayload(error: unknown, context: ServerErrorContext, now: number):
   const stack = error instanceof Error ? (error.stack ?? "") : "";
   const type = error instanceof Error ? error.name || "Error" : "Error";
   const value = scrubText(error instanceof Error ? error.message : String(error ?? "unknown error")).slice(0, 1000);
-  const url = context.request ? scrubUrl(context.request.url, context.allowPublicList) : undefined;
+  const url = context.request ? scrubUrl(context.request.url) : undefined;
   const transaction = url ? url.replace(/^https?:\/\/[^/]+/, "").split("?")[0] : context.job ? `upkeep:${context.job}` : undefined;
   const group = groupKey(context.part, type, value, transaction);
   const frames = parseStack(stack);
@@ -122,7 +120,7 @@ function buildPayload(error: unknown, context: ServerErrorContext, now: number):
 export function reportServerError(error: unknown, context: ServerErrorContext): void {
   try {
     const endpoint = errorsEndpoint();
-    if (!endpoint) return;
+    if (!endpoint || Date.now() < state.blockedUntil) return;
     const stack = error instanceof Error ? (error.stack ?? "") : "";
     if (isNoiseError(error, stack)) return;
 
@@ -137,8 +135,9 @@ export function reportServerError(error: unknown, context: ServerErrorContext): 
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
       .then((response) => {
+        // Unread, an answer keeps its connection and its memory.
+        void response.body?.cancel().catch(() => {});
         if (response.status === 429) state.blockedUntil = Math.max(state.blockedUntil, Date.now() + retryAfterMs(response.headers.get("retry-after")));
-        else if (NEVER_RETRY.has(response.status)) return;
       })
       .catch(() => {
         // A broken error server or network must never affect GoodPlay.

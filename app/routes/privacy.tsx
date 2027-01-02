@@ -2,6 +2,7 @@ import { data } from "react-router";
 import { homeAddress, readOwner } from "../../core/config.ts";
 import { PageHead } from "../components/page-head";
 import { countsVisits } from "../visits.tsx";
+import { errorsEnabled } from "../../core/errors.ts";
 import type { Route } from "./+types/privacy";
 import "../about.css";
 import * as say from "../texts/privacy.tsx";
@@ -10,11 +11,12 @@ import * as say from "../texts/privacy.tsx";
 export function loader() {
   const owner = readOwner();
   if (!owner) throw data(null, { status: 404 });
-  return { owner, isCounted: countsVisits(homeAddress()) };
+  const isCounted = countsVisits(homeAddress());
+  return { owner, isCounted, sendsErrors: isCounted && errorsEnabled() };
 }
 
 /** What the law asks of a public site. It says what the code does, so a change to what is stored changes it too, in both languages of `app/texts/privacy.tsx`. docs/accounts.md has the tables. */
-export default function Privacy({ loaderData: { owner, isCounted } }: Route.ComponentProps) {
+export default function Privacy({ loaderData: { owner, isCounted, sendsErrors } }: Route.ComponentProps) {
   const mail = <a href={`mailto:${owner.mail}`}>{owner.mail}</a>;
   return (
     <main id="content" className="about">
@@ -33,11 +35,12 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
       {say.sections(owner).map((section) => <Section key={section.title} {...section} />)}
       {/* What app/visits.tsx lets out, and what Rybbit does with it. */}
       {isCounted && <Section {...say.counting} />}
-      {isCounted && <Section {...say.errorReports} />}
+      {/* core/errors.ts for the server, app/browser-errors.ts for the page. */}
+      {sendsErrors && <Section {...say.errorReports} />}
       <section>
         <h2>{say.whoElse}</h2>
         <ul>
-          {say.others(owner, isCounted).map((one) => <li key={one}>{one}</li>)}
+          {say.others(owner, isCounted, sendsErrors).map((one) => <li key={one}>{one}</li>)}
         </ul>
         <p>{say.pictures}</p>
         <p>{say.videos}</p>

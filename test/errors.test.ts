@@ -9,6 +9,8 @@ import { OWNER } from "./support/owner.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
 
+const sql = await madeUpDatabase();
+
 interface Received {
   header: { event_id: string };
   item: { type: string };
@@ -58,7 +60,7 @@ describe("error reporting switch, scrubbing and stack order", () => {
   test("keeps search words while scrubbing private list links, sign-in links, passwords, cookies and emails", () => {
     expect(scrubUrl("https://goodplay.gg/games?q=dune&side=critics")).toBe("https://goodplay.gg/games?q=dune&side=critics");
     expect(scrubUrl("https://goodplay.gg/shared-list/secret-tok")).toBe("https://goodplay.gg/shared-list");
-    expect(scrubUrl("https://goodplay.gg/shared-list/public-tok", true)).toBe("https://goodplay.gg/shared-list/public-tok");
+    expect(scrubUrl("https://goodplay.gg/shared-list/public-tok", "public-tok")).toBe("https://goodplay.gg/shared-list/public-tok");
     expect(scrubUrl("https://goodplay.gg/sign-in/callback/google?code=abc&state=xyz")).toBe("https://goodplay.gg/sign-in/callback");
     expect(scrubUrl("https://goodplay.gg/sign-in/mail#secret-mail-token")).toBe("https://goodplay.gg/sign-in/mail");
     expect(scrubUrl("https://goodplay.gg/lists?share=trip-secret&q=ok")).toBe("https://goodplay.gg/lists?q=ok");
@@ -66,6 +68,35 @@ describe("error reporting switch, scrubbing and stack order", () => {
     const scrubbed = scrubText("Failed for alice@example.com with Bearer tok123 password=pw1 goodplay.session_token=sess9 /shared-list/priv1");
     expect(scrubbed).not.toMatch(/alice@example\.com|tok123|pw1|sess9|priv1/);
     expect(scrubbed).toContain("[Filtered]");
+
+    // The list before this one was public.
+    expect(scrubUrl("/de/shared-list/private-tok", "public-tok")).toBe("/de/shared-list");
+    expect(scrubUrl("/shared%2Dlist/private-tok")).toBe("/shared-list");
+    expect(scrubUrl("/sign-in?to=%2Fshared-list%2Fprivate-tok")).toBe("/sign-in?to=%2Fshared-list");
+    expect(scrubUrl("/games?q=alice%40example.com&side=critics")).toBe("/games?side=critics");
+  });
+
+  test.each([
+    "Steam answers https://api.example/games?key=SECRET&steamid=1 with 500",
+    `connect postgres:${"//"}site:SECRET@database:5432/goodplay`,
+    'The answer was {"token":"SECRET"}',
+    "cookie: a=b; session=SECRET",
+    "authorization: Basic SECRET",
+    "No page at /sign-in/callback/google?code=SECRET&state=1",
+    "No page at https://goodplay.gg/sign-in/mail#SECRET",
+    "https://goodplay.gg/de/shared-list/SECRET is gone",
+  ])("leaves the secret out of: %s", (text) => {
+    expect(scrubText(text)).not.toContain("SECRET");
+  });
+
+  test("keeps what an error says, and takes no time for a long one", () => {
+    for (const text of ["Cannot read properties of undefined (reading 'name')", "No games for hollow knight", "duplicate key value violates unique constraint \"games_pkey\""]) expect(scrubText(text)).toBe(text);
+    const start = performance.now();
+    for (const text of ["a".repeat(1_000_000), "at ".repeat(300_000), `at ${"( ".repeat(200_000)}`, "token".repeat(200_000), "https://a/?".repeat(90_000)]) {
+      scrubText(text);
+      parseStack(text);
+    }
+    expect(performance.now() - start).toBeLessThan(500);
   });
 
   test("filters noise from browser extensions, aborted requests and self-errors", () => {
@@ -77,6 +108,7 @@ describe("error reporting switch, scrubbing and stack order", () => {
     expect(isNoiseError(new Error("boom"), "at fn (chrome-extension://abcd/content.js:10:2)")).toBe(true);
     expect(isNoiseError(new Error("boom"), "at fn (moz-extension://abcd/content.js:10:2)")).toBe(true);
     expect(isNoiseError(new Error("Failed to fetch https://errors.alperortac.com/api/2/envelope/"))).toBe(true);
+    expect(isNoiseError(new DOMException("The operation was aborted due to timeout", "TimeoutError"))).toBe(false);
     expect(isNoiseError(new TypeError("Cannot read cover"), "at render (/app/routes/game.tsx:12:4)")).toBe(false);
   });
 
@@ -86,6 +118,7 @@ describe("error reporting switch, scrubbing and stack order", () => {
       { filename: "/app/route.ts", function: "outer", lineno: 10, colno: 3, in_app: true },
       { filename: "/app/search.ts", function: "inner", lineno: 41, colno: 9, in_app: true },
     ]);
+    expect(parseStack("    at run (file:///goodplay/builds/1/server/index.js:3:4)\n    at node:internal/process:1:2")).toMatchObject([{ filename: "node:internal/process", in_app: false }, { filename: "/goodplay/builds/1/server/index.js", in_app: true }]);
     expect(groupKey("site", "Error", "game 123 failed", "/games")).toBe(groupKey("site", "Error", "game 999 failed", "/games"));
   });
 
@@ -237,9 +270,16 @@ describe("browser error sender", () => {
 });
 
 describe("privacy page and error page request ID", () => {
-  test("privacy page names errors.alperortac.com in English and German, and responses carry X-Request-Id", async () => {
-    const sql = await madeUpDatabase();
+  test("privacy page says nothing of errors while none are sent", async () => {
     for (const [k, v] of Object.entries({ ...OWNER, GOODPLAY_SECRET: "x".repeat(32), GOODPLAY_URL: "https://goodplay.gg" })) vi.stubEnv(k, v);
+    const answer = await (await openSite(sql, "en"))("/privacy");
+    expect(answer.headers.get("content-security-policy")).not.toContain("errors.");
+    expect(await answer.text()).not.toMatch(/errors\.alperortac|error report/);
+  }, 60_000);
+
+  test("privacy page names errors.alperortac.com in English and German, and responses carry X-Request-Id", async () => {
+    for (const [k, v] of Object.entries({ ...OWNER, GOODPLAY_SECRET: "x".repeat(32), GOODPLAY_URL: "https://goodplay.gg" })) vi.stubEnv(k, v);
+    vi.stubEnv("GOODPLAY_ERRORS_URL", "http://127.0.0.1:9");
     const en = await openSite(sql, "en");
     const de = await openSite(sql, "de");
     const enResp = await en("/privacy");

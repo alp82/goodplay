@@ -1,3 +1,4 @@
+import { isRouteErrorResponse } from "react-router";
 import { buildEnvelope, ERRORS_ENVELOPE, ERRORS_LIVE, groupKey, isNoiseError, parseStack, retryAfterMs, scrubText, scrubUrl, type Breadcrumb, type ErrorEventPayload, type StackFrame } from "../core/errors-config.ts";
 import { LANGUAGE } from "../core/language.ts";
 
@@ -6,7 +7,6 @@ declare const GOODPLAY_RELEASE: string;
 const MAX_PER_VISIT = 10;
 const MAX_BREADCRUMBS = 15;
 const TIMEOUT_MS = 2_500;
-const NEVER_RETRY = new Set([400, 403, 413]);
 const DEBUG_IDS_KEY = "_sentryDebugIds";
 
 interface ErrorWindow extends Window {
@@ -62,6 +62,16 @@ function debugMetaFor(frames: StackFrame[]): ErrorEventPayload["debug_meta"] | u
   return images.length > 0 ? { images } : undefined;
 }
 
+/** The address of the list on the page, if everybody may find it. Just after a link the page before can still be there. */
+const publicList = () => document.querySelector("[data-public-list]")?.getAttribute("data-public-list");
+
+/** Where somebody pressed, and never what it says: a sign holds what they think of a game, and a button can hold the name of their list. */
+function pressed(element: Element): string {
+  if (element instanceof HTMLAnchorElement) return `a: ${/^https?:/.test(element.href) ? scrubUrl(element.href) : "no page"}`;
+  const around = element.parentElement?.closest("section, dialog, form, fieldset, header, footer, main");
+  return [element, around].map((one) => one && [one.tagName.toLowerCase(), one.classList[0]].filter(Boolean).join(".")).filter(Boolean).join(" in ");
+}
+
 function browserAccount(): string | undefined {
   const id = (window as ErrorWindow).goodplayAccount;
   return id && !/[@\s]/.test(id) ? id : undefined;
@@ -75,8 +85,7 @@ function buildBrowserPayload(error: unknown, now: number, extra?: { rid?: string
   const stack = error instanceof Error ? (error.stack ?? "") : "";
   const type = error instanceof Error ? error.name || "Error" : extra?.kind || "Error";
   const value = scrubText(error instanceof Error ? error.message : String(error ?? "unknown error")).slice(0, 1000);
-  const publicList = typeof document !== "undefined" && document.querySelector("[data-public-list]") !== null;
-  const pageUrl = scrubUrl(location.href, publicList);
+  const pageUrl = scrubUrl(location.href, publicList());
   const transaction = new URL(pageUrl, location.origin).pathname;
   const group = groupKey("site", type, value, transaction);
   const frames = parseStack(stack);
@@ -125,7 +134,6 @@ export function reportBrowserError(error: unknown, extra?: { rid?: string; kind?
     })
       .then((response) => {
         if (response.status === 429) blockedUntil = Math.max(blockedUntil, Date.now() + retryAfterMs(response.headers.get("retry-after")));
-        else if (NEVER_RETRY.has(response.status)) return;
       })
       .catch(() => {
         // Never let a broken error server affect the visitor.
@@ -135,11 +143,17 @@ export function reportBrowserError(error: unknown, extra?: { rid?: string; kind?
   }
 }
 
+/** What the page for errors was shown for, with the number that the server wrote on it. */
+export function reportPage(error: unknown, number: Element | null): void {
+  const rid = /req-[0-9a-f]+/.exec(number?.textContent ?? "")?.[0];
+  reportBrowserError(isRouteErrorResponse(error) ? new Error(`The page answers with ${error.status}`) : error, { rid });
+}
+
 /** Hooks global JS errors, rejected promises, failed script/link loads, and light breadcrumbs. */
 export function startBrowserErrors(): void {
   if (installed || typeof window === "undefined") return;
   installed = true;
-  addCrumb("navigation", scrubUrl(location.href, document.querySelector("[data-public-list]") !== null));
+  addCrumb("navigation", scrubUrl(location.href, publicList()));
 
   window.addEventListener("error", (event) => {
     if (event.error) return reportBrowserError(event.error);
@@ -158,14 +172,14 @@ export function startBrowserErrors(): void {
   document.addEventListener("click", (event) => {
     const el = (event.target as HTMLElement | null)?.closest("a, button");
     if (!el) return;
-    const label = (el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 60);
-    if (label) addCrumb("click", `${el.tagName.toLowerCase()}: ${label}`);
+    addCrumb("click", pressed(el));
   }, true);
 }
 
-/** Records a navigation step for breadcrumbs. */
+/** Hears of errors from the first page on, and remembers where somebody went. */
 export function noteNavigation(path: string): void {
-  if (typeof window !== "undefined") addCrumb("navigation", scrubUrl(path, document.querySelector("[data-public-list]") !== null));
+  startBrowserErrors();
+  if (typeof window !== "undefined") addCrumb("navigation", scrubUrl(path, publicList()));
 }
 
 /** Resets browser error state (for tests). */

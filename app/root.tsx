@@ -1,4 +1,4 @@
-import { type ReactNode, use, useEffect } from "react";
+import { type ReactNode, use, useEffect, useRef } from "react";
 import {
   isRouteErrorResponse,
   Link,
@@ -38,6 +38,7 @@ import { inTurn } from "./crowd.server";
 import { isMadeUp, pageCatalog } from "./database.server";
 import { Visits } from "./visits.tsx";
 import { RequestId } from "./policy.ts";
+import { ERRORS_LIVE } from "../core/errors-live.ts";
 import { pictureFor } from "./share/answer.server.ts";
 import { PictureTags } from "./share/tags.ts";
 import mark from "./mark.svg?no-inline";
@@ -185,6 +186,11 @@ function Door() {
   );
 }
 
+/** Comes only where errors are sent. What goes wrong with it is nobody's trouble. */
+function withErrors(then: (errors: typeof import("./browser-errors.ts")) => void): void {
+  if (ERRORS_LIVE || "goodplayErrorsUrl" in window) void import("./browser-errors.ts").then(then).catch(() => {});
+}
+
 export default function App({ loaderData }: Route.ComponentProps) {
   const { catalog } = loaderData;
   const changed = typeof catalog === "string" && initialCatalog !== catalog;
@@ -192,12 +198,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
   useEffect(() => {
     if (changed) reloadOnce(catalog);
   }, [changed, catalog]);
-  useEffect(() => {
-    void import("./browser-errors.ts").then((m) => {
-      m.startBrowserErrors();
-      m.noteNavigation(pathname + search);
-    });
-  }, [pathname, search]);
+  useEffect(() => withErrors((errors) => errors.noteNavigation(pathname + search)), [pathname, search]);
   useSync(changed ? undefined : loaderData);
   return <Pages />;
 }
@@ -209,13 +210,15 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const what = missing ? "missing" : isRouteErrorResponse(error) && [429, 503].includes(error.status) ? "busy" : "failed";
   const { pathname, search } = useLocation();
   const rid = use(RequestId);
+  const number = useRef<HTMLParagraphElement>(null);
   const { Part: SavedHere, bring } = useLate(savedHere);
   useEffect(() => {
     if (!missing && pathname === "/for-you") void bring();
   }, [missing, pathname, bring]);
   useEffect(() => {
-    if (!missing) void import("./browser-errors.ts").then((m) => m.reportBrowserError(error, { rid }));
-  }, [missing, error, rid]);
+    // That too much is asked is no error, and the server says itself when it is down.
+    if (what === "failed") withErrors((errors) => errors.reportPage(error, number.current));
+  }, [what, error]);
   return (
     <main id="content">
       <title>{say.wrongTitles[what]}</title>
@@ -224,7 +227,8 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
         <p>
           {missing ? say.missingWhy : say.failedWhy}
         </p>
-        {!missing && rid && <p>{say.errorNumber(rid)}</p>}
+        {/* Only the server knows it. The browser leaves what came with the page. */}
+        {!missing && <p ref={number} suppressHydrationWarning>{rid ? say.errorNumber(rid) : ""}</p>}
         <p>
           {missing ? (
             <Link to="/games" className="button">

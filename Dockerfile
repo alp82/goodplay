@@ -6,7 +6,8 @@ WORKDIR /goodplay
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY . .
-RUN npm run build && rm -rf builds/*/sourcemaps
+# What leads from the packed scripts back to the source is of no use to a visitor or the server.
+RUN npm run build && rm -rf builds/*/sourcemaps && find builds -name "*.map" -delete
 
 FROM node:24-bookworm-slim AS packages
 WORKDIR /goodplay

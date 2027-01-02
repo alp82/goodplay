@@ -4,14 +4,20 @@
  * Zero Node-only imports so the browser stays light.
  */
 
-/** Flip to `true` once https://errors.alperortac.com is open on DNS (no Coolify env var needed). */
-export const ERRORS_LIVE = false;
+export { ERRORS_LIVE } from "./errors-live.ts";
 
 export const ERRORS_ORIGIN = "https://errors.alperortac.com";
 /** GoodPlay is project 2; this public ingest key can only send errors. */
 export const ERRORS_ENVELOPE = `${ERRORS_ORIGIN}/api/2/envelope/?sentry_key=861ce93175e74143a530b4045b11467d`;
 
-const SECRET_PARAMS = /^(?:code|state|token|password|share|email|key|secret|sentry_key|openid\..*)$/i;
+const SECRET_PARAMS = /^(?:code|state|share|(?:.*[_-])?(?:key|token|secret|password)|e?mail|openid\..*)$/i;
+/** What follows these opens a private list or an account. */
+const PRIVATE = /^\/+(de\/+)?(shared-list|share\/+list|sign-in\/+(?:callback|mail))(?:\/|$)/i;
+/** As long as the address of a list. */
+const LONG_NUMBER = /\b[0-9a-f]{40,}\b/gi;
+const FILTERED = "[Filtered]";
+/** So much of a message is looked at, and so much of a stack. Both can hold what somebody sent. */
+const [LONGEST_TEXT, LONGEST_STACK, LONGEST_LINE, MOST_FRAMES] = [4_000, 20_000, 500, 50];
 const EXTENSION_RE = /(?:chrome|moz|safari|safari-web)-extension:\/\/|webkit-masked-url:\/\//i;
 
 export interface StackFrame {
@@ -45,34 +51,45 @@ export interface ErrorEventPayload {
   };
 }
 
-/** Removes private list tokens, sign-in links, OAuth codes and secret params while keeping search words. */
-export function scrubUrl(raw: string, allowPublicList = false): string {
+/** An address without what opens a private list or an account. Search words stay. `publicList` is the address of the list on the page, if everybody may find it. */
+export function scrubUrl(raw: string, publicList?: string | null): string {
   try {
     const url = new URL(raw, "https://goodplay.gg");
-    const prefix = /^\/+de(?=\/|$)/i.test(url.pathname) ? "/de" : "";
-    if (/^\/+(?:de\/+)?shared-list\/+[^/]/i.test(url.pathname) && !allowPublicList) url.pathname = `${prefix}/shared-list`;
-    else if (/^\/+(?:de\/+)?share\/+list(?:\/|$)/i.test(url.pathname)) url.pathname = `${prefix}/share/list`;
-    else if (/^\/+(?:de\/+)?sign-in\/+callback(?:\/|$)/i.test(url.pathname)) url.pathname = `${prefix}/sign-in/callback`;
-    for (const name of [...url.searchParams.keys()]) {
-      if (SECRET_PARAMS.test(name)) url.searchParams.delete(name);
+    let path = url.pathname;
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      // No page of ours has such an address.
     }
-    if (/^\/+(?:de\/+)?sign-in\/+mail(?:\/|$)/i.test(url.pathname)) url.hash = "";
-    return url.origin === "https://goodplay.gg" && !/^https?:\/\//i.test(raw)
-      ? `${url.pathname}${url.search}`
-      : `${url.origin}${url.pathname}${url.search}`;
+    const [, german, part] = PRIVATE.exec(path) ?? [];
+    if (part && !(publicList && path.split("/").includes(publicList))) {
+      url.pathname = `${german ? "/de" : ""}/${part.toLowerCase().replace(/\/+/g, "/")}`;
+      url.search = "";
+    }
+    for (const [name, value] of [...url.searchParams]) {
+      if (SECRET_PARAMS.test(name) || /\S@\S/.test(value)) url.searchParams.delete(name);
+      // Where somebody goes after signing in is an address too.
+      else if (/^(?:\/|https?:)/i.test(value)) url.searchParams.set(name, scrubUrl(value));
+    }
+    const rest = publicList ? url.pathname + url.search : (url.pathname + url.search).replace(LONG_NUMBER, FILTERED);
+    return /^https?:\/\//i.test(raw) ? url.origin + rest : rest;
   } catch {
-    return scrubText(raw.split("#")[0] ?? "");
+    return FILTERED;
   }
 }
 
-/** Redacts passwords, tokens, cookies, emails and private list slugs from free-form text. */
+/** A text without passwords, keys, cookies, mail addresses and what opens a private list or an account. */
 export function scrubText(input: string): string {
   return input
-    .replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [Filtered]")
-    .replace(/((?:password|passwd|token|secret|cookie|authorization|sentry_key|session_token)\s*[=:]\s*)[^\s&;,"']+/gi, "$1[Filtered]")
-    .replace(/goodplay\.session_token=[^\s;]+/gi, "goodplay.session_token=[Filtered]")
-    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[Filtered]")
-    .replace(/(\/(?:de\/)?(?:shared-list|share\/list)\/)[^\s?#/"']+/gi, "$1[Filtered]");
+    .slice(0, LONGEST_TEXT)
+    .replace(/\bhttps?:\/\/[^\s"'<>]+/gi, (address) => scrubUrl(address))
+    .replace(/(:\/\/)[^\s/@"']{1,300}@/g, `$1${FILTERED}@`)
+    .replace(/(\/(?:shared-list|share\/list|sign-in\/(?:mail|callback)))[/?#][^\s"']*/gi, "$1")
+    .replace(/((?:authorization|cookie)["']?\s*[=:]\s*)[^\n]+/gi, `$1${FILTERED}`)
+    .replace(/Bearer\s+[\w.~+/=-]+/gi, `Bearer ${FILTERED}`)
+    .replace(/((?:password|passwd|token|secret|key)["']?\s*[=:]\s*["']?)[^\s&;,"']+/gi, `$1${FILTERED}`)
+    .replace(/[\w.%+-]{1,64}@[a-z0-9.-]{1,255}\.[a-z]{2,}/gi, FILTERED)
+    .replace(LONG_NUMBER, FILTERED);
 }
 
 /** Filters aborted requests, browser extension crashes, and self-errors from the error server. */
@@ -81,7 +98,8 @@ export function isNoiseError(error: unknown, stack = ""): boolean {
   const message = error instanceof Error ? error.message : String(error ?? "");
   const code = error && typeof error === "object" ? String((error as { code?: unknown }).code ?? "") : "";
   if (name === "AbortError" || code === "ABORT_ERR" || code === "ERR_CANCELED") return true;
-  if (/aborted|ResizeObserver loop/i.test(message)) return true;
+  // A time-out says "aborted" as well, and is one to hear of.
+  if (/^ResizeObserver loop|^The render was aborted/i.test(message)) return true;
   if (message === "Script error." && !stack) return true;
   const combined = `${message}\n${stack}`;
   if (EXTENSION_RE.test(combined)) return true;
@@ -89,13 +107,18 @@ export function isNoiseError(error: unknown, stack = ""): boolean {
   return false;
 }
 
+/** In a browser a script can stand in the page itself, and then the address of the page is its file. */
+const fileOf = (place: string): string => (/^https?:/i.test(place) ? scrubUrl(place) : place.replace(/^file:\/\//, ""));
+
 /** Parses JS/Node stack traces into GlitchTip frames: oldest call first, error place last. */
 export function parseStack(stack = ""): StackFrame[] {
   const frames: StackFrame[] = [];
-  for (const line of stack.split("\n")) {
+  for (const line of stack.slice(0, LONGEST_STACK).split("\n")) {
+    if (frames.length >= MOST_FRAMES) break;
+    if (line.length > LONGEST_LINE) continue;
     const v8 = /^\s*at (?:async )?(?:(.+?) \()?(.+?):(\d+):(\d+)\)?$/.exec(line);
     if (v8) {
-      const filename = scrubUrl(v8[2]!);
+      const filename = fileOf(v8[2]!);
       frames.push({
         filename,
         ...(v8[1] ? { function: v8[1].trim() } : {}),
@@ -107,7 +130,7 @@ export function parseStack(stack = ""): StackFrame[] {
     }
     const ff = /^([^@]*)@(.+?):(\d+):(\d+)$/.exec(line.trim());
     if (ff) {
-      const filename = scrubUrl(ff[2]!);
+      const filename = fileOf(ff[2]!);
       frames.push({
         filename,
         ...(ff[1] ? { function: ff[1].trim() } : {}),
