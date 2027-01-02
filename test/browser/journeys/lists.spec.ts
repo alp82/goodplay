@@ -22,6 +22,28 @@ journey("changing design preserves order and tiers", ["lists"], async ({ page })
   await expect(page.locator(".lp .plain")).toContainText("S");
 });
 
+journey("a title typed the moment a new list opens is that list's, and the first one keeps its own", ["lists"], async ({ page }) => {
+  await open(page, "/lists");
+  await page.getByLabel("List title").fill("First");
+  await page.locator(".list-bar > a").click();
+  await page.getByRole("link", { name: "+ New list" }).waitFor();
+  await page.evaluate(() => {
+    const typing = new MutationObserver(() => {
+      const field = document.querySelector<HTMLInputElement>("input[aria-label='List title']");
+      if (!field) return;
+      typing.disconnect();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "Second");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    typing.observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole("link", { name: "+ New list" }).click();
+  await expect(page.getByLabel("List title")).toHaveValue("Second");
+  await page.locator(".list-bar > a").click();
+  await expect(page.locator(".mine")).toContainText("First");
+  await expect(page.locator(".mine")).toContainText("Second");
+});
+
 journey("a public address shows only the chosen list and stops immediately", ["lists", "shared-list"], async ({ page, stranger }) => {
   await open(page, "/sign-in");
   await signIn(page, anyMailbox());

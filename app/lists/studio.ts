@@ -2,7 +2,7 @@ import { takeTrip } from "./after-login";
 import type { Spot } from "./poster";
 import { fullLink } from "./sync";
 import { identified, MAX_TIERS, type Tier } from "../../core/lists.ts";
-import { startTransition, useEffect, useState, useRef } from "react";
+import { startTransition, useEffect, useLayoutEffect, useState, useRef } from "react";
 import { useLibrary } from "./library";
 import { useLocation, useNavigate } from "react-router";
 import { EMPTY_FORM } from "../../core/taste/verdicts.ts";
@@ -58,7 +58,8 @@ function useBooks({ own, want }: Source) {
   );
   const book = books.find((b) => b.key === active) ?? books[0] ?? draft;
   const created = useRef(false);
-  useEffect(() => {
+  // Before anybody can type: until the new list is there the first one is open, and would get its title.
+  useLayoutEffect(() => {
     if (start?.source && !created.current) {
       const mine = start.source === "own";
       const seeded: Book = {
