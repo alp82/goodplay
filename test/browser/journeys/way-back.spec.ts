@@ -212,29 +212,41 @@ journey("an Enter whose list doesn't come leads to all games with that name, and
   await expect(page).toHaveURL(/\/games\?q=skerry$/);
 });
 
-journey("the header stands still while everything else flies", ["charts", "game"], async ({ page }) => {
-  await open(page, "/top-games");
-  await still(page);
-  await page.evaluate(() => {
-    const seen = new Set<string>();
-    Object.assign(window, { seen });
-    const look = () => {
-      const things = [...document.querySelectorAll(".site-header, .site-header :is(.site-name, search, nav a, .door)")].map((one) => one.getBoundingClientRect());
-      if (document.querySelector(".flying")) seen.add(things.map(({ x, y, width }) => `${x.toFixed(1)} ${y.toFixed(1)} ${width.toFixed(1)}`).join(", "));
-      requestAnimationFrame(look);
-    };
-    look();
+for (const [width, moves] of [[1100, false], [1280, true]] as const) {
+  journey(moves ? "on a wide window only the two ends of the header follow the cover" : "the header stands still while everything else flies", ["charts", "game"], async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, "/top-games");
+    await still(page);
+    await page.evaluate(() => {
+      const seen: { left: number; places: number[] }[] = [];
+      Object.assign(window, { seen });
+      const look = () => {
+        const { left, right, y } = document.querySelector(".site-header")!.getBoundingClientRect();
+        const places = [...document.querySelectorAll(".site-header :is(.site-name, search, nav a, .door)")].flatMap((thing) => {
+          const place = thing.getBoundingClientRect();
+          // The name belongs to the left end, and all else to the right one.
+          return [place.x - (thing.matches(".site-name") ? left : right), place.y, place.width];
+        });
+        if (document.querySelector(".flying")) seen.push({ left, places: [y, ...places] });
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    // Not `click()`, because that scrolls first, and the header with it.
+    const { x, y } = (await here(page).locator("[data-game] .cover").first().boundingBox())!;
+    await page.mouse.click(x + 40, y + 40);
+    await expect(arrow(page)).toBeVisible();
+    await still(page);
+    await arrow(page).click();
+    await expect(page).toHaveURL("/top-games");
+    await still(page);
+    const seen = await page.evaluate(() => (window as unknown as { seen: { left: number; places: number[] }[] }).seen);
+    const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(Math.max(...seen[0]!.places.map((_, at) => spread(seen.map(({ places }) => places[at]!)))), "How far anything in it moves from its end").toBeLessThan(0.2);
+    if (!moves) expect(spread(seen.map(({ left }) => left)), "How far the header moves").toBeLessThan(0.2);
   });
-  // Not `click()`, because that scrolls first, and the header with it.
-  const { x, y } = (await here(page).locator("[data-game] .cover").first().boundingBox())!;
-  await page.mouse.click(x + 40, y + 40);
-  await expect(arrow(page)).toBeVisible();
-  await still(page);
-  await arrow(page).click();
-  await expect(page).toHaveURL("/top-games");
-  await still(page);
-  expect(await page.evaluate(() => (window as unknown as { seen: Set<string> }).seen.size), "Everything in it stands at one place").toBe(1);
-});
+}
 
 journey("the footer stays at the end of the page that comes back, and never lies above its covers", ["games", "game"], async ({ page }) => {
   await open(page, "/games?genre=puzzle");
