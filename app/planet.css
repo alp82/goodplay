@@ -139,7 +139,7 @@ html:not([data-planet]) .planet-switch,
 }
 
 /* What was just said about a game stands above the line. */
-[data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) .taste-note {
+[data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) .taste-note:not([data-high]) {
   bottom: calc(var(--under-line) + 92px);
 }
 

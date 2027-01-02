@@ -64,6 +64,17 @@ journey("what somebody says on the planet stands on that game everywhere, and th
   const name = await near(page);
   await pressSign(page, "playing");
   expect(await ownWords(page)).toEqual(["playing"]);
+  // A cover that lies low sends the note to the top, where it has to be as small as below.
+  const note = page.locator(".taste-note[data-shown]");
+  await expect(note).toBeVisible();
+  const heights = await note.evaluate((one) => [false, true].map((isHigh) => {
+    const was = one.hasAttribute("data-high");
+    one.toggleAttribute("data-high", isHigh);
+    const { height } = one.getBoundingClientRect();
+    one.toggleAttribute("data-high", was);
+    return Math.round(height);
+  }));
+  expect(heights[1], "The note at the top").toBe(heights[0]);
   await pressSign(page, "finished");
   await expect(openSigns(page), "Nobody has to answer").toContainText("How was it?");
   await pressSign(page, "loved");
