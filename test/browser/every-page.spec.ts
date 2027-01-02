@@ -4,7 +4,7 @@ import type axe from "axe-core";
 import { LANGUAGES, pathIn } from "../../core/language.ts";
 import { FORGOTTEN, PAGES, type Visit } from "../pages.ts";
 import { planetIsThere } from "./support/planets.ts";
-import { anyMailbox, fail, nameOfPage, open, type Page, shows, signIn, still, tagOf, test } from "./support/test.ts";
+import { anyMailbox, expect, fail, heading, nameOfPage, open, type Page, signIn, still, tagOf, test } from "./support/test.ts";
 
 /** Loved, disliked and wanted games of the made-up catalog. */
 const SOMEBODY = { loved: [1, 10, 12, 19], no: [16], want: [9] };
@@ -73,6 +73,16 @@ async function byKeyboard(page: Page): Promise<string[]> {
   return [...faults, `Tab doesn't come to an end after ${MOST_STOPS} steps`];
 }
 
+/** The public lists come only when somebody gets near them. Tab is so fast here that it would be past them before they are there. */
+async function bringLists(page: Page): Promise<void> {
+  const about = page.locator("main:has([data-say-page]) .game-about");
+  if ((await about.count()) === 0) return;
+  await about.scrollIntoViewIfNeeded();
+  await page.locator(".public-books a").first().waitFor();
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await still(page);
+}
+
 /** Whoever lands in the wrong language finds the way over at the top: one link for each, to the same page with the same choices. */
 async function languages(page: Page): Promise<string[]> {
   const leads = await page.locator(".site-header .languages:has(summary:visible) a").evaluateAll((all) => all.map((link) => (link as HTMLAnchorElement).href));
@@ -90,7 +100,8 @@ async function visit(page: Page, { address, shows: words, status = 200, signedIn
   }
   const answer = page.waitForResponse((response) => response.request().isNavigationRequest() && response.status() < 300 === status < 300);
   await open(page, address);
-  await shows(page, words);
+  // Its name, because the title of a list is a field and has no text.
+  await expect(heading(page)).toHaveAccessibleName(words);
   if (planet) await planetIsThere(page);
   const given = (await answer).status();
   if (after) {
@@ -109,6 +120,7 @@ function look(visited: Visit, name: string): void {
     test("on a computer", async ({ page, trouble }) => {
       if (visited.status) trouble.expect(new RegExp(`${visited.address} answers with ${visited.status}|status of ${visited.status}`));
       const faults = await visit(page, visited);
+      await bringLists(page);
       faults.push(...(await broken(page)), ...(await byKeyboard(page)), ...(await sideways(page, 2560, 1280)));
       fail(faults);
     });
