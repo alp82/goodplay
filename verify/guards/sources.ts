@@ -33,6 +33,8 @@ const REQUESTS_FROM = new Set([
   "app/lists/browse.tsx", // Anonymous public list previews, on this site.
   // Both ask a site that they have started themselves.
   "cli/load.ts", "cli/container.ts",
+  // Sends error envelopes to our own GlitchTip instance (off until ERRORS_LIVE is enabled).
+  "core/errors.ts", "app/browser-errors.ts",
 ]);
 
 /** What reads the texts of a source or an address. What somebody types is cut into words that we know first, in core/feel/. */
@@ -56,8 +58,8 @@ const SITES = new Set([
   "mail.google.com", "outlook.live.com", "mail.yahoo.com", "www.icloud.com", "mail.proton.me", "www.gmx.net", "web.de",
   // Where the end of every page leads: who made this, and our other site. Nothing comes from there.
   "x.com", "goodwatch.app",
-  // Our own address, and our own server that counts visits. app/visits.tsx decides what it hears.
-  "goodplay.gg", "a.alperortac.com",
+  // Our own address, and our own servers that count visits and collect errors.
+  "goodplay.gg", "a.alperortac.com", "errors.alperortac.com",
 ]);
 
 /** Where somebody has to write about a source by hand, and what has to stand there. */

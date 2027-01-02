@@ -33,6 +33,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
       {say.sections(owner).map((section) => <Section key={section.title} {...section} />)}
       {/* What app/visits.tsx lets out, and what Rybbit does with it. */}
       {isCounted && <Section {...say.counting} />}
+      {isCounted && <Section {...say.errorReports} />}
       <section>
         <h2>{say.whoElse}</h2>
         <ul>

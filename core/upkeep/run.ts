@@ -1,5 +1,6 @@
 import { backupFolder } from "../backup/index.ts";
 import type { Database } from "../db/client.ts";
+import { reportServerError } from "../errors.ts";
 import { LOCK, LockTaken, withLock } from "../db/locks.ts";
 import { Doubt } from "../doubt.ts";
 import { claimOrigin } from "../igdb/store.ts";
@@ -115,7 +116,10 @@ async function doStep(step: StepName, context: Parameters<(typeof WORK)[StepName
     // Somebody does the same by hand right now. It is looked at again in the next run.
     if (problem instanceof LockTaken) state = "stopped";
     else if (context.signal.aborted && problem === context.signal.reason) [state, error] = ["stopped", null];
-    else state = problem instanceof Doubt ? "doubted" : "failed";
+    else {
+      state = problem instanceof Doubt ? "doubted" : "failed";
+      reportServerError(problem, { part: "upkeep", job: step, code: state });
+    }
   }
   await sql`
     update upkeep_steps set state = ${state}, finished_at = ${now()}, counts = ${sql.json(counts)}, error = ${error} where id = ${row.id}`;

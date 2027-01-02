@@ -466,7 +466,7 @@ describe("the server of the finished site", () => {
   test("writes down which page was asked for, and nothing that stands behind it", async () => {
     await fetch(`${address}/sign-in/callback/google?code=secret-code&state=secret-state`, { redirect: "manual" });
     await (await fetch(`${address}/games?q=secret-search`)).text();
-    expect(said.map((line) => line.replace(/\d+ ms/, "x ms"))).toEqual(["GET /sign-in/callback/google 302 x ms", "GET /games 200 x ms"]);
+    expect(said.map((line) => line.replace(/\d+ ms/, "x ms").replace(/req-[0-9a-f]{12}/, "req-id"))).toEqual(["GET /sign-in/callback/google 302 x ms req-id", "GET /games 200 x ms req-id"]);
   });
 
   test("believes nobody who says which network they come from", async () => {

@@ -3,6 +3,7 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import { databaseUrl } from "../core/config.ts";
+import { reportServerError } from "../core/errors.ts";
 import { connect, FOR_PAGES, isPassing } from "../core/db/client.ts";
 import { pendingMigrations } from "../core/db/migrate.ts";
 import { bringUpToDate, keepFresh } from "../core/upkeep/index.ts";
@@ -142,6 +143,7 @@ async function upkeep(): Promise<number> {
     return 0;
   } catch (error) {
     if (signal.aborted) return 0;
+    reportServerError(error, { part: "upkeep", job: "startup" });
     if (hasBegun) throw error;
     log(`${error instanceof Error ? error.message : String(error)}\nNothing was changed, and this version doesn't start. If there is one before it, that one goes on.`);
     // Ending would only start it again, and each try would keep the one before from its work.

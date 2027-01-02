@@ -10,9 +10,13 @@ import { type RenderToPipeableStreamOptions, renderToPipeableStream } from "reac
 import { createContext, type EntryContext, type HandleErrorFunction, isRouteErrorResponse, type RouterContextProvider, ServerRouter } from "react-router";
 import { homeAddress } from "../core/config.ts";
 import { isPassing } from "../core/db/client.ts";
+import { ERRORS_ORIGIN } from "../core/errors-config.ts";
+import { errorsEnabled, reportServerError } from "../core/errors.ts";
+import { LANGUAGE } from "../core/language.ts";
 import { logFailure } from "../core/log.ts";
+import { currentRequestId, newRequestId } from "../core/request-id.ts";
 import { TRY_AGAIN_AFTER } from "./crowd.server";
-import { Nonce, policyFor } from "./policy.ts";
+import { Nonce, policyFor, RequestId } from "./policy.ts";
 import { Counted, countsVisits, VISITS } from "./visits.tsx";
 import { slogan } from "./texts/pages.ts";
 
@@ -26,12 +30,22 @@ const isAway = createContext(false);
 export const handleError: HandleErrorFunction = (error, { request, context }) => {
   if (isRouteErrorResponse(error) && error.status < 500) return;
   if (isPassing(error)) context.set(isAway, true);
-  if (!request.signal.aborted) logFailure("An answer", isRouteErrorResponse(error) ? (error as { error?: unknown }).error : error);
+  if (!request.signal.aborted) {
+    const actual = isRouteErrorResponse(error) ? (error as { error?: unknown }).error : error;
+    logFailure("An answer", actual);
+    reportServerError(actual, {
+      part: "site",
+      language: LANGUAGE,
+      rid: currentRequestId() ?? request.headers.get("x-request-id") ?? undefined,
+      request: { url: request.url, method: request.method, userAgent: request.headers.get("user-agent") },
+    });
+  }
 };
 
 /** As React Router does it by itself, with a word for the scripts, and 503 for what passes. */
 export default function handleRequest(request: Request, asked: number, headers: Headers, page: EntryContext, context: RouterContextProvider): Response | Promise<Response> {
   const nonce = randomBytes(16).toString("base64");
+  const rid = currentRequestId() ?? request.headers.get("x-request-id") ?? newRequestId();
   const home = homeAddress();
   const isCounted = countsVisits(home);
   const picture = home && asked === 200 ? sharedPicture(new URL(request.url), context.get(sharedGame), context.get(sharedRevision) ?? listRevision()) : null;
@@ -43,7 +57,8 @@ export default function handleRequest(request: Request, asked: number, headers: 
     <meta name="twitter:card" content="summary_large_image" />
   </>;
   headers.set("Content-Type", "text/html; charset=utf-8");
-  headers.set("Content-Security-Policy", policyFor(nonce, { isDev: import.meta.env.DEV, visits: isCounted ? VISITS : null }));
+  headers.set("X-Request-Id", rid);
+  headers.set("Content-Security-Policy", policyFor(nonce, { isDev: import.meta.env.DEV, visits: isCounted ? VISITS : null, errors: isCounted && errorsEnabled() ? ERRORS_ORIGIN : null }));
   const status = asked === 500 && context.get(isAway) ? 503 : asked;
   if (status === 503 && !headers.has("Retry-After")) headers.set("Retry-After", String(TRY_AGAIN_AFTER));
   if (request.method === "HEAD") return new Response(null, { status, headers });
@@ -68,16 +83,26 @@ export default function handleRequest(request: Request, asked: number, headers: 
       onShellError: reject,
       onError(error) {
         // Before that, React Router hears of it and makes the page for errors.
-        if (hasBegun) logFailure("The rest of a page", error);
+        if (hasBegun) {
+          logFailure("The rest of a page", error);
+          reportServerError(error, {
+            part: "site",
+            language: LANGUAGE,
+            rid,
+            request: { url: request.url, method: request.method, userAgent: request.headers.get("user-agent") },
+          });
+        }
       },
     };
     const { pipe, abort } = renderToPipeableStream(
       <Nonce value={nonce}>
-        <Counted value={isCounted}>
-          <SharedTags value={tags}>
-            <ServerRouter context={page} url={request.url} nonce={nonce} />
-          </SharedTags>
-        </Counted>
+        <RequestId value={rid}>
+          <Counted value={isCounted}>
+            <SharedTags value={tags}>
+              <ServerRouter context={page} url={request.url} nonce={nonce} />
+            </SharedTags>
+          </Counted>
+        </RequestId>
       </Nonce>,
       options,
     );

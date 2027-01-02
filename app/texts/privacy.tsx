@@ -44,7 +44,7 @@ export const sections: (owner: Said) => Section[] = both(({ mailedBy }: Said): S
     "Deleting your account removes all this immediately. Backups can contain app permissions and undo history. We clear both before restoring service. Backup copies expire within 30 days.",
   ] },
   { title: "What our server notes", text: [
-    "We log time, page, success and duration. We omit your address and search terms.",
+    "We log time, page, success, duration and a random request number. We omit your address and search terms.",
     "We use your network address to reply and limit requests. To protect the site and accounts under article 6(1)(f) of the GDPR, we count Steam imports, list syncs, new links and reports by network, and sign-in attempts by address. We also count reports per link and new links per account. The counts hide the addresses and apply for up to an hour. Import counts then expire from memory. We delete expired sign-in and list counts at the next sign-in or weekly cleanup.",
   ] },
 ], ({ mailedBy }): Section[] => [
@@ -76,7 +76,7 @@ export const sections: (owner: Said) => Section[] = both(({ mailedBy }: Said): S
     "Löschst du dein Konto, ist all das sofort weg. Backups können die Rechte von Apps und den Verlauf zum Rückgängigmachen enthalten. Beides löschen wir, bevor wir den Dienst wiederherstellen. Kopien der Backups laufen nach höchstens 30 Tagen ab.",
   ] },
   { title: "Was unser Server notiert", text: [
-    "Wir notieren Zeit, Seite, Erfolg und Dauer. Deine Adresse und deine Suchbegriffe lassen wir weg.",
+    "Wir notieren Zeit, Seite, Erfolg, Dauer und eine zufällige Anfragenummer. Deine Adresse und deine Suchbegriffe lassen wir weg.",
     "Deine Netzwerkadresse brauchen wir, um dir zu antworten und Anfragen zu begrenzen. Um die Seite und die Konten zu schützen (Art. 6 Abs. 1 lit. f DSGVO), zählen wir Importe von Steam, Listenabgleiche, neue Links und Meldungen je Netzwerk sowie Anmeldeversuche je Adresse. Wir zählen auch Meldungen je Link und neue Links je Konto. In den Zählern sind die Adressen unkenntlich, und sie gelten höchstens eine Stunde. Die für Importe verschwinden danach aus dem Speicher. Abgelaufene Zähler für Anmeldungen und Listen löschen wir bei der nächsten Anmeldung oder beim wöchentlichen Aufräumen.",
   ] },
 ]);
@@ -109,15 +109,29 @@ export const counting: Section & { text: string[] } = both({
   ],
 });
 
+export const errorReports: Section = both({
+  title: "When something breaks",
+  text: [
+    "When something breaks on the server or in your browser, we send an error report to our own error server (errors.alperortac.com) so we can fix it (article 6(1)(f) of the GDPR). It holds the error message, code location, page address, last steps, browser details, request number and — while you are signed in — your internal account number.",
+    "Passwords, sign-in links, private list links, cookies, names and mail addresses are stripped. Reports expire after 90 days.",
+  ],
+}, {
+  title: "Wenn etwas fehlschlägt",
+  text: [
+    "Wenn auf dem Server oder in deinem Browser etwas fehlschlägt, schicken wir einen Fehlerbericht an unseren eigenen Fehlerserver (errors.alperortac.com), damit wir den Fehler beheben können (Art. 6 Abs. 1 lit. f DSGVO). Darin stehen Fehlermeldung, Codestelle, Seitenadresse, letzte Schritte, Browserangaben, Anfragenummer und — solange du angemeldet bist — deine interne Kontonummer.",
+    "Passwörter, Anmeldelinks, private Listenlinks, Cookies, Namen und E-Mail-Adressen werden entfernt. Berichte werden nach 90 Tagen gelöscht.",
+  ],
+});
+
 export const whoElse = both("Who else learns something", "Wer sonst noch etwas erfährt");
 export const others: (owner: Said, isCounted: boolean) => string[] = both(({ hostedBy, mailedBy, backupsAt }: Said, isCounted: boolean): string[] => [
-  ...(isCounted ? ["a.alperortac.com: our own second server, which counts visits."] : []),
+  ...(isCounted ? ["a.alperortac.com: our own second server, which counts visits.", "errors.alperortac.com: our own error server, which collects technical error reports."] : []),
   `${hostedBy}: our server is there.`,
   ...(mailedBy ? [`${mailedBy}: sends our mails, and so learns your address and what we write to you. Only if you sign in by mail.`] : []),
   "Google, Discord or Steam, all in the USA: when you sign in with them or import your Steam games. They learn that you use GoodPlay, and never what you say about games.",
   ...(backupsAt ? [`${backupsAt}: keeps our backups, in a place that isn't public. All that we store about an account is in them.`] : []),
 ], ({ hostedBy, mailedBy, backupsAt }, isCounted): string[] => [
-  ...(isCounted ? ["a.alperortac.com: unser eigener zweiter Server, der Besuche zählt."] : []),
+  ...(isCounted ? ["a.alperortac.com: unser eigener zweiter Server, der Besuche zählt.", "errors.alperortac.com: unser eigener Fehlerserver, der technische Fehlerberichte sammelt."] : []),
   `${hostedBy}: Dort steht unser Server.`,
   ...(mailedBy ? [`${mailedBy}: verschickt unsere Mails und erfährt so deine Adresse und was wir dir schreiben. Nur wenn du dich per Mail anmeldest.`] : []),
   "Google, Discord oder Steam, alle in den USA: wenn du dich darüber anmeldest oder deine Steam-Spiele importierst. Sie erfahren, dass du GoodPlay benutzt, und nie, was du über Spiele sagst.",

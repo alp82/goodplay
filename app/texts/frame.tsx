@@ -27,6 +27,7 @@ export const wrong = both(
 );
 export const missingWhy = both("The game may have been removed, or the address has a typo.", "Vielleicht gibt es das Spiel nicht mehr, oder die Adresse hat einen Tippfehler.");
 export const failedWhy = both("The page could not be loaded. Try again in a moment.", "Die Seite ließ sich nicht laden. Versuch es gleich noch mal.");
+export const errorNumber = both((rid: string) => `Error number: ${rid}`, (rid) => `Fehlernummer: ${rid}`);
 export const searchAll = both("Search all games", "Alle Spiele durchsuchen");
 export const tryAgain = both("Try again", "Noch mal versuchen");
 

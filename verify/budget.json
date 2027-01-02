@@ -1,9 +1,9 @@
 {
   "scripts": {
     "start": 196.5,
-    "routes/games": 169,
+    "routes/games": 169.5,
     "routes/charts": 182.5,
-    "routes/game": 190,
+    "routes/game": 190.5,
     "routes/feel": 196.5,
     "routes/which-game": 158,
     "routes/lists": 169.5,
@@ -63,7 +63,7 @@
     "/for-you": 8,
     "/for-you?show=rated": 8,
     "/about": 6,
-    "/privacy": 5.75,
+    "/privacy": 6.25,
     "/sign-in": 7,
     "/sign-up": 7,
     "/sign-in?forgot": 7,

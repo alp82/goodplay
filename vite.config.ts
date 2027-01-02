@@ -41,11 +41,14 @@ const SHARED = [
 const GENERATED = new Set(["pictures", "planet", "shared", "build", "builds", "backups", "online", ".react-router", ".accounts", ".steam-calls"]);
 const ignoresGenerated = (file: string): boolean => GENERATED.has(normalizePath(relative(import.meta.dirname, file)).split("/", 1)[0] ?? "");
 
+const release = (process.env.SOURCE_COMMIT ?? process.env.GOODPLAY_RELEASE ?? "").slice(0, 7);
+
 export default defineConfig({
+  define: { GOODPLAY_RELEASE: JSON.stringify(release) },
   plugins: [oneLanguage(LANGUAGE), reactRouter(), workers],
   environments: {
-    client: { build: { rollupOptions: { output: { codeSplitting: { groups: SHARED } } } } },
-    ssr: { build: { rollupOptions: { input: { index: "virtual:react-router/server-build", calculating: "app/calculating/worker.ts", ordering: "app/word-planet/ordering.ts", drawing: "app/share/worker.ts" } } } },
+    client: { build: { sourcemap: "hidden", rollupOptions: { output: { codeSplitting: { groups: SHARED } } } } },
+    ssr: { build: { sourcemap: "hidden", rollupOptions: { input: { index: "virtual:react-router/server-build", calculating: "app/calculating/worker.ts", ordering: "app/word-planet/ordering.ts", drawing: "app/share/worker.ts" } } } },
   },
   server: { host: "127.0.0.1", port: 15470, strictPort: true, watch: { ignored: ignoresGenerated } },
 });

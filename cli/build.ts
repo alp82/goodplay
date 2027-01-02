@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { join, relative } from "node:path";
 import { buildsFolder, currentVersion, forgetOld, newVersion, partOf, switchTo, versionBefore } from "../core/builds.ts";
 import { type Language, LANGUAGES } from "../core/language.ts";
@@ -17,21 +17,40 @@ function commit(): string | null {
   }
 }
 
+/** Moves generated .map files out of the public client folder so visitors never fetch them, while keeping them ready for GlitchTip upload. */
+function stashMaps(from: string, to: string): void {
+  if (!existsSync(from)) return;
+  for (const entry of readdirSync(from, { withFileTypes: true })) {
+    const source = join(from, entry.name);
+    const target = join(to, entry.name);
+    if (entry.isDirectory()) stashMaps(source, target);
+    else if (entry.name.endsWith(".map")) {
+      mkdirSync(to, { recursive: true });
+      renameSync(source, target);
+    }
+  }
+}
+
 /** Whether it worked. Each language is a build of its own. */
-const buildOne = (into: string, language: Language) => new Promise<boolean>((done) => {
+const buildOne = (into: string, language: Language, release: string | null) => new Promise<boolean>((done) => {
   const folder = partOf(into, language);
   spawn("node_modules/.bin/react-router", ["build"], {
-    stdio: "inherit", env: { ...process.env, NODE_ENV: "production", GOODPLAY_LANGUAGE: language, GOODPLAY_BUILD: relative("", folder) },
-  }).once("exit", (code) => done(code === 0 && existsSync(join(folder, "server/index.js")))).once("error", () => done(false));
+    stdio: "inherit", env: { ...process.env, NODE_ENV: "production", GOODPLAY_LANGUAGE: language, GOODPLAY_BUILD: relative("", folder), ...(release && { GOODPLAY_RELEASE: release }) },
+  }).once("exit", (code) => {
+    const ok = code === 0 && existsSync(join(folder, "server/index.js"));
+    if (ok) stashMaps(join(folder, "client"), join(into, "sourcemaps", language));
+    done(ok);
+  }).once("error", () => done(false));
 });
 
 async function build(folder: string): Promise<void> {
-  const version = newVersion(new Date(), commit());
+  const sha = commit();
+  const version = newVersion(new Date(), sha);
   const into = join(folder, version);
   mkdirSync(folder, { recursive: true });
   let isDone = true;
   // One after the other: the first empties the folder in which the second one goes.
-  for (const language of LANGUAGES) isDone &&= await buildOne(into, language);
+  for (const language of LANGUAGES) isDone &&= await buildOne(into, language, sha);
   if (!isDone) {
     rmSync(into, { recursive: true, force: true });
     console.error("The build failed. The version before stays the current one.");

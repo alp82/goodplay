@@ -11,7 +11,9 @@ import type { Post } from "../core/accounts/index.ts";
 import { clientFolders, partOf, shareFiles } from "../core/builds.ts";
 import { homeAddress, loadEnv, picturesFolder, planetFolder } from "../core/config.ts";
 import { type Language, LANGUAGES, rootOf } from "../core/language.ts";
+import { reportServerError } from "../core/errors.ts";
 import { logFailure, logLine } from "../core/log.ts";
+import { currentRequestId, newRequestId, withRequestId } from "../core/request-id.ts";
 import { PICTURES } from "../core/pictures/address.ts";
 import { PLANET } from "../core/planet/address.ts";
 import { PLANET_HEADERS } from "../core/planet/sheets.ts";
@@ -172,14 +174,24 @@ const oneLineEach = (log: (line: string) => void): RequestHandler => (request, r
   const { method, path } = request;
   // A page brings a hundred of them along. What is wrong with them says `core/pictures/`.
   if (isPicture(request)) return next();
-  response.on("close", () => log(`${method} ${withoutWords(path)} ${response.writableFinished ? response.statusCode : "left"} ${Math.round(performance.now() - start)} ms`));
-  next();
+  const rid = newRequestId();
+  request.headers["x-request-id"] = rid;
+  response.setHeader("X-Request-Id", rid);
+  response.on("close", () => log(`${method} ${withoutWords(path)} ${response.writableFinished ? response.statusCode : "left"} ${Math.round(performance.now() - start)} ms ${rid}`));
+  withRequestId(rid, next);
 };
 
 /** Express would write the whole error into the log, with the address and what stands behind it. */
-const answerFailure: ErrorRequestHandler = (error: unknown, _request: Request, response: Response, _next) => {
+const answerFailure: ErrorRequestHandler = (error: unknown, request: Request, response: Response, _next) => {
   const status = (error as { status?: number }).status ?? 500;
-  if (status >= 500) logFailure("An answer", error);
+  if (status >= 500) {
+    logFailure("An answer", error);
+    reportServerError(error, {
+      part: "site",
+      rid: currentRequestId() ?? (typeof request.headers["x-request-id"] === "string" ? request.headers["x-request-id"] : undefined),
+      request: { url: request.originalUrl || request.url, method: request.method, userAgent: request.headers["user-agent"] },
+    });
+  }
   if (response.headersSent) response.destroy();
   else response.sendStatus(status);
 };
