@@ -1,5 +1,6 @@
 import { runInNewContext } from "node:vm";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { EVENTS, noteAccount, noteEvent, sourceOf, type EventName, type EventProps } from "../app/insight.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { OWNER } from "./support/owner.ts";
 import { openSite } from "./support/pages.ts";
@@ -12,7 +13,10 @@ let open: Awaited<ReturnType<typeof openSite>>;
 beforeAll(async () => {
   open = await openSite(sql);
 }, 60_000);
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 async function pageAt(home: string, path: string) {
   for (const [name, value] of Object.entries({ ...OWNER, GOODPLAY_SECRET: "x".repeat(32), GOODPLAY_URL: home })) vi.stubEnv(name, value);
@@ -38,13 +42,16 @@ describe("the tag and the hole in the policy", () => {
   });
 
   test("the page about privacy says it", async () => {
-    expect((await pageAt(REAL, "/privacy")).html).toContain("How we count visits");
+    const html = (await pageAt(REAL, "/privacy")).html;
+    expect(html).toContain("How we count visits");
+    expect(html).toContain("internal account number");
+    expect(html).toContain("Private list links and sign-in links are cut off");
   });
 });
 
 /** Runs what the page has before the tag, in a made-up browser, and gives what then leaves it. */
-async function browserOn(path: string) {
-  const { html } = await pageAt(REAL, path);
+async function browserOn(path: string, { publicList = false }: { publicList?: boolean } = {}) {
+  const { html } = await pageAt(REAL, path.startsWith("/de/") || path.startsWith("/shared-list/") || path.startsWith("/sign-in/") ? "/" : path);
   const guard = /<script[^>]*>([^<]*(?:<(?!\/script>)[^<]*)*)<\/script>$/.exec(html.split(TAG)[0]!)![1]!;
   const sent: { to: string; body: Record<string, unknown> | null }[] = [];
   const stored: string[] = [];
@@ -52,86 +59,175 @@ async function browserOn(path: string) {
   class Storage {
     setItem(name: string) { stored.push(name); }
   }
-  const document = { title: /<title>([^<]*)/.exec(html)![1]!, documentElement: { dataset: /<html[^>]*data-plain/.test(html) ? { plain: "" } : {} } };
-  const window = { fetch: (to: string, how?: { body: string }) => { sent.push({ to, body: how ? JSON.parse(how.body) as Record<string, unknown> : null }); return Promise.resolve(); } };
-  runInNewContext(guard, { window, document, location: url, Storage, Request, Response, URLSearchParams });
-  const says = (type: string, more = {}) => window.fetch(`${API}track`, { body: JSON.stringify({
-    type, site_id: "9b7d5d8ba833", hostname: url.hostname, pathname: url.pathname, querystring: url.search, page_title: document.title, referrer: `${REAL}/feel?words=secret`,
-    language: "en", screenWidth: 1, screenHeight: 2, _bs: 0, _bsm: 0, event_name: "", user_id: "secret", ...more }) });
-  return { sent, stored, says, window, url, storage: new Storage() };
+  const document = {
+    title: /<title>([^<]*)/.exec(html)?.[1] ?? "GoodPlay",
+    querySelector: (selector: string) => (selector === "[data-public-list]" && publicList ? {} : null),
+  };
+  const win: {
+    fetch: (to: string, how?: { body?: string }) => Promise<unknown>;
+    goodplayAccount?: string;
+    rybbit?: {
+      event: (name: string, props?: Record<string, unknown>) => void;
+      identify: (userId: string) => void;
+      clearUserId: () => void;
+    };
+  } = {
+    fetch: (to: string, how?: { body?: string }) => {
+      sent.push({ to, body: how?.body ? (JSON.parse(how.body) as Record<string, unknown>) : null });
+      return Promise.resolve();
+    },
+  };
+  runInNewContext(guard, { window: win, document, location: url, Storage, Request, Response, URLSearchParams });
+  const says = (type: string, more = {}) =>
+    win.fetch(`${API}track`, {
+      body: JSON.stringify({
+        type, site_id: "9b7d5d8ba833", hostname: url.hostname, pathname: url.pathname, querystring: url.search, page_title: document.title, referrer: `${REAL}/feel/cozy`,
+        language: "en", screenWidth: 1280, screenHeight: 800, _bs: 0, _bsm: 0, ...more,
+      }),
+    });
+  win.rybbit = {
+    event: (name, props) => {
+      void says("custom_event", { event_name: name, properties: props ? JSON.stringify(props) : undefined });
+    },
+    identify: (userId) => {
+      void win.fetch(`${API}identify`, { body: JSON.stringify({ site_id: "9b7d5d8ba833", user_id: userId, traits: { email: "never@example.com", name: "Never" } }) });
+    },
+    clearUserId: () => {
+      delete win.goodplayAccount;
+    },
+  };
+  return { sent, stored, says, window: win, url, document, storage: new Storage() };
 }
 
 describe("what leaves the browser", () => {
-  test.each(["/games?q=secret", "/feel?lots=feel.fear&words=secret", "/feel?lots=feel.fear&q=secret", "/feel?lots=feel.fear&perhaps=secret"])("has no search on %s", async (path) => {
-    const { says, sent } = await browserOn(path);
+  test("keeps full paths and safe search/filter queries in both languages", async () => {
+    const en = await browserOn("/feel/scary/story-rich?utm_source=mail&ref=friend");
+    await en.says("pageview");
+    expect(en.sent[0]!.body).toMatchObject({
+      type: "pageview", pathname: "/feel/scary/story-rich", querystring: "?utm_source=mail&ref=friend", referrer: `${REAL}/feel/cozy`,
+    });
+
+    const de = await browserOn("/de/feel/scary/story-rich");
+    await de.says("pageview", { referrer: `${REAL}/de/games?q=ashfall` });
+    expect(de.sent[0]!.body).toMatchObject({
+      type: "pageview", pathname: "/de/feel/scary/story-rich", referrer: `${REAL}/de/games`,
+    });
+
+    const search = await browserOn("/games?q=silksong&side=critics");
+    await search.says("pageview");
+    expect(search.sent[0]!.body).toMatchObject({
+      type: "pageview", pathname: "/games", querystring: "?q=silksong&side=critics",
+    });
+  });
+
+  test("cuts off private list links, sign-in links, OAuth codes and passwords", async () => {
+    const privateList = await browserOn("/shared-list/secret-private-token", { publicList: false });
+    privateList.document.title = "My secret draft";
+    await privateList.says("pageview", { referrer: `${REAL}/shared-list/other-secret-token` });
+    expect(privateList.sent[0]!.body).toMatchObject({
+      pathname: "/shared-list", querystring: "", page_title: "GoodPlay", referrer: `${REAL}/shared-list`,
+    });
+    expect(JSON.stringify(privateList.sent)).not.toContain("secret-private-token");
+    expect(JSON.stringify(privateList.sent)).not.toContain("other-secret-token");
+    expect(JSON.stringify(privateList.sent)).not.toContain("My secret draft");
+
+    const publicList = await browserOn("/shared-list/public-abc", { publicList: true });
+    publicList.document.title = "Best indie games";
+    await publicList.says("pageview");
+    expect(publicList.sent[0]!.body).toMatchObject({
+      pathname: "/shared-list/public-abc", page_title: "Best indie games",
+    });
+
+    const callback = await browserOn("/sign-in/callback/google?code=secret-code&state=secret-state");
+    await callback.says("pageview");
+    expect(callback.sent[0]!.body).toMatchObject({ pathname: "/sign-in/callback", querystring: "" });
+
+    const mailLink = await browserOn("/sign-in/mail#secret-mail-token");
+    await mailLink.says("pageview", { referrer: `${REAL}/sign-in?to=/account` });
+    expect(mailLink.sent[0]!.body).toMatchObject({ pathname: "/sign-in/mail", querystring: "", page_title: "GoodPlay", referrer: `${REAL}/sign-in` });
+    expect(JSON.stringify(mailLink.sent)).not.toContain("secret-mail-token");
+
+    const trip = await browserOn("/lists?share=secret-trip-id");
+    await trip.says("pageview");
+    expect(trip.sent[0]!.body).toMatchObject({ pathname: "/lists", querystring: "" });
+  });
+
+  test("sends only the opaque account number, never name, email or password, and keeps Rybbit out of browser storage", async () => {
+    const { sent, stored, storage, window: win, says } = await browserOn("/games");
+    vi.stubGlobal("window", win);
+    noteAccount("acc_12345");
     await says("pageview");
-    expect(sent).toEqual([{ to: `${API}track`, body: {
-      type: "pageview", site_id: "9b7d5d8ba833", hostname: "goodplay.gg", pathname: path.split("?")[0], querystring: "", page_title: "GoodPlay", referrer: `${REAL}/feel`,
-      language: "en", screenWidth: 1, screenHeight: 2, _bs: 0, _bsm: 0 } }]);
-  });
+    expect(sent[0]).toEqual({ to: `${API}identify`, body: { site_id: "9b7d5d8ba833", user_id: "acc_12345" } });
+    expect(sent[1]!.body).toMatchObject({ type: "pageview", user_id: "acc_12345" });
+    expect(JSON.stringify(sent)).not.toMatch(/never@example\.com|Never/);
 
-  test("keeps where a link stood, and the title of a page without a search", async () => {
-    const linked = await browserOn("/games?utm_source=mail&q=secret&ref=friend&reference=secret");
-    await linked.says("pageview");
-    expect(linked.sent[0]!.body).toMatchObject({ querystring: "?utm_source=mail&ref=friend", page_title: "GoodPlay" });
-    const plain = await browserOn("/games");
-    await plain.says("pageview");
-    expect(plain.sent[0]!.body).toMatchObject({ page_title: "All games - GoodPlay" });
-  });
+    // Rejects anything that looks like an email address.
+    noteAccount("person@example.com");
+    await win.fetch(`${API}identify`, { body: JSON.stringify({ site_id: "9b7d5d8ba833", user_id: "person@example.com" }) });
+    expect(sent).toHaveLength(2);
 
-  test("has no word that somebody has opened, in no page and not in where they come from", async () => {
-    const { says, sent, url } = await browserOn("/feel/scary/story-rich");
-    await says("pageview", { referrer: `${REAL}/feel/scary?words=secret` });
-    await says("outbound", { referrer: `${REAL}/feel/scary`, properties: JSON.stringify({ url: "https://www.igdb.com/" }) });
-    // Another word is no new visit, like another search.
-    url.pathname = "/feel/cozy";
-    await says("pageview");
-    url.pathname = "/games";
-    await says("pageview", { referrer: "https://other.example/feel/a-story" });
-    expect(sent.map(({ body }) => [body!.type, body!.pathname, body!.referrer])).toEqual([
-      ["pageview", "/feel", `${REAL}/feel`], ["outbound", "/feel", `${REAL}/feel`], ["pageview", "/games", "https://other.example/feel/a-story"]]);
-    expect(sent.slice(0, 2).map(({ body }) => body!.page_title)).toEqual(["GoodPlay", "GoodPlay"]);
-  });
-
-  test("has none of a German page either", async () => {
-    const { says, sent, url } = await browserOn("/");
-    url.pathname = "/de/feel/scary/story-rich";
-    await says("pageview", { referrer: `${REAL}/de/feel/cozy` });
-    expect(sent.map(({ body }) => [body!.pathname, body!.referrer, body!.page_title])).toEqual([["/de/feel", `${REAL}/de/feel`, "GoodPlay"]]);
-  });
-
-  test("is one view for each page, however often it is searched there", async () => {
-    const { says, sent, url } = await browserOn("/games");
-    await says("pageview");
-    url.search = "?q=secret";
-    await says("pageview");
-    url.pathname = "/about";
-    await says("pageview");
-    url.pathname = "/games";
-    await says("pageview");
-    expect(sent.map(({ body }) => body!.pathname)).toEqual(["/games", "/about", "/games"]);
-  });
-
-  test("of a link that leads away is only its address", async () => {
-    const { says, sent } = await browserOn("/games?q=secret");
-    await says("outbound", { properties: JSON.stringify({ url: "https://www.igdb.com/games/x?q=secret#secret", text: "secret", target: "_self" }) });
-    expect(JSON.stringify(sent)).not.toContain("secret");
-    expect(sent[0]!.body!.properties).toBe('{"url":"https://www.igdb.com/games/x"}');
-  });
-
-  test("is nothing else, whatever is turned on at the server", async () => {
-    const { says, sent, window } = await browserOn("/games?q=secret");
-    for (const type of ["custom_event", "error", "copy", "button_click", "form_submit", "input_change", "performance"]) await says(type);
-    for (const path of ["identify", "session-replay/record/9b7d5d8ba833", "site/9b7d5d8ba833/feature-flags/evaluate"]) await window.fetch(API + path, { body: '"secret"' });
-    expect(sent).toEqual([]);
-    await window.fetch("/feel/suggest");
-    await window.fetch(`${API}site/tracking-config/9b7d5d8ba833`);
-    expect(sent.map(({ to }) => to)).toEqual(["/feel/suggest", `${API}site/tracking-config/9b7d5d8ba833`]);
-  });
-
-  test("and nothing of it stays there", async () => {
-    const { storage, stored } = await browserOn("/");
+    // Keeps browser storage free of rybbit-* keys.
     for (const name of ["rybbit-visitor-id", "rybbit-user-id", "goodplay.taste"]) storage.setItem(name);
     expect(stored).toEqual(["goodplay.taste"]);
+  });
+
+  test("blocks session replay, feature flags and unlisted event types", async () => {
+    const { says, sent, window: win } = await browserOn("/games");
+    for (const type of ["error", "copy", "button_click", "form_submit", "input_change", "performance"]) await says(type);
+    for (const path of ["session-replay/record/9b7d5d8ba833", "site/9b7d5d8ba833/feature-flags/evaluate"]) await win.fetch(API + path, { body: '"secret"' });
+    expect(sent).toEqual([]);
+  });
+
+  test("never waits or throws when Rybbit is blocked or broken", () => {
+    vi.stubGlobal("window", { rybbit: { event: () => { throw new Error("blocked"); }, identify: () => { throw new Error("blocked"); }, clearUserId: () => { throw new Error("blocked"); } } });
+    expect(() => noteEvent("atlas_opened", { from: "dive" })).not.toThrow();
+    expect(() => noteAccount("acc_99")).not.toThrow();
+    expect(() => noteAccount(null)).not.toThrow();
+
+    vi.stubGlobal("window", {});
+    expect(() => noteEvent("video_played", { kind: "gameplay" })).not.toThrow();
+    expect(sourceOf("/de/games", "?q=hades")).toBe("search");
+    expect(sourceOf("/de/feel/cozy")).toBe("feel");
+  });
+
+  test("made-up visits send every event in EVENTS with its exact payload", async () => {
+    const { sent, window: win } = await browserOn("/games");
+    vi.stubGlobal("window", win);
+    noteAccount("acc_42");
+    sent.length = 0;
+
+    const samples: { [K in EventName]: EventProps[K] } = {
+      game_opened: { from: "home", game_id: 1 },
+      rating_saved: { kind: "opinion", value: "loved" },
+      for_you_opened: { view: "games" },
+      list_created: { source: "new" },
+      list_published: { games: 5 },
+      atlas_opened: { from: "dive" },
+      video_played: { kind: "gameplay" },
+      shop_link_pressed: { shop: "Steam" },
+      search_used: { place: "header", query: "ashfall", results: 3 },
+      search_result_opened: { via: "dropdown", game_id: 1 },
+      language_switched: { from: "en", to: "de" },
+      signed_in: { way: "steam" },
+    };
+
+    for (const [name, props] of Object.entries(samples) as [EventName, EventProps[EventName]][]) {
+      noteEvent(name, props as never);
+    }
+
+    expect(Object.keys(samples).toSorted()).toEqual(Object.keys(EVENTS).toSorted());
+    expect(sent).toHaveLength(Object.keys(EVENTS).length);
+    for (const [index, [name, props]] of (Object.entries(samples) as [EventName, EventProps[EventName]][]).entries()) {
+      expect(sent[index]).toEqual({
+        to: `${API}track`,
+        body: expect.objectContaining({
+          type: "custom_event",
+          site_id: "9b7d5d8ba833",
+          event_name: name,
+          user_id: "acc_42",
+          properties: JSON.stringify(props),
+        }),
+      });
+    }
   });
 });

@@ -4,6 +4,7 @@ import { createPath, Link, useLocation, useNavigate, useNavigationType, useSearc
 import { readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED, idsIn, playedIn, type TasteForm } from "../../core/taste/verdicts.ts";
 import { isJoining } from "../account/keep.ts";
+import { noteEvent } from "../insight.ts";
 import { EmptySpot } from "../components/empty-spot";
 import { watchTouch } from "../components/feel/flow";
 import { Mark } from "../components/icons";
@@ -85,6 +86,10 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
   const place = useMemo(() => readPlace(params), [params]);
   const ready = isHere && !isArriving;
   const { starts, setRating } = useStart(form, place, ready, returning);
+  const activeView = starts ? "start" : place.view;
+  useEffect(() => {
+    if (ready) noteEvent("for_you_opened", { view: activeView });
+  }, [ready, activeView]);
   const chosen = chosenPlatforms(place.among);
   const steam = useSteam(starts, ready, chosen);
   const setup = useSetup(ready, starts, chosen, steam.answer === "waiting");

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { isOneOf, isPlayed, type Opinion, OPINIONS, type OwnWord, type OwnWords, type PlayState, type Verdict } from "../../core/taste/verdicts.ts";
 import { type Link, type ListState, NOTHING, OwnList } from "./list.ts";
+import { noteEvent } from "../insight.ts";
 import { forget } from "./remembered.ts";
 
 export const ownerOf = (link: Link | null) => link?.is === "in" ? (link.visit ?? link.account) : (link?.is ?? "guest");
@@ -81,10 +82,14 @@ export function useOwnWords(id: number): OwnWords & { isPlayed: boolean } {
 }
 /** Says what somebody thinks of a game. Where they are with it stays, and only "want to play" ends. The same word again takes it back, and so does null. */
 export const sayOpinion = (game: Game, opinion: Opinion | null) => {
+  if (opinion !== null && ownList.state.verdicts.get(game.id) !== opinion) noteEvent("rating_saved", { kind: "opinion", value: opinion });
   if (opinion !== null || ownList.state.verdicts.get(game.id) !== "want") ownList.say(game, opinion);
 };
 /** Says where somebody is with a game. What they think of it stays. The same word again takes it back, and so does null. */
-export const sayState = (game: Game, state: PlayState | null) => ownList.sayState(game, state);
+export const sayState = (game: Game, state: PlayState | null) => {
+  if (state !== null && ownList.state.states.get(game.id) !== state) noteEvent("rating_saved", { kind: "state", value: state });
+  return ownList.sayState(game, state);
+};
 
 /** The same for whichever of the eight words it is. */
 export const sayWord = (game: Game, word: OwnWord) => (isOneOf(OPINIONS, word) ? sayOpinion(game, word) : sayState(game, word));

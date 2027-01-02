@@ -1,5 +1,6 @@
-import { lazy, useMemo, useRef } from "react";
+import { lazy, useEffect, useMemo, useRef } from "react";
 import { again } from "../components/again.ts";
+import { noteEvent } from "../insight.ts";
 import { redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { type CatalogQuery, catalogPath, readCatalogQuery } from "../../core/catalog/query.ts";
 import { cardsOf } from "../../core/catalog/search.ts";
@@ -65,6 +66,9 @@ export default function Games({ loaderData }: Route.ComponentProps) {
   const { own, shown, waits } = useForComputer<Awaited<ReturnType<typeof readFound>>>(catalogPath(loaderData.query));
   const data = useMemo(() => (own ? { ...loaderData, ...own, planet: own.planet && { ...own.planet, from: loaderData.planet?.from ?? null } } : loaderData), [own, loaderData]);
   const { result, hasPlaces, named } = data;
+  useEffect(() => {
+    if (loaderData.query.text) noteEvent("search_used", { place: "games", query: loaderData.query.text, results: result.total });
+  }, [loaderData.query.text, result.total]);
   const { ground, switcher } = usePlanet(data.planet);
   const line = useRef<HTMLElement>(null);
   const side = useSide();

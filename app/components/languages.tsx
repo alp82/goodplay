@@ -2,6 +2,7 @@ import { type MouseEvent, useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 import { type Language, LANGUAGE, LANGUAGES, pathIn } from "../../core/language.ts";
 import { choiceCookie } from "../language-choice.ts";
+import { noteEvent } from "../insight.ts";
 import * as say from "../texts/frame.tsx";
 
 /** Each in its own language, so everybody finds theirs. */
@@ -37,7 +38,7 @@ export function LanguageLink({ language, onHere }: { language: Language; onHere?
     if (language === LANGUAGE) {
       event.preventDefault();
       onHere?.();
-    }
+    } else noteEvent("language_switched", { from: LANGUAGE, to: language });
   };
   return <a href={pathIn(language, pathname + search)} hrefLang={language} lang={language} aria-current={language === LANGUAGE || undefined} onClick={choose}>{NAMES[language]}</a>;
 }

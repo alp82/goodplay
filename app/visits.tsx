@@ -17,52 +17,101 @@ export const Counted = createContext(typeof document !== "undefined" && document
 
 /**
  * Runs in the page before Rybbit's script, and decides what leaves the browser,
- * whatever is set on Rybbit's server. What somebody looks for stands behind the
- * "?", below /feel and in the title, so none of it goes out. It is sent as text,
- * so it can use nothing from outside of itself.
+ * whatever is set on Rybbit's server. Full paths and product events go through
+ * so we see where people leave, what they use and who returns; passwords,
+ * sign-in links, private list links, names and mail addresses never leave.
+ * Sent as text, so it can use nothing from outside of itself.
  */
 function guard(counter: string, siteId: string): void {
   const send = window.fetch;
-  const withoutSearch = (address: unknown) => String(address ?? "").split(/[?#]/)[0]!;
-  const isBelowFeel = (path: string) => /^(?:\/+de)?\/+feel\/+[^/]/i.test(path);
-  const withoutWords = (path: string) => (/^\/+(?:de\/+)?(?:shared-list|share\/+list)\//i.test(path) ? "/shared-list" : isBelowFeel(path) ? `${/^\/+de\//i.test(path) ? "/de" : ""}/feel` : path);
-  /** Where somebody comes from can be a page of ours as well. */
-  const cameFrom = (address: string) => (address.startsWith(location.origin) ? location.origin + withoutWords(address.slice(location.origin.length)) : address);
+  const withoutHashOrQuery = (address: unknown) => String(address ?? "").split(/[?#]/)[0]!;
+  const isPrivatePath = (path: string) => /^\/+(?:de\/+)?(?:sign-in|sign-up|open-mail|steam-games|lists|connect|oauth|account|shared-list|share\/+list)(?:\/|$)/i.test(path);
+  const safePath = (path: string, allowPublicList: boolean) => {
+    const prefix = /^\/+de(?=\/|$)/i.test(path) ? "/de" : "";
+    if (/^\/+(?:de\/+)?shared-list\/+[^/]/i.test(path)) {
+      return allowPublicList && document.querySelector("[data-public-list]") ? path : `${prefix}/shared-list`;
+    }
+    if (/^\/+(?:de\/+)?share\/+list(?:\/|$)/i.test(path)) return `${prefix}/share/list`;
+    if (/^\/+(?:de\/+)?sign-in\/+callback(?:\/|$)/i.test(path)) return `${prefix}/sign-in/callback`;
+    return path;
+  };
+  const safeQuery = (pathname: string, search: string) => {
+    const params = [...new URLSearchParams(search)].filter(([name]) => {
+      if (name === "ref" || name.startsWith("utm_")) return true;
+      if (isPrivatePath(pathname)) return false;
+      return /^(?:show|side|sort|q|play|genre|age|platform|from|to|more|less|lots|no|like|words)$/.test(name);
+    });
+    return params.length > 0 ? `?${new URLSearchParams(params)}` : "";
+  };
+  const safeTitle = (pathname: string) => {
+    if (/^\/+(?:de\/+)?shared-list(?:\/|$)/i.test(pathname) && !document.querySelector("[data-public-list]")) return "GoodPlay";
+    if (/^\/+(?:de\/+)?sign-in\/+mail(?:\/|$)/i.test(pathname)) return "GoodPlay";
+    return document.title;
+  };
+  /** Where somebody comes from can be a page of ours as well; never leak a private list token or query. */
+  const cameFrom = (address: string) => {
+    const clean = withoutHashOrQuery(address);
+    return clean.startsWith(location.origin) ? location.origin + safePath(clean.slice(location.origin.length), false) : clean;
+  };
+  const safeAccount = (value: unknown) => {
+    const id = typeof value === "string" ? value : (window as { goodplayAccount?: unknown }).goodplayAccount;
+    return typeof id === "string" && id.length > 0 && id.length <= 128 && !/[@\s]/.test(id) ? id : undefined;
+  };
+  const safeProps = (raw: unknown) => {
+    if (!raw) return undefined;
+    const parsed = typeof raw === "string" ? (JSON.parse(raw) as Record<string, unknown>) : (raw as Record<string, unknown>);
+    const clean: Record<string, string | number | boolean> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (/password|token|secret|cookie|email|mail/i.test(key)) continue;
+      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") clean[key] = value;
+    }
+    return JSON.stringify(clean);
+  };
   let last: string | undefined;
 
   /** Null for what isn't to be sent. */
   const kept = (text: unknown) => {
     const said = JSON.parse(String(text)) as Record<string, unknown>;
-    const pathname = withoutWords(location.pathname);
+    const pathname = safePath(location.pathname, true);
+    const querystring = safeQuery(pathname, location.search);
     if (said.type === "pageview") {
-      // Another filter or a new search on the same page is no new visit.
-      if (pathname === last) return null;
-      last = pathname;
+      const key = pathname + querystring;
+      if (key === last) return null;
+      last = key;
+    } else if (said.type === "custom_event") {
+      if (typeof said.event_name !== "string" || !/^[a-z][a-z0-9_]{1,48}$/.test(said.event_name)) return null;
     } else if (said.type !== "outbound") return null;
-    const from = [...new URLSearchParams(location.search)].filter(([name]) => name === "ref" || name.startsWith("utm_"));
-    const isPlain = document.documentElement.dataset.plain !== undefined && !isBelowFeel(location.pathname) && pathname !== "/shared-list";
+    const userId = safeAccount(said.user_id);
     return JSON.stringify({
       type: said.type,
       site_id: siteId,
       hostname: location.hostname,
       pathname,
-      querystring: from.length > 0 ? `?${new URLSearchParams(from)}` : "",
-      page_title: isPlain ? document.title : "GoodPlay",
-      referrer: cameFrom(withoutSearch(said.referrer)),
+      querystring,
+      page_title: safeTitle(pathname),
+      referrer: cameFrom(said.referrer as string),
+      ...(userId && { user_id: userId }),
       // The last two are signs of a program instead of a person.
       ...Object.fromEntries(["language", "screenWidth", "screenHeight", "_bs", "_bsm"].map((name) => [name, said[name]])),
-      ...(said.type === "outbound" && { properties: JSON.stringify({ url: withoutSearch((JSON.parse(String(said.properties)) as { url: string }).url) }) }),
+      ...(said.type === "outbound" && { properties: JSON.stringify({ url: withoutHashOrQuery((JSON.parse(String(said.properties)) as { url: string }).url) }) }),
+      ...(said.type === "custom_event" && { event_name: said.event_name, ...(said.properties ? { properties: safeProps(said.properties) } : {}) }),
     });
+  };
+
+  const keptIdentify = (text: unknown) => {
+    const said = JSON.parse(String(text)) as Record<string, unknown>;
+    const userId = safeAccount(said.user_id);
+    return userId ? JSON.stringify({ site_id: siteId, user_id: userId }) : null;
   };
 
   window.fetch = (to, how) => {
     const address = to instanceof Request ? to.url : String(to);
     if (!address.startsWith(counter) || address === `${counter}site/tracking-config/${siteId}`) return send(to, how);
-    const body = address === `${counter}track` ? kept(how?.body) : null;
+    const body = address === `${counter}track` ? kept(how?.body) : address === `${counter}identify` ? keptIdentify(how?.body) : null;
     return body === null ? Promise.resolve(new Response(null, { status: 204 })) : send(address, { ...how, body });
   };
 
-  // It would number each browser, for something that is turned off.
+  // Keep Rybbit out of browser storage so no consent banner is needed.
   const store = Storage.prototype.setItem;
   Storage.prototype.setItem = function (name, value) {
     if (!String(name).startsWith("rybbit-")) store.call(this, name, value);

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { type Side, withSide } from "../../core/catalog/query.ts";
 import { nameAt } from "../back/beside.ts";
 import { GameLink, useOpens } from "../back/game-link";
+import { noteEvent } from "../insight.ts";
 import type { loader } from "../routes/games-named";
 import { SmallCover } from "./cover";
 import { staysHere } from "./feel/press.ts";
@@ -36,8 +37,10 @@ export default function GamesNamed({ input, side }: { input: RefObject<HTMLInput
   const { games, total, more } = (typed.length >= 2 && answer) || { games: [], total: 0, more: false };
   const [navigate, opens, enter] = [useNavigate(), useOpens(), useEnter()];
   const goes = useEffectEvent((first: (typeof games)[number] | undefined, text: string) => {
-    if (first) opens(first, { name: nameAt(input.current!), beside: [] });
-    else void navigate(withSide(`/games?q=${encodeURIComponent(text)}`, side));
+    if (first) {
+      noteEvent("search_result_opened", { via: "enter", game_id: first.id });
+      opens(first, { name: nameAt(input.current!), beside: [], from: "search_enter" });
+    } else void navigate(withSide(`/games?q=${encodeURIComponent(text)}`, side));
   });
   useEffect(() => {
     const form = input.current?.form;
@@ -51,6 +54,7 @@ export default function GamesNamed({ input, side }: { input: RefObject<HTMLInput
       let said = typed === text ? await hurry() : undefined;
       if (said === undefined && !signal.aborted) said = await ask<Answer>(pathFor(text), signal);
       if (signal.aborted) return;
+      noteEvent("search_used", { place: "header", query: text, results: said?.total ?? 0 });
       leave(input.current);
       goes(said?.games[0], text);
     };
@@ -64,7 +68,16 @@ export default function GamesNamed({ input, side }: { input: RefObject<HTMLInput
         <ul className="found" aria-label={frameSay.withThisName}>
           {games.map((game) => (
             <li key={game.id}>
-              <GameLink game={game} onMouseDown={keepFocus} onClick={(event) => staysHere(event) && leave(input.current)}>
+              <GameLink
+                game={game}
+                from="search_dropdown"
+                onMouseDown={keepFocus}
+                onClick={(event) => {
+                  if (!staysHere(event)) return;
+                  noteEvent("search_result_opened", { via: "dropdown", game_id: game.id });
+                  leave(input.current);
+                }}
+              >
                 <span className="found-cover">{game.coverImageId && <SmallCover imageId={game.coverImageId} width={36} height={48} />}</span>
                 <span className="found-text">
                   <b>

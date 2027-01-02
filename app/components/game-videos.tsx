@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { Clip } from "../../core/youtube/index.ts";
 import * as say from "../texts/videos.ts";
+import { noteEvent } from "../insight.ts";
 import { addressOf } from "./arriving.ts";
 import styles from "./game-videos.css?inline";
 
@@ -22,6 +23,7 @@ export default function GameVideos({ clips, art, cover }: { clips: Clip[]; art: 
               data-short={kind === "review" || undefined}
               aria-label={[say.play, say.kinds[kind], title, channel].join(", ")}
               onClick={() => {
+                noteEvent("video_played", { kind });
                 setPlaying(clip);
                 dialog.current?.showModal();
               }}

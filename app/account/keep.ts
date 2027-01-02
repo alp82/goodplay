@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { hasChanges } from "../../core/taste/changes.ts";
 import type { Link } from "../taste/list.ts";
 import { followList, ownList } from "../taste/store.ts";
+import { noteAccount, noteEvent } from "../insight.ts";
 import { askServer, Sync } from "./sync.ts";
 
 /** How often an open page looks whether another device has changed something. */
@@ -49,8 +50,16 @@ export function useSync(page: { signedIn: boolean } | undefined) {
   }, [page]);
   useEffect(() => {
     let sent = ownList.state.link;
+    noteAccount(sent?.is === "in" ? sent.account : null);
     const changed = () => {
       const { link } = ownList.state;
+      if (link?.is === "in") noteAccount(link.account);
+      else if (!link || link.is === "ended") noteAccount(null);
+      if (sent?.is === "joining" && link?.is === "in") {
+        let way = "account";
+        try { way = localStorage.getItem("goodplay.last-way") || way; } catch { /* empty */ }
+        noteEvent("signed_in", { way });
+      }
       if (link !== sent && link?.is === "in" && hasChanges(link.waiting)) void syncNow();
       sent = link;
     };

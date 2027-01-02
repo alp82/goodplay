@@ -62,7 +62,7 @@ export default function Shared({ loaderData: { book, cards }, params }: Route.Co
   const byId = new Map(cards.map((g) => [g.id, g]));
   const games = book.items.map((g) => ({ ...(byId.get(g.id) ?? { name: "…", slug: "", releaseYear: null, coverImageId: null }), ...g }));
   return (
-    <main className="lp" id="content">
+    <main className="lp" id="content" data-public-list={book.audience === "public" ? "" : undefined}>
       <PageHead title={book.title.trim() || s.fallback} path={null} />
       <div className="studio visitor">
         <div className="tools">

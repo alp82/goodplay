@@ -14,6 +14,7 @@ import { Icon } from "../icons";
 import { useSide } from "../side";
 import { colorOf, Sign } from "./area";
 import { staysHere } from "./press.ts";
+import { noteEvent } from "../../insight.ts";
 import "../../atlas/entry.css";
 import * as say from "../../texts/fits.ts";
 
@@ -57,6 +58,7 @@ export function OwnFeel({ game, areas, match, count, sign }: OwnFeelProps) {
   function enter(element: HTMLElement, atlas = "") {
     from.current = element;
     stage?.setAttribute("data-in-flight", "");
+    noteEvent("atlas_opened", { from: atlas.startsWith("area:") ? "area" : atlas ? "word" : "dive" });
     void navigate({ pathname, search, hash: "#atlas" }, { preventScrollReset: true, state: { ...state, atlas } });
   }
   const { yours = [], off = [] } = match ?? {};

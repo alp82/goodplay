@@ -6,10 +6,14 @@ import { useNavigate, Link } from "react-router";
 import { ROOT } from "../../core/language.ts";
 import { labels as t, sharing as s } from "../texts/custom-lists";
 import { post } from "./ask";
+import { noteEvent } from "../insight.ts";
 import { flush, read } from "./sync";
 import type { StudioState } from "./studio";
 
 type Publication = Pick<StudioState, "shelf" | "book" | "trip" | "full"> & { editing?: boolean };
+function notePublished(done: boolean, token: string | null | undefined, games: number) {
+  if (done && !token) noteEvent("list_published", { games });
+}
 function usePublication(state: Publication) {
   const { shelf, book } = state;
   const [trip] = useState(state.trip);
@@ -22,6 +26,7 @@ function usePublication(state: Publication) {
   const [status, set] = useState<"busy" | "failed" | "copied" | null>(() => (trip && account && !token && row?.share?.trip === trip ? "busy" : null));
   const reason = unavailable(book, !!token, !!row?.blocked);
   const url = location.origin + ROOT + "/shared-list/" + token;
+  const count = book.items.length;
   const change = useCallback(async () => {
     if (!account) return;
     set("busy");
@@ -33,11 +38,13 @@ function usePublication(state: Publication) {
       const result = await post({ discover: true, action: token ? "revoke" : "publish", account, key, revision: current.revision, token });
       await flush();
       const updated = read(account).rows.find((r) => r.key === key);
-      set(result.ok && updated && (token ? !updated.link : updated.link) ? null : "failed");
+      const done = Boolean(result.ok && updated && (token ? !updated.link : updated.link));
+      notePublished(done, token, count);
+      set(done ? null : "failed");
     } catch {
       set("failed");
     }
-  }, [account, key, row, token]);
+  }, [account, count, key, row, token]);
   const started = useRef(false);
   useEffect(() => {
     if (!trip || !account || row?.share?.trip !== trip || started.current) return;

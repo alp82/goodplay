@@ -7,6 +7,7 @@ import { useLibrary } from "./library";
 import { useLocation, useNavigate } from "react-router";
 import { EMPTY_FORM } from "../../core/taste/verdicts.ts";
 import { askOnce } from "../taste/ask";
+import { noteEvent } from "../insight.ts";
 import { labels as t } from "../texts/custom-lists";
 import { make, type Game, type Book, type Entry } from "./model";
 
@@ -66,6 +67,7 @@ function useBooks({ own, want }: Source) {
         key: draft.key,
       };
       write([...books, seeded]);
+      noteEvent("list_created", { source: start.source });
       created.current = true;
     }
   }, [start, own, want, draft, books, write]);
@@ -207,7 +209,9 @@ export function useStudio(source: Source) {
   function change(update: Partial<Book>) {
     const next = { ...book, ...update };
     select(next.key);
-    write(books.includes(book) ? books.map((b) => (b === book ? next : b)) : [...books, next]);
+    const exists = books.includes(book);
+    if (!exists) noteEvent("list_created", { source: "draft" });
+    write(exists ? books.map((b) => (b === book ? next : b)) : [...books, next]);
   }
   function patch(id: number, p: Partial<Entry>) {
     change({ ...(p.tier !== undefined ? { design: 0 } : {}), items: book.items.map((g) => (g.id === id ? { ...g, ...p } : g)) });
@@ -215,6 +219,7 @@ export function useStudio(source: Source) {
   function open(i: number, newBook?: Book) {
     const all = newBook ? [...books, newBook] : books.slice();
     const b = all[i]!;
+    if (newBook) noteEvent("list_created", { source: "new" });
     write(all);
     select(b.key);
     show(false);

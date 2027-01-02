@@ -1,0 +1,93 @@
+/**
+ * One list of all GoodPlay Rybbit events and one tiny fire-and-forget helper.
+ * Each event names which of the three product questions it answers.
+ * Nothing here ever waits for Rybbit or throws when Rybbit is blocked, slow or down.
+ */
+
+/** Single source of truth for event names and which question each answers. */
+export const EVENTS = {
+  game_opened: "where people leave, which features they use",
+  rating_saved: "which features they use",
+  for_you_opened: "which features they use, where people leave",
+  list_created: "which features they use",
+  list_published: "which features they use",
+  atlas_opened: "which features they use",
+  video_played: "which features they use",
+  shop_link_pressed: "which features they use",
+  search_used: "which features they use",
+  search_result_opened: "where people leave, which features they use",
+  language_switched: "which features they use",
+  signed_in: "who returns, which features they use",
+} as const satisfies Record<string, string>;
+
+export interface EventProps {
+  game_opened: { from: string; game_id: number };
+  rating_saved: { kind: "opinion" | "state"; value: string };
+  for_you_opened: { view: "start" | "games" | "want" | "rated" };
+  list_created: { source: string };
+  list_published: { games: number };
+  atlas_opened: { from: string };
+  video_played: { kind: string };
+  shop_link_pressed: { shop: string };
+  search_used: { place: "header" | "games" | "charts"; query: string; results?: number };
+  search_result_opened: { via: "dropdown" | "enter" | "list"; game_id: number };
+  language_switched: { from: string; to: string };
+  signed_in: { way: string };
+}
+
+export type EventName = keyof typeof EVENTS & keyof EventProps;
+
+interface RybbitWindow extends Window {
+  rybbit?: {
+    event?: (name: string, properties?: Record<string, string | number | boolean>) => void;
+    identify?: (userId: string) => void;
+    clearUserId?: () => void;
+  };
+  goodplayAccount?: string;
+}
+
+let shown: string | null = null;
+
+/** Sends one typed event to Rybbit. Fire-and-forget; never waits, never throws. */
+export function noteEvent<K extends EventName>(name: K, properties: EventProps[K]): void {
+  if (typeof window === "undefined") return;
+  try {
+    (window as RybbitWindow).rybbit?.event?.(name, properties as Record<string, string | number | boolean>);
+  } catch {
+    // Blocked, slow or broken analytics must never affect the page.
+  }
+}
+
+/** Attaches the opaque account number while signed in, and clears it on sign-out. Never sends name or email. */
+export function noteAccount(id: string | null): void {
+  if (typeof window === "undefined") return;
+  const next = id && id.length <= 128 && !/[@\s]/.test(id) ? id : null;
+  const w = window as RybbitWindow;
+  w.goodplayAccount = next ?? undefined;
+  if (next === shown) return;
+  shown = next;
+  try {
+    if (next) w.rybbit?.identify?.(next);
+    else w.rybbit?.clearUserId?.();
+  } catch {
+    // Ignore when Rybbit is unavailable.
+  }
+}
+
+const SOURCES: Record<string, string> = {
+  "": "home",
+  "top-games": "top_games",
+  feel: "feel",
+  "for-you": "for_you",
+  lists: "lists",
+  "shared-list": "shared_list",
+  game: "game",
+  "which-game": "which_game",
+};
+
+/** Turns a GoodPlay path and query string into a short source label for `game_opened`. */
+export function sourceOf(pathname: string, search = ""): string {
+  const first = pathname.replace(/^\/de(?=\/|$)/, "").split("/")[1] ?? "";
+  if (first === "games") return /[?&]q=[^&]/.test(search) ? "search" : "games";
+  return SOURCES[first] ?? "other";
+}

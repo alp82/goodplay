@@ -3,6 +3,7 @@ import { Fragment, useState, useSyncExternalStore } from "react";
 import { useLocation } from "react-router";
 import { fromOf } from "../back/from.ts";
 import { useComputer } from "../computer/store.ts";
+import { noteEvent } from "../insight.ts";
 import type { destinations } from "../shops.server.ts";
 import * as say from "../texts/game.ts";
 import { where, others } from "../texts/shops.ts";
@@ -25,7 +26,7 @@ export function Shops({ shops, message }: Pick<Places, "shops" | "message">) {
         {index === 1 && <button type="button" aria-expanded={open} aria-label={others(shops.length - 1)} onClick={() => toggle(!open)}>
           {open ? "−" : "+"}{shops.length - 1}
         </button>}
-        <a href={url} rel="noreferrer">{name} <span aria-hidden="true">↗</span></a>
+        <a href={url} rel="noreferrer" onClick={() => noteEvent("shop_link_pressed", { shop: name })}>{name} <span aria-hidden="true">↗</span></a>
       </Fragment>)}
   </section>;
 }

@@ -83,27 +83,29 @@ export const sections: (owner: Said) => Section[] = both(({ mailedBy }: Said): S
 
 export const counting: Section & { text: string[] } = both({
   title: "How we count visits",
-  first: "We want to know which pages people open. So for each page your browser tells a second server of our own, which runs a program called Rybbit:",
+  first: "We want to know which pages and features people use, and whether they come back. So your browser tells a second server of our own, which runs a program called Rybbit:",
   list: [
-    "The page and its title, and the site or page that led you to GoodPlay. If that link had a note in it about where it stood, that too.",
-    "A link to another site, when you follow it.",
+    "The page and its title, and the site or page that led you to GoodPlay. If that link had a note in it about where it stood, that too. Private list links and sign-in links are cut off before anything is sent.",
+    "Actions you take on the site — such as opening a game, saving a rating, searching, creating or publishing a list, opening Atlas, playing a video, switching language, signing in, or following a link to another site.",
+    "Your internal account number while you are signed in — never your name, mail address or password.",
     "Your language, the size of your screen, and signs that a program is visiting and not a person.",
   ],
   text: [
-    "What you search for or wish for is cut off before anything is sent, and what you say about games is never in it. Nothing is stored in your browser for this.",
-    "That server also sees your network address and which browser and system you use. From the address it works out roughly where you are. From the address and the browser it makes a number, so that several visits count as one visitor. We do that to see what is used (article 6(1)(f) of the GDPR).",
+    "Nothing is stored in your browser for this.",
+    "That server also sees your network address and which browser and system you use. From the address it works out roughly where you are. From the address and the browser it makes a number, so that several visits count as one visitor. We do that to see what is used and who returns (article 6(1)(f) of the GDPR).",
   ],
 }, {
   title: "Wie wir Besuche zählen",
-  first: "Wir möchten wissen, welche Seiten geöffnet werden. Darum meldet dein Browser bei jeder Seite einem zweiten eigenen Server, auf dem das Programm Rybbit läuft:",
+  first: "Wir möchten wissen, welche Seiten und Funktionen genutzt werden und ob Leute wiederkommen. Darum meldet dein Browser einem zweiten eigenen Server, auf dem das Programm Rybbit läuft:",
   list: [
-    "Die Seite und ihren Titel und die Website oder Seite, die dich zu GoodPlay geführt hat. Stand in dem Link ein Hinweis, wo er stand, dann auch den.",
-    "Einen Link zu einer anderen Website, wenn du ihm folgst.",
+    "Die Seite und ihren Titel und die Website oder Seite, die dich zu GoodPlay geführt hat. Stand in dem Link ein Hinweis, wo er stand, dann auch den. Private Listenlinks und Anmeldelinks werden vor dem Senden abgeschnitten.",
+    "Was du auf der Seite nutzt — etwa ein Spiel öffnen, eine Bewertung speichern, suchen, eine Liste anlegen oder veröffentlichen, Atlas öffnen, ein Video abspielen, die Sprache wechseln, dich anmelden oder einem Link zu einer anderen Website folgen.",
+    "Deine interne Kontonummer, solange du angemeldet bist — niemals deinen Namen, deine E-Mail-Adresse oder dein Passwort.",
     "Deine Sprache, die Größe deines Bildschirms und Anzeichen dafür, dass ein Programm die Seite besucht und kein Mensch.",
   ],
   text: [
-    "Wonach du suchst oder was du dir wünschst, wird vor dem Senden abgeschnitten, und was du über Spiele sagst, ist nie dabei. In deinem Browser wird dafür nichts gespeichert.",
-    "Dieser Server sieht auch deine Netzwerkadresse und welchen Browser und welches System du benutzt. Aus der Adresse leitet er grob ab, wo du bist. Aus der Adresse und dem Browser macht er eine Nummer, damit mehrere Besuche als ein Besucher zählen. Das tun wir, um zu sehen, was benutzt wird (Art. 6 Abs. 1 lit. f DSGVO).",
+    "In deinem Browser wird dafür nichts gespeichert.",
+    "Dieser Server sieht auch deine Netzwerkadresse und welchen Browser und welches System du benutzt. Aus der Adresse leitet er grob ab, wo du bist. Aus der Adresse und dem Browser macht er eine Nummer, damit mehrere Besuche als ein Besucher zählen. Das tun wir, um zu sehen, was benutzt wird und wer wiederkommt (Art. 6 Abs. 1 lit. f DSGVO).",
   ],
 });
 
