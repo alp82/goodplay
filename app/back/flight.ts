@@ -1,6 +1,6 @@
 import { rectOf, takePressed } from "../wall/opening.ts";
 import { lands, turnsBelow } from "./lands.ts";
-import { posterOf } from "./poster.ts";
+import { posterOf, reveal } from "./poster.ts";
 import { readTurn, type Rect } from "./rect.ts";
 
 /** The page with the cover, and the game's own page above it. */
@@ -61,7 +61,7 @@ export function fly({ place, game, list }: Lies, to: 0 | 1, at: number | null): 
     fades(place, from, to, PLACE_GOES, true),
     fades(game, from, to, PAGE_COMES),
     place.animate(both ? zooms(both, from, to) : comesNearer(from, to), { fill: "both" }),
-    ...(both && poster ? [poster.animate(travels(both, from, to), { fill: "both" }), ...rowGoes(poster, from, to)] : []),
+    ...(both && poster ? [poster.animate(travels(both, from, to), { fill: "both" }), ...reveal(poster, from, to), ...rowGoes(poster, from, to)] : []),
   ];
   return runs(moves, { from, to, takes: TAKES }, () => {
     poster?.remove();

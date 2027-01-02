@@ -17,6 +17,8 @@ const FOR_ALL = VISITS.filter(({ signedIn }) => !signedIn);
 const NAMES = Object.keys(PAGES).map(nameOfPage);
 
 interface Header {
+  left: number;
+  width: number;
   /** Each thing in it and where it stands. */
   places: Record<string, string>;
   /** Where the page itself begins. Null where it has all of the window, or stands in its middle. */
@@ -25,19 +27,25 @@ interface Header {
   bar: number;
 }
 
-const lookAt = (page: Page) => page.evaluate((): Header => {
+const lookAt = (page: Page, byEdge = false) => page.evaluate((relative): Header => {
   const main = document.querySelector("main")!;
+  const frame = document.querySelector(".site-header")!.getBoundingClientRect();
   const things = [...document.querySelectorAll(".site-header, .site-header :is(.site-name, search, nav a, summary, .door)")];
   const placeOf = (thing: Element) => {
     const { x, y, width, height } = thing.getBoundingClientRect();
-    return [x, y + scrollY, width, height].map((part) => part.toFixed(1)).join(" ");
+    // On wide game pages the two ends follow the cover and the right edge of the page.
+    const edge = thing.matches(".site-name") ? frame.left : frame.right;
+    const horizontal = thing.matches("header") ? [] : [x - edge, width];
+    return [...(relative ? horizontal : [x, width]), y + scrollY, height].map((part) => part.toFixed(1)).join(" ");
   };
   return {
+    left: frame.left,
+    width: frame.width,
     places: Object.fromEntries(things.filter((thing) => getComputedStyle(thing).display !== "none").map((thing) => [thing.matches("header") ? "The header" : (thing.getAttribute("aria-label") ?? thing.textContent!.trim()), placeOf(thing)])),
     begins: main.matches(".on-planet, .guess") ? null : main.getBoundingClientRect().left + parseFloat(getComputedStyle(main).paddingLeft),
     bar: innerWidth - document.documentElement.clientWidth,
   };
-});
+}, byEdge);
 
 /** Goes through all pages and says what stands elsewhere than on the first one. */
 async function staysOn(page: Page, windows: { width: number; height: number }[]): Promise<Set<number>> {
@@ -47,7 +55,7 @@ async function staysOn(page: Page, windows: { width: number; height: number }[])
     for (const size of windows) {
       await page.setViewportSize(size);
       await still(page);
-      const now = await lookAt(page);
+      const now = await lookAt(page, true);
       const first = before.get(size.width) ?? now;
       before.set(size.width, first);
       bars.add(now.bar);
@@ -55,7 +63,10 @@ async function staysOn(page: Page, windows: { width: number; height: number }[])
       for (const thing of new Set([...Object.keys(first.places), ...Object.keys(now.places)])) {
         if (now.places[thing] !== first.places[thing]) faults.push(`${thing} stands at ${now.places[thing]} on ${at}, and at ${first.places[thing]} on ${FOR_ALL[0]!.address}`);
       }
-      const header = parseFloat(first.places["The header"]!);
+      const wideGame = address.startsWith("/game/") && size.width >= 1200;
+      const width = wideGame ? Math.min(size.width * 0.88, 640 + 0.45 * size.width, 1640) : first.width;
+      const header = wideGame ? (size.width - width) / 2 : first.left;
+      if (Math.abs(now.width - width) > 0.1 || Math.abs(now.left - header) > 0.1) faults.push(`Header on ${at}: expected ${width} px at ${header}, got ${now.width} at ${now.left}`);
       if (now.begins !== null && Math.abs(now.begins - header) > 0.1) faults.push(`${at} begins at ${now.begins}, and the header at ${header}`);
     }
   }
@@ -63,7 +74,7 @@ async function staysOn(page: Page, windows: { width: number; height: number }[])
   return bars;
 }
 
-journey("the header stays where it is on every page, with a bar for scrolling and without one", NAMES, async ({ page, trouble, browserName }) => {
+journey("the header follows the page edges, with a bar for scrolling and without one", NAMES, async ({ page, trouble, browserName }) => {
   trouble.expect(/404/);
   const bars = await staysOn(page, [{ width: 2450, height: 1350 }, { width: 1366, height: 900 }, { width: 700, height: 900 }]);
   if (browserName === "chromium") expect(bars.size, "Some of these pages have a bar for scrolling, and others don't").toBe(2);

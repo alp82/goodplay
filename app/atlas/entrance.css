@@ -104,10 +104,13 @@ dialog.atlas-opening {
 .game #traits a:has(> .at-clock):before {
   content: "";
   position: absolute;
-  inset: 0 -7px -1px;
+  /* Paint the extra 7px without widening the link as the highlight moves. */
+  --highlight: color-mix(in srgb, var(--area) 22%, #1610205c);
+  inset: 7px 0 6px;
   z-index: -1;
-  background: color-mix(in srgb, var(--area) 22%, #1610205c);
-  border-radius: 6px;
+  background: var(--highlight);
+  box-shadow: 0 0 0 7px var(--highlight);
+  clip-path: inset(-7px round 6px);
 }
 .game #traits a:has(.at-clock) > span:first-child {
   text-decoration: none;

@@ -1,6 +1,6 @@
 import type { Flying, Lies } from "./flight.ts";
 import { type Lands, landings, type Middle, type Seen } from "./landings.ts";
-import { posterOf } from "./poster.ts";
+import { posterOf, reveal } from "./poster.ts";
 import type { Rect } from "./rect.ts";
 import { rectOf } from "../wall/opening.ts";
 
@@ -98,6 +98,7 @@ function opens(wall: Lands, seen: Pick<Seen, "page" | "isOwn">, { game, line, at
   if (!poster) return { landed: wall.goes("page", dark), moves };
   game.dataset.flies = "";
   moves.push(poster.animate({ opacity: [0, 1] }, { duration: 90, delay: AFTER - 110, fill: "both" }));
+  moves.push(...reveal(poster, at ?? 0, 1, { duration: COMES, delay: at ? 0 : AFTER - 110, easing: "ease" }));
   const onCover = ({ x, y, size, turn }: Middle) => void (poster.style.transform = `translate(${x - width / 2}px, ${y - width / 1.5}px) rotate(${turn}rad) scale(${size / width})`);
   return {
     landed: wall.goes("page", { ...dark, onCover }), moves,

@@ -10,7 +10,6 @@ import { type FoldedGame, type GamePage, getGame, type Named, type SourceScore }
 import { gameIdFromPath, gamePath } from "../../core/catalog/names.ts";
 import { forReader, type Language } from "../../core/catalog/reader.ts";
 import { readSide, type Side, SIDES, withSide } from "../../core/catalog/query.ts";
-import type { GameCard } from "../../core/catalog/search.ts";
 import { GAME_TYPE } from "../../core/igdb/terms.ts";
 import { missingScoreText, wholeScore } from "../../core/scoring/words.ts";
 import { entryOf, SOURCES } from "../../core/sources.ts";
@@ -31,7 +30,7 @@ import { MadeUp, Score } from "../components/score";
 import { SideSwitch, useSide } from "../components/side";
 import { Strip } from "../components/strip";
 import { OwnTake, useOwnMatch } from "../components/taste/own-take";
-import { Wall } from "../components/wall";
+import { Wall, type WallGame } from "../components/wall";
 import { sql } from "../database.server";
 import { planet } from "../planet.server";
 import { Piece } from "../planet/piece";
@@ -52,7 +51,7 @@ import { saidDate } from "../texts/date.ts";
 import { scoreWorks } from "../texts/frame.tsx";
 import * as say from "../texts/game.ts";
 import type { Route } from "./+types/game";
-import "../feel.css";
+import "../game.css";
 
 const ownRegion = (region: ReturnType<typeof planet.regionOf>) => region && { name: region.name === null ? null : regionName(region.name) };
 
@@ -83,7 +82,12 @@ export async function loader({ params, url, request, context }: Route.LoaderArgs
   ]);
   const { websites, stores, wikidataLinks, ...page } = shown;
   const platforms = listed(shown.facts.platforms.map(({ name }) => shortPlatform(name)));
-  return { ...page, videos, ...destinations(shown, request.headers.get("user-agent")), platforms, game: LANGUAGE === "de" ? { ...game, inGerman } : game, areas, similar: similar.map((other) => ({ ...other, reason: why[other.id] ? whyAlike(why[other.id]!) : shortReason(other.reason) })), region: ownRegion(planet.regionOf(game.id)), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
+  // The wall shows the year. It needs neither a full release date nor the kind of game.
+  const cards = similar.map(({ typeId: _type, releaseLabel: _label, ...other }) => ({
+    ...other,
+    reason: why[other.id] ? whyAlike(why[other.id]!) : shortReason(other.reason),
+  }));
+  return { ...page, videos, heading: headingOf(game.name), ...destinations(shown, request.headers.get("user-agent")), platforms, game: LANGUAGE === "de" ? { ...game, inGerman } : game, areas, similar: cards, region: ownRegion(planet.regionOf(game.id)), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
 }
 
 /** The page names the reader's own language and age rating, so nobody else may be sent the same copy. */
@@ -99,7 +103,7 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
 }
 
 /** The most similar always hang. Of the others, those that fill the wall. */
-function chooseWall<T extends GameCard>(similar: T[], side: Side, columns?: number): T[] {
+function chooseWall<T extends WallGame>(similar: T[], side: Side, columns?: number): T[] {
   return fillWall(similar.map((game) => coverSize(game, side)), { keep: 6, least: 8 }, { withNotes: true, columns }).map((index) => similar[index]!);
 }
 
@@ -111,7 +115,7 @@ export default function Game({ loaderData }: Route.ComponentProps) {
 /** Games whose score has landed since the page was loaded. Coming back to one is no news. */
 const landed = new Set<number>();
 
-function Page({ videos, game, sources, critics, awards, ways, offered, reader, facts, releases, platforms, shops, message, elsewhere, folded, versions, mods, similar, areas, region }: Route.ComponentProps["loaderData"]) {
+function Page({ videos, heading, game, sources, critics, awards, ways, offered, reader, facts, releases, platforms, shops, message, elsewhere, folded, versions, mods, similar, areas, region }: Route.ComponentProps["loaderData"]) {
   // Always the same piece. When the page draws anew before the script of the videos is there, React would take them away and bring them back.
   const film = useMemo(() => videos.length > 0 && <Suspense fallback={null}><GameVideos clips={videos} art={game.scene?.imageId} cover={game.coverImageId} /></Suspense>, [videos, game]);
   const [isNew] = useState(() => !landed.has(game.id));
@@ -135,13 +139,13 @@ function Page({ videos, game, sources, critics, awards, ways, offered, reader, f
         <header className="game-head">
           <div className="game-side">
             <div className="game-cover" style={coverArt(game.coverImageId)}>
-              <Cover imageId={game.coverImageId} name={game.name} sizes={game.scene ? "(max-width: 760px) 36vw, 400px" : "(max-width: 760px) 66vw, 540px"} first />
+              <Cover imageId={game.coverImageId} name={game.name} sizes={coverSizes(game.scene !== null)} first />
               <WayBack game={game} region={region} />
             </div>
             <OwnTake game={game} own={own} />
           </div>
           <div className="game-words">
-            <h1 style={titleSize(game.name)} data-long={room(game.name) > LONG_NAME || undefined}>
+            <h1 {...heading}>
               <Name title>{game.name}</Name>
             </h1>
             <p className="game-line">
@@ -190,7 +194,7 @@ function Page({ videos, game, sources, critics, awards, ways, offered, reader, f
           <Facts facts={facts} languages={offered.languages} alternativeNames={game.alternativeNames} />
         </div>
 
-        <section data-later="">
+        <section data-later="" className="similar" ref={nearSimilar}>
           <header className="section-head">
             <h2>{say.similar}</h2>
             {areas && (
@@ -298,11 +302,31 @@ function listed(names: string[], most = 5): string {
   return new Intl.ListFormat(LANGUAGE, { type: "conjunction" }).format(shown);
 }
 
+/** Match --poster in game.css. Narrow screens keep their two sizes, with and without a scene. */
+function coverSizes(scene: boolean) {
+  const narrow = scene ? "(max-width: 760px) 36vw, 400px" : "(max-width: 760px) 66vw, 540px";
+  return "(min-width: 1200px) clamp(275px, min(31vw, 48svh - 135px), 474px), " + narrow;
+}
+
+/** The shorter first section puts more distant covers within the browser's lazy loading margin. */
+function nearSimilar(section: HTMLElement | null) {
+  if (!section) return;
+  const watch = new IntersectionObserver(([hit]) => {
+    if (!hit?.isIntersecting) return;
+    section.dataset.near = "";
+    watch.disconnect();
+  }, { rootMargin: "520px" });
+  watch.observe(section);
+  return () => watch.disconnect();
+}
+
 /** A name of one short word fills its column. A long word or a long name gets smaller letters, so that nothing is cut off. */
-function titleSize(name: string): CSSProperties {
+function headingOf(name: string) {
   const longest = longestPiece(withItsNumber(name).replaceAll("-", " "));
-  const most = TITLE_STEPS.find(({ letters }) => room(name) <= letters)!;
-  return { "--most": `min(${most.rem}rem, ${most.share}cqw)`, "--letters": Math.max(longest, 4).toFixed(1) } as CSSProperties;
+  const length = room(name);
+  const most = TITLE_STEPS.find(({ letters }) => length <= letters)!;
+  const style = { "--most": `min(${most.rem}rem, ${most.share}cqw)`, "--letters": Math.max(longest, 4).toFixed(1), "--full-name": Math.max(length, 4).toFixed(1) } as CSSProperties;
+  return { style, "data-long": length > LONG_NAME || undefined };
 }
 
 /** From here on a name takes three lines or more on a phone, and is set smaller where the game's own words follow it. */

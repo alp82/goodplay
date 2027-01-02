@@ -1,0 +1,210 @@
+/* The name starts here when Gameplay follows the score. */
+.page:has(.own-feel) {
+  --clear: clamp(84px, 42dvh - 200px, 250px);
+}
+
+@media (min-width: 1200px) {
+  /* Both edges belong to the whole page. Only the artwork goes all the way across. */
+  body:has(.page:not([data-lies]) .game) .site-header,
+  .page:has(.game) {
+    --reach: min(100vw - var(--bar) - 2 * clamp(48px, 6vw, 174px), 640px + 45vw, 1640px);
+    --begin: calc((100vw - var(--bar) - var(--reach)) / 2);
+    --clear: clamp(96px, 28svh - 161px, 269px);
+  }
+  /* When the edges differ, the two ends of the header travel with the cover. */
+  @media (prefers-reduced-motion: no-preference) {
+    body:has(.game):has(.page[data-framed]:not([data-sleeps])) .site-header {
+      transition: margin-left 400ms ease, width 400ms ease;
+    }
+  }
+  .game {
+    /* The two rows for my opinion and the start of Gameplay fit below this cover. See sizes in game.tsx. */
+    --poster: clamp(275px, min(31vw, 48svh - 135px), 474px);
+    --between: clamp(74px, 7vw, 138px);
+    --above: clamp(52px, 10svh - 49px, 114px);
+    --fact: clamp(15px, 0.88vw, 18px);
+    --lead: clamp(18px, 1.05vw, 22px);
+  }
+  .game[data-scene] {
+    --above: max(var(--clear) * 0.42, 52px);
+  }
+  .game .game-head {
+    grid-template-columns: var(--poster) minmax(0, 1fr);
+    column-gap: var(--between);
+    padding-top: var(--above);
+  }
+  .game .game-side {
+    max-width: none;
+  }
+  .game .game-cover::before {
+    opacity: 0.24;
+  }
+
+  /* Keep the whole picture inside the same frame, even for square and landscape covers. */
+  .game-cover .cover:has(img)::before,
+  body:has(.game) .whole-cover::before {
+    content: "";
+    position: absolute;
+    inset: -5%;
+    background: var(--art) center / cover;
+    filter: blur(22px) brightness(0.46);
+  }
+  .game-cover .cover img,
+  body:has(.game) .whole-cover img {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  body:has(.game) .whole-cover {
+    position: relative;
+    overflow: hidden;
+    border-radius: 24px;
+    height: 100%;
+    background: var(--raise);
+  }
+
+  .game .game-words {
+    padding-top: clamp(0px, 14svh - 120px, 92px);
+  }
+  .game[data-scene] .game-words {
+    padding-top: calc(var(--clear) - var(--above));
+  }
+  .game .game-words h1 {
+    text-wrap: balance;
+    font-size: max(min(1.75rem, var(--most)), min(12svh, var(--most), 100cqw / (var(--full-name) * 0.68)));
+  }
+  .game .game-words h1[data-long] {
+    font-size: clamp(min(1.75rem, var(--most)), 100cqw / (var(--letters) * 0.66), min(4.05svh, var(--most), 55px));
+  }
+  .game .game-line {
+    margin-top: clamp(18px, 2.4svh, 30px);
+  }
+  .game .game-line,
+  .game .sides dt {
+    font-size: var(--lead);
+  }
+  .game .runs-on,
+  .game .sides dd,
+  .game .signs p {
+    font-size: var(--fact);
+  }
+  .game .game-words .elsewhere {
+    margin-top: clamp(14px, 1.8svh, 24px);
+    gap: 4px clamp(16px, 1.16vw, 26px);
+    font-size: var(--fact);
+  }
+  @media (max-height: 1160px) {
+    .game .game-words .elsewhere {
+      gap: 0 15px;
+      font-size: clamp(15px, 0.84vw, 17px);
+    }
+    .game .game-words .elsewhere a {
+      padding-block: 7px;
+    }
+  }
+  .game .game-score {
+    margin-top: clamp(30px, 5svh - 12px, 68px);
+  }
+  .game .score-row {
+    gap: clamp(32px, 3vw, 60px);
+  }
+  .game .sides {
+    gap: clamp(34px, 3.8vw, 82px);
+  }
+  .game .score-big {
+    --ring: clamp(166px, 21svh + 1px, 244px);
+  }
+  .game .sides strong {
+    font-size: clamp(52px, min(4.5vw, 7.3svh), 72px);
+  }
+  .game .verdict {
+    margin-top: clamp(20px, 2.6svh, 32px);
+  }
+  .game .verdict,
+  .game .signs strong {
+    font-size: clamp(17px, 1vw, 20px);
+  }
+  .game .playing {
+    margin-top: clamp(28px, 3.7svh, 54px);
+  }
+  .game .signs {
+    gap: 20px clamp(24px, 3.6vw, 72px);
+  }
+  .game .own-take {
+    margin-top: clamp(17px, 2svh, 26px);
+  }
+  .game .take-words {
+    margin-top: 7px;
+    min-height: clamp(64px, 5svh, 98px);
+  }
+
+  /* Leave the list names their 28px even before the account answers. */
+  .game .page-signs:not(:has(.memberships)) {
+    padding-bottom: 28px;
+  }
+  .game .page-signs {
+    min-height: 158px;
+  }
+  .game .own-take .page-signs .own-sign {
+    min-height: 62px;
+    padding-block: 4px;
+    gap: 4px;
+    --drawn: 24px;
+  }
+  @container (min-width: 360px) {
+    .game .own-take .page-signs .own-sign {
+      min-height: 70px;
+      --drawn: 27px;
+    }
+  }
+
+  .game #traits {
+    grid-template-columns: calc(var(--poster) + var(--between)) 1fr;
+    margin-top: clamp(16px, 11svh - 91px, 92px);
+    padding: clamp(20px, 6svh - 35px, 68px) var(--begin);
+    place-items: start;
+  }
+  .game #traits .gp-dive {
+    margin-top: 3px;
+  }
+  .game #traits .at-call {
+    align-items: flex-start;
+  }
+  .game #traits .own-areas {
+    gap: clamp(26px, 3.3svh, 52px) clamp(36px, 4vw, 82px);
+    padding-right: 16px;
+  }
+  .game #traits .at-pause {
+    right: var(--begin);
+  }
+  .game .following {
+    margin-top: 44px;
+  }
+  .game .following .magazines {
+    margin-top: 46px;
+  }
+  .game .following:has(.sources):has(.awards) {
+    grid-template-columns: 1fr 1.27fr;
+  }
+  .game .following .magazines ul {
+    grid-template-columns: repeat(auto-fit, minmax(163px, 1fr));
+    gap: 0 36px;
+  }
+  .game .following .magazines strong {
+    font-size: clamp(21px, 1.25vw, 26px);
+    padding-top: 16px;
+  }
+  .game .following :is(.magazines ul, .sources, .awards) {
+    font-size: clamp(14px, 0.89vw, 17px);
+  }
+  .game .following :is(.magazines h3, .sources caption, .awards h3) {
+    font-size: clamp(17px, 1.1vw, 22px);
+  }
+  @media (scripting: enabled) {
+    .game .similar:not([data-near], :focus-within) .wall img[loading="lazy"] {
+      display: none;
+    }
+  }
+}

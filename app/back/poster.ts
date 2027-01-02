@@ -8,7 +8,27 @@ export function posterOf(images: (HTMLImageElement | null | undefined)[], wide: 
   const poster = Object.assign(document.createElement("div"), { className: "flying" });
   poster.setAttribute("aria-hidden", "true");
   poster.style.width = `${wide}px`;
-  poster.append(pictureOf(image, wide));
+  // A wall fills its frame. On a wide game page a square or landscape picture fits inside it instead.
+  const ratio = image.naturalWidth / image.naturalHeight / (3 / 4);
+  const crop = Math.max(ratio, 1 / ratio);
+  if (crop > 1.015 && matchMedia("(min-width: 1200px)").matches) {
+    const frame = Object.assign(document.createElement("div"), { className: "whole-cover" });
+    frame.style.setProperty("--art", `url("${image.currentSrc}")`);
+    frame.append(Object.assign(document.createElement("img"), { src: image.currentSrc, alt: "" }));
+    poster.dataset.crop = String(crop);
+    poster.append(frame);
+  } else {
+    poster.append(pictureOf(image, wide));
+  }
   document.body.append(poster);
   return poster;
+}
+
+/** The picture opens out inside its frame at the same pace, even on turning round. */
+export function reveal(poster: HTMLElement, from: number, to: number, timing: KeyframeAnimationOptions = {}): Animation[] {
+  const picture = poster.querySelector(".whole-cover img");
+  if (!picture) return [];
+  const crop = Number(poster.dataset.crop);
+  const frames = [from, to].map((p) => ({ transform: `scale(${crop + (1 - crop) * p})` }));
+  return [picture.animate(frames, { ...timing, fill: "both" })];
 }

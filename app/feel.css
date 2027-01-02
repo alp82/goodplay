@@ -2,7 +2,6 @@
 
 /*
  * Finding a game by feel: one calm line that says what somebody is looking for.
- * And a game's own feel, on its page.
  */
 
 /* The line */
@@ -240,8 +239,4 @@
   .line-menu {
     animation: none;
   }
-}
-
-.page:has(.own-feel) {
-  --clear: clamp(84px, 42dvh - 200px, 250px);
 }
